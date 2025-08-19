@@ -10,4 +10,48 @@ export const verificationValidationSchema = new Yup.object({
     otp: Yup
         .string()
         .required('OTP is required')
+});
+
+export const profileValidationSchema = new Yup.object({
+    image: Yup
+        .string()
+        .required('Profile image is required'),
+    fullName: Yup
+        .string()
+        .required('Full name is required'),
+    email: Yup
+        .string()
+        .nullable(),
+    aadharNumber: Yup
+        .string()
+        .required('Enter your Aadhar number'),
+    gender: Yup
+        .string()
+        .required('Gender required'),
+    dob: Yup
+        .string()
+        .required('DOB required'),
+    qualification: Yup
+        .string()
+        .required('Enter your qualification'),
+    specialization: Yup
+        .string()
+        .required('Specialized in?'),
+    experience: Yup
+        .string()
+        .required('Your experience (only numbers)'),
+    preferredWorkingHours: Yup
+        .string()
+        .required('Select a shift'),
+    time: Yup
+        .string()
+        .required('Select your slot'),
+    address: Yup
+        .string()
+        .required('Enter your address'),
+    document: Yup
+        .array()
+        .of(Yup.string().required('Invalid file'))
+        .min(1, 'Upload at least one document')
+        .required('Submit document')
 })

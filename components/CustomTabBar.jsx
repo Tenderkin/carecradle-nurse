@@ -53,7 +53,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                             },
                         ]}
                         >
-                            <Icon size={35} color={isFocused ? "#5F47FF" : "#888888"} />
+                            <Icon color={isFocused ? "#5F47FF" : "#888888"} />
                         </View>
                         {isFocused && <Text style={{ marginLeft: 7, color:"#5F47FF" }}>{title[route.name]}</Text>}
                     </TouchableOpacity>

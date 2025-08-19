@@ -1,10 +1,152 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
-import { Stack } from 'expo-router';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import dayjs from "dayjs";
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import { router, Stack } from 'expo-router';
+import { useFormik } from 'formik';
+import { useEffect, useState } from 'react';
+import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
+import DateTimePicker from "react-native-ui-datepicker";
+import SlotIcon from '../../assets/SVGs/slot';
+import TimeIcon from '../../assets/SVGs/time';
+import UserIcon from '../../assets/SVGs/user';
+import { profileValidationSchema } from '../../constants/validation';
+import { AxiosServices } from '../../services/api';
 
 const MyProfile = () => {
     const insets = useSafeAreaInsets();
+    const [genderFocus, setGenderFocus] = useState(false);
+
+    const [slotFocus, setSlotFocus] = useState(false);
+    const [open, setOpen] = useState(false);
+
+    const [slots, setSlots] = useState([]);
+    const [selectedSlot, setSelectedSlot] = useState(null);
+    const [date, setDate] = useState(null);
+    const [selectedDocs, setSelectedDocs] = useState([]);
+
+    const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
+        initialValues: {
+            image: "",
+            fullName: "",
+            email: "",
+            aadharNumber: "",
+            gender: "",
+            dob: "",
+            qualification: "",
+            specialization: "",
+            experience: "",
+            preferredWorkingHours: "",
+            time: "",
+            address: "",
+            document: "",
+        },
+        validationSchema: profileValidationSchema,
+        onSubmit: async () => {
+            try {
+                const formdata = new FormData();
+                formdata.append('image', values.image);
+                formdata.append('fullName', values.fullName);
+                formdata.append('email', values.email);
+                formdata.append('aadhaarNumber', values.aadharNumber);
+                formdata.append('gender', values.gender);
+                formdata.append('dob', values.dob);
+                formdata.append('qualification', values.qualification);
+                formdata.append('specialization', values.specialization);
+                formdata.append('experience', values.experience);
+                formdata.append('preferredWorkingHours', values.preferredWorkingHours);
+                formdata.append('time', values.time);
+                formdata.append('address', values.address);
+                formdata.append('document', values.document);
+                // console.log("image:", typeof values.image);
+                // console.log("fullName:", typeof values.fullName);
+                // console.log("email:", typeof values.email);
+                // console.log("aadhaarNumber:", typeof values.aadharNumber);
+                // console.log("gender:", typeof values.gender);
+                // console.log("dob:", typeof values.dob);
+                // console.log("qualification:", typeof values.qualification);
+                // console.log("specialization:", typeof values.specialization);
+                // console.log("experience:", typeof values.experience);
+                // console.log("preferredWorkingHours:", typeof values.preferredWorkingHours);
+                // console.log("time:", typeof values.time);
+                // console.log("address:", typeof values.address);
+                // console.log("document:", typeof values.document);
+
+                const res = await AxiosServices.request('/nurse/create-nurse-profile', 'POST', formdata);
+                if (res?.status === 200) console.log('Success');
+            } catch (err) {
+                console.log("errr",err);
+            }
+        },
+    });
+
+    const genders = [
+        { gender: 'Male', value: 'Male' },
+        { gender: 'Female', value: 'Female' },
+        { gender: 'Other', value: 'Other' },
+    ]
+
+    const workingHours = [
+        { label: '4 Hrs', value: 4 },
+        { label: '8 Hrs', value: 8 },
+        { label: '12 Hrs', value: 12 },
+    ]
+
+    const pickImage = async () => {
+        let image = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaType,
+            quality: 1,
+            allowsMultipleSelection: false,
+            allowsEditing: true
+        });
+
+        if (!image.canceled) {
+            const { uri, mimeType, fileSize } = image.assets[0];
+            if (fileSize > 5242880) return Toast.show({ type: 'error', text1: 'Image should be less than 5MB' })
+            // const imageData = {
+            //     uri,
+            //     name: uri.split("/").pop(), // Extract file name from URI
+            //     type: mimeType || "image/jpeg", // Default to 'image/jpeg' if MIME type is undefined
+            //     size: fileSize, // Size in bytes
+            // };
+            setFieldValue('image', uri);
+            console.log(uri);
+        }
+    }
+
+    const pickDocument = async () => {
+        let documents = await DocumentPicker.getDocumentAsync({
+            multiple: true,
+            copyToCacheDirectory: true
+        });
+
+        if (!documents.canceled) {
+            setFieldValue('document', documents.assets.map((file) => file.uri));
+            setSelectedDocs(documents.assets.map((file) => file.uri.split('/').pop()))
+        }
+    }
+
+    useEffect(() => {
+        const getWorkingHrs = async () => {
+            try {
+                if (values.preferredWorkingHours) {
+                    const res = await AxiosServices.request(`/nurse/get-time-slots/${values.preferredWorkingHours}`, 'GET');
+                    if (res?.status === 200) setSlots(res?.data?.timeSlots);
+                }
+            } catch (err) {
+                console.log(err);
+            }
+        }
+        getWorkingHrs();
+    }, [values.preferredWorkingHours])
+
+    // console.log(errors);
     return (
         <>
             <Stack.Screen options={{
@@ -17,9 +159,23 @@ const MyProfile = () => {
                     </View>
                 )
             }} />
-            <ScrollView className='mx-6 mt-8' showsVerticalScrollIndicator={false}>
+            <ScrollView className='mx-6 mt-4 pt-4' showsVerticalScrollIndicator={false}>
                 <View className='p-5 gap-y-3 bg-[#ECEEFF] rounded-xl'>
                     <Text className='text-xl font-bold'>Personal Information</Text>
+                    <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
+                        {values.image ? (
+                            <View className='relative'>
+                                <Image className='rounded-full w-20 h-20' source={{ uri: values.image }} />
+                                <AntDesign onPress={pickImage} className='absolute bottom-0 -right-1' name="pluscircle" size={20} color="#E31E25" />
+                            </View>
+                        ) : (
+                            <View className='relative p-4 bg-[#ECEEFF] rounded-full'>
+                                <UserIcon />
+                                <AntDesign onPress={pickImage} className='absolute bottom-0 -right-1' name="pluscircle" size={20} color="#E31E25" />
+                            </View>
+                        )}
+                        <Text className="text-[#252525] text-lg">Upload your image here *</Text>
+                    </View>
                     <View className="w-full gap-y-3">
                         <Text className="text-[#252525] text-lg">
                             Full Name *
@@ -28,8 +184,8 @@ const MyProfile = () => {
                             <TextInput
                                 className="flex-1 px-4 py-4 text-gray-800"
                                 placeholder="Enter your name"
-                            // value={values.phoneNumber}
-                            // onChangeText={(text) => setFieldValue('phoneNumber', text)}
+                                value={values.fullName}
+                                onChangeText={(text) => setFieldValue('fullName', text)}
                             />
                         </View>
                     </View>
@@ -42,12 +198,12 @@ const MyProfile = () => {
                                 <Text className="text-[#252525] font-medium">+91</Text>
                             </View>
                             <TextInput
+                                editable={false}
                                 maxLength={10}
                                 className="flex-1 px-4 py-4 text-gray-800"
                                 placeholder="Enter your number"
                                 keyboardType="phone-pad"
-                            // value={values.phoneNumber}
-                            // onChangeText={(text) => setFieldValue('phoneNumber', text)}
+                            // value={phoneNumber}
                             />
                         </View>
                     </View>
@@ -59,8 +215,8 @@ const MyProfile = () => {
                             <TextInput
                                 className="flex-1 px-4 py-4 text-gray-800"
                                 placeholder="Enter your email"
-                            // value={values.phoneNumber}
-                            // onChangeText={(text) => setFieldValue('phoneNumber', text)}
+                                value={values.email}
+                                onChangeText={(text) => setFieldValue('email', text)}
                             />
                         </View>
                     </View>
@@ -72,19 +228,219 @@ const MyProfile = () => {
                             <TextInput
                                 className="flex-1 px-4 py-4 text-gray-800"
                                 placeholder="XXXX XXXX XXXX"
-                            // value={values.phoneNumber}
-                            // onChangeText={(text) => setFieldValue('phoneNumber', text)}
+                                value={values.aadharNumber}
+                                onChangeText={(text) => setFieldValue('aadharNumber', text)}
+                            />
+                        </View>
+                    </View>
+                    <View className='flex-row justify-between'>
+                        <View className="w-[47%] gap-y-3">
+                            <Text className="text-[#252525] text-lg">
+                                Gender *
+                            </Text>
+                            <Dropdown
+                                data={genders}
+                                style={{
+                                    borderRadius: 8,
+                                    backgroundColor: '#FFFFFF',
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 14,
+                                }}
+                                placeholderStyle={{
+                                    color: '#252525',           // placeholder text color
+                                    fontSize: 14,
+                                }}
+                                selectedTextStyle={{
+                                    color: '#252525',           // selected value color
+                                    fontSize: 14,
+                                }}
+                                itemTextStyle={{
+                                    color: '#252525',           // dropdown options color
+                                    fontSize: 14,
+                                }}
+                                labelField="gender"
+                                valueField="value"
+                                placeholder={!genderFocus ? 'Select Gender' : ''}
+                                value={values.gender}
+                                onFocus={() => setGenderFocus(true)}
+                                onBlur={() => setGenderFocus(false)}
+                                onChange={(item) => {
+                                    setFieldValue('gender', item.value);
+                                    setGenderFocus(false);
+                                }}
+                            />
+                        </View>
+                        <View className="w-[47%] gap-y-3">
+                            <Text className="text-[#252525] text-lg">Date of Birth *</Text>
+
+                            {/* Input-like box */}
+                            <TouchableOpacity
+                                onPress={() => setOpen(true)}
+                                style={{
+                                    borderRadius: 8,
+                                    backgroundColor: "#FFFFFF",
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 14,
+                                    borderWidth: 1,
+                                    borderColor: "#ccc",
+                                    flexDirection: "row",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                }}
+                            >
+                                <Text style={{ color: "#252525", fontSize: 14 }}>
+                                    {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
+                                </Text>
+                                <SlotIcon color='#888888' />
+                            </TouchableOpacity>
+                        </View>
+                    </View>
+                    {/* Dropdown-style inline calendar */}
+                    {open && (
+                        <View className="bg-white rounded-md border border-gray-300 mt-2 p-2">
+                            <DateTimePicker
+                                mode="single"
+                                date={values.dob ? dayjs(values.dob) : dayjs()}
+                                onChange={(params) => {
+                                    setDate(params.date);
+                                    setFieldValue('dob', dayjs(params.date).format("DD/MM/YYYY"));
+                                    setOpen(false);
+                                }}
+                            />
+                        </View>
+                    )}
+                </View>
+                <View className='p-5 mt-8 gap-y-3 bg-[#ECEEFF] rounded-xl'>
+                    <Text className='text-xl font-bold'>Professional Information</Text>
+                    <View className="w-full gap-y-3">
+                        <Text className="text-[#252525] text-lg">
+                            Qualififcation *
+                        </Text>
+                        <View className="flex-row items-center rounded-md bg-white">
+                            <TextInput
+                                className="flex-1 px-4 py-4 text-gray-800"
+                                placeholder=""
+                                value={values.qualification}
+                                onChangeText={(text) => setFieldValue('qualification', text)}
+                            />
+                        </View>
+                    </View>
+                    <View className='flex-row justify-between'>
+                        <View className="w-[47%] gap-y-3">
+                            <Text className="text-[#252525] text-lg">
+                                Specialization *
+                            </Text>
+                            <View className="flex-row items-center rounded-md bg-white">
+                                <TextInput
+                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    placeholder=""
+                                    value={values.specialization}
+                                    onChangeText={(text) => setFieldValue('specialization', text)}
+                                />
+                            </View>
+                        </View>
+                        <View className="w-[47%] gap-y-3">
+                            <Text className="text-[#252525] text-lg">
+                                Experience *
+                            </Text>
+                            <View className="flex-row items-center rounded-md bg-white">
+                                <TextInput
+                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    placeholder=""
+                                    value={values.experience}
+                                    onChangeText={(text) => setFieldValue('experience', text)}
+                                />
+                            </View>
+                        </View>
+                    </View>
+                    <View className="w-full gap-y-3">
+                        <Text className="text-[#252525] text-lg">
+                            Preferred Working Hours *
+                        </Text>
+                        <Dropdown
+                            data={workingHours}
+                            style={{
+                                borderRadius: 8,
+                                backgroundColor: '#FFFFFF',
+                                paddingHorizontal: 12,
+                                paddingVertical: 14,
+                            }}
+                            placeholderStyle={{
+                                color: '#252525',           // placeholder text color
+                                fontSize: 14,
+                            }}
+                            selectedTextStyle={{
+                                color: '#252525',           // selected value color
+                                fontSize: 14,
+                            }}
+                            itemTextStyle={{
+                                color: '#252525',           // dropdown options color
+                                fontSize: 14,
+                            }}
+                            labelField="label"
+                            valueField="value"
+                            placeholder={!slotFocus ? 'Select working hours' : ''}
+                            value={values.preferredWorkingHours}
+                            onFocus={() => setSlotFocus(true)}
+                            onBlur={() => setSlotFocus(false)}
+                            onChange={(item) => {
+                                setFieldValue('preferredWorkingHours', item.value.toString());
+                                setSlotFocus(false);
+                            }}
+                        />
+                    </View>
+                    {values.preferredWorkingHours && (
+                        <View className='bg-white rounded-md p-4 gap-y-4'>
+                            <Text className="text-[#252525] font-medium text-lg">Select Time Slot</Text>
+                            <View className='gap-y-3 justify-between flex-row flex-wrap'>
+                                {slots.length > 0 && slots.map((slot, idx) => (
+                                    <TouchableOpacity onPress={() => {
+                                        setSelectedSlot(idx);
+                                        setFieldValue('time', slot);
+                                    }} key={idx} style={selectedSlot === idx && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
+                                        <TimeIcon color={selectedSlot === idx ? '#5F47FF' : '#888888'} />
+                                        <Text style={selectedSlot === idx ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs'>{slot}</Text>
+                                    </TouchableOpacity>
+                                ))}
+
+                            </View>
+                        </View>
+                    )}
+                    <View className="w-full gap-y-3">
+                        <Text className="text-[#252525] text-lg">
+                            Address *
+                        </Text>
+                        <View className="flex-row items-center rounded-md bg-white">
+                            <TextInput
+                                className="flex-1 px-4 py-4 text-gray-800"
+                                placeholder=""
+                                value={values.address}
+                                onChangeText={(text) => setFieldValue('address', text)}
                             />
                         </View>
                     </View>
                     <View className="w-full gap-y-3">
                         <Text className="text-[#252525] text-lg">
-                            Gender *
+                            Document *
                         </Text>
-
+                        <TouchableOpacity onPress={pickDocument} className='bg-white flex-row gap-x-3 justify-center py-12 border border-dashed rounded-md items-center w-full'>
+                            <MaterialCommunityIcons name="upload" size={20} color="#252525" />
+                            <Text className="text-[#252525] text-lg">Upload here </Text>
+                        </TouchableOpacity>
+                        <Text className='text-[#4F4F4F] text-sm'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
                     </View>
+                    {selectedDocs.length > 0 && selectedDocs.map((doc, idx) => (
+                        <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
+                            <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
+                            <Text className='text-[#252525] font-medium flex-1'>{doc}</Text>
+                        </View>
+                    ))}
                 </View>
-            </ScrollView>
+                <View className='flex-row mx-6 gap-x-5 mt-8 mb-20'>
+                    <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] text-lg py-3 text-center">Clear</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                </View>
+            </ScrollView >
         </>
     )
 }

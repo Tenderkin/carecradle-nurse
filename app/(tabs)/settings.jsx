@@ -55,7 +55,7 @@ const Settings = () => {
                             </View>
                             <Feather name="chevron-right" size={24} color="black" />
                         </TouchableOpacity>
-                        <TouchableOpacity className='flex-row pb-4 items-center justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate('/contact')} className='flex-row pb-4 items-center justify-between'>
                             <View className='flex-row'>
                                 <MaterialIcons name="help" size={24} color="black" />
                                 <Text className='text-[#252525] ml-4 text-lg font-medium'>Help & Support</Text>
