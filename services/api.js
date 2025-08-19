@@ -1,0 +1,80 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import axios from "axios";
+import Toast from "react-native-toast-message";
+
+const BASE_URL = process.env.EXPO_PUBLIC_URL;
+// console.log(BASE_URL)
+const api = axios.create({
+    baseURL: `${BASE_URL}`,
+    timeout: 30000,
+});
+
+// Request Interceptor
+api.interceptors.request.use(
+    (config) => {
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+// Response Interceptor
+api.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+        // console.error("API Error:", error?.response || error.message);
+
+        if (error.response?.status === 503) {
+            Toast.show({ type: "error", text1: "Service Unavailable" });
+        } else if (error.response?.status === 500) {
+            Toast.show({ type: "error", text1: "Network error" });
+        } else if (error.response?.status === 502) {
+            Toast.show({ type: "error", text1: "Bad Gateway" });
+        } else if (error.message === "Network Error") {
+            Toast.show({ type: "error", text1: "Network Error" });
+        }
+
+        return Promise.reject(error);
+    }
+);
+
+export const AxiosServices = {
+    async request(url, method = "POST", data = {}, headers = {}) {
+        try {
+            // console.log("checking data", data, url)
+            const token = await AsyncStorage.getItem("token");
+            const isFormData = data instanceof FormData;
+
+            const response = await api({
+                url,
+                method,
+                ...(method.toUpperCase() !== "GET" && { data }),
+                headers: {
+                    ...headers,
+                    ...(token && { Authorization: `Bearer ${token}` }),
+                    ...(isFormData ? { "Content-Type": "multipart/form-data" } : {}),
+                },
+            });
+            // console.log(response)
+            return response;
+        } catch (error) {
+            console.log("api error", error)
+            if (
+                (error.response?.status === 403 &&
+                    error.response?.data?.message === "Invalid session token") ||
+                (error.response?.status === 402 &&
+                    error.response?.data?.message === "Token expired")
+            ) {
+                await AsyncStorage.removeItem("token");
+                Toast.show({
+                    type: "info",
+                    text1: "Session Expired",
+                    text2: "Please login again to continue.",
+                });
+
+
+            }
+
+            throw error;
+        }
+    },
+};

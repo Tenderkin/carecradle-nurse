@@ -1,0 +1,72 @@
+import Feather from '@expo/vector-icons/Feather';
+import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { router } from 'expo-router';
+import { ImageBackground, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import DocsIcon from '../../assets/SVGs/docs';
+
+const Settings = () => {
+    const insets = useSafeAreaInsets();
+    return (
+        <ImageBackground
+            className="absolute inset-0 bottom-[75vw]"
+            imageStyle={{ resizeMode: "contain" }}
+            source={require('../../assets/images/bgImage.png')}
+        >
+            <View className='mx-6 gap-y-6' style={{ paddingTop: insets.top + 30 }}>
+                <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center">
+                        <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
+                            <Feather name="chevron-left" size={24} color="black" />
+                        </TouchableOpacity>
+                        <Text className='text-[#252525] text-xl font-medium'>Settings</Text>
+                    </View>
+                    <Ionicons name="notifications" size={24} color="black" />
+                </View>
+                <View className='gap-y-5'>
+                    <Text className='text-[#252525] text-lg font-medium'>Personal Information</Text>
+                    <View className='flex-row justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate('/myprofile')} className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
+                            <Text className='text-[#252525] font-medium'>My{'\n'}Profile Details</Text>
+                            <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
+                        </TouchableOpacity>
+                        <View className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
+                            <Text className='text-[#252525] font-medium'>My{'\n'}Documents</Text>
+                            <DocsIcon />
+                        </View>
+                    </View>
+                </View>
+                <View className='p-5 bg-white gap-y-5 rounded-xl'>
+                    <Text className='text-[#252525] text-xl font-medium'>Other Information</Text>
+                    <View className='p-4 bg-[#ECEEFF] gap-y-5 rounded-xl'>
+                        <TouchableOpacity className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                            <View className='flex-row'>
+                                <MaterialIcons name="info" size={24} color="black" />
+                                <Text className='text-[#252525] ml-4 text-lg font-medium'>Terms & Conditions</Text>
+                            </View>
+                            <Feather name="chevron-right" size={24} color="black" />
+                        </TouchableOpacity>
+                        <TouchableOpacity className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                            <View className='flex-row'>
+                                <MaterialIcons name="privacy-tip" size={24} color="black" />
+                                <Text className='text-[#252525] ml-4 text-lg font-medium'>Privacy & Policy</Text>
+                            </View>
+                            <Feather name="chevron-right" size={24} color="black" />
+                        </TouchableOpacity>
+                        <TouchableOpacity className='flex-row pb-4 items-center justify-between'>
+                            <View className='flex-row'>
+                                <MaterialIcons name="help" size={24} color="black" />
+                                <Text className='text-[#252525] ml-4 text-lg font-medium'>Help & Support</Text>
+                            </View>
+                            <Feather name="chevron-right" size={24} color="black" />
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </View>
+        </ImageBackground>
+    )
+}
+
+export default Settings
