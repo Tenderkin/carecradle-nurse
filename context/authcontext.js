@@ -28,7 +28,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     return (
-        <AuthContext.Provider value={{ token, loading, nurseLogin }}>
+        <AuthContext.Provider value={{ token, loading, nurseLogin, nurseLogout }}>
             {children}
         </AuthContext.Provider>
     )

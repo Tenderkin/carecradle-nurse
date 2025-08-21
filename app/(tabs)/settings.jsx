@@ -3,12 +3,15 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ImageBackground, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
+import ModableModal from '../../components/modals/modable';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
+    const [visible, setModalVisible] = useState(false);
     return (
         <ImageBackground
             className="absolute inset-0 bottom-[75vw]"
@@ -64,6 +67,8 @@ const Settings = () => {
                         </TouchableOpacity>
                     </View>
                 </View>
+                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg text-center py-3">Logout</Text></TouchableOpacity>
+                <ModableModal visible={visible} setModalVisible={setModalVisible} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             </View>
         </ImageBackground>
     )
