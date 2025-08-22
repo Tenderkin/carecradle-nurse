@@ -1,8 +1,9 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
-import Ionicons from '@expo/vector-icons/Ionicons';
+
 import { useEffect, useState } from 'react';
 import { Image, ImageBackground, Text, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Notification from '../../components/Notification';
 import { AxiosServices } from '../../services/api';
 
 
@@ -16,10 +17,10 @@ export default function Home() {
     const profileFetch = async () => {
       try {
         const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
-        const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
+        // const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
         const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
         if (res1?.status === 200) setProfileData(res1?.data?.profile);
-        if (res2?.status === 200) setRating(res2?.data?.averageRating);
+        // if (res2?.status === 200) setRating(res2?.data?.averageRating);
         if (res3?.status === 200) setSummeryData(res3?.data);
       } catch (err) {
         console.log(err);
@@ -28,6 +29,7 @@ export default function Home() {
     profileFetch();
   }, [])
 
+  // console.log(profileData)
   return (
     <View className='flex-1 relative'>
       <ImageBackground
@@ -45,7 +47,7 @@ export default function Home() {
                 <Text className="text-sm mt-[2px]">{rating}</Text>
               </View>
             </View>
-            <Ionicons name="notifications" size={24} color="black" />
+            <Notification />
           </View>
           <View className="gap-y-1">
             <Text className="text-[#5F47FF] text-2xl font-bold">Welcome, {profileData.fullName}!</Text>
@@ -73,9 +75,6 @@ export default function Home() {
           </View>
         </View>
       </ImageBackground>
-      <View className='absolute right-8 bottom-0 bg-[#E31E25] px-2 py-3 rounded-full'>
-        <Text className='text-xl font-medium text-white'>SOS</Text>
-      </View>
     </View>
   );
 }

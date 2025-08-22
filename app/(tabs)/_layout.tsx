@@ -8,7 +8,7 @@ export default function _layout() {
     <Tabs tabBar={(props) => <CustomTabBar {...props} />}>
       <Tabs.Screen name='index' options={{ headerShown: false }} />
       <Tabs.Screen name='slots' options={{ headerShown: false }} />
-      <Tabs.Screen name='attendance' />
+      <Tabs.Screen name='attendance' options={{ headerShown: false }} />
       <Tabs.Screen name='settings' options={{ headerShown: false }} />
     </Tabs>
   );

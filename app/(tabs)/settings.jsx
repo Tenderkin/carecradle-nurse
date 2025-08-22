@@ -1,6 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +7,7 @@ import { ImageBackground, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
+import Notification from '../../components/Notification';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
@@ -26,7 +26,7 @@ const Settings = () => {
                         </TouchableOpacity>
                         <Text className='text-[#252525] text-xl font-medium'>Settings</Text>
                     </View>
-                    <Ionicons name="notifications" size={24} color="black" />
+                    <Notification />
                 </View>
                 <View className='gap-y-5'>
                     <Text className='text-[#252525] text-lg font-medium'>Personal Information</Text>
@@ -35,10 +35,10 @@ const Settings = () => {
                             <Text className='text-[#252525] font-medium'>My{'\n'}Profile Details</Text>
                             <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
                         </TouchableOpacity>
-                        <View className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate('/mydocuments')} className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
                             <Text className='text-[#252525] font-medium'>My{'\n'}Documents</Text>
                             <DocsIcon />
-                        </View>
+                        </TouchableOpacity>
                     </View>
                 </View>
                 <View className='p-5 bg-white gap-y-5 rounded-xl'>
@@ -68,7 +68,7 @@ const Settings = () => {
                     </View>
                 </View>
                 <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg text-center py-3">Logout</Text></TouchableOpacity>
-                <ModableModal visible={visible} setModalVisible={setModalVisible} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+                <ModableModal visible={visible} onClose={() => setModalVisible(false)} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             </View>
         </ImageBackground>
     )

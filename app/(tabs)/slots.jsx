@@ -1,7 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Entypo from '@expo/vector-icons/Entypo';
 import Feather from '@expo/vector-icons/Feather';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -11,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotIcon from '../../assets/SVGs/slot';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import TimeIcon from '../../assets/SVGs/time';
+import Notification from '../../components/Notification';
 import { AxiosServices } from '../../services/api';
 
 const Slots = () => {
@@ -59,7 +59,7 @@ const Slots = () => {
         slotFetch();
     }, [slotLabel]);
 
-    // console.log(reminders);
+    // console.log(data);
 
     return (
         <View className='mx-6 gap-y-6' style={{ paddingTop: insets.top + 30 }}>
@@ -70,7 +70,7 @@ const Slots = () => {
                     </TouchableOpacity>
                     <Text className='text-[#252525] text-xl font-medium'>Slots</Text>
                 </View>
-                <Ionicons name="notifications" size={24} color="black" />
+                <Notification />
             </View>
             <View className='flex-row justify-between gap-x-20'>
                 <Dropdown

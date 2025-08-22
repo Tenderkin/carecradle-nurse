@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Text, TouchableOpacity, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { verificationValidationSchema } from '../../constants/validation';
@@ -10,6 +10,7 @@ import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Verification = () => {
+    const { width } = Dimensions.get('window')
     const insets = useSafeAreaInsets();
     const [timer, setTimer] = useState(60);
     const { nurseLogin } = useAuth();
@@ -53,7 +54,7 @@ const Verification = () => {
                 )
             }} />
             <View className="flex-1 mx-6 items-center gap-y-5">
-                <Image source={require('../../assets/images/loginImage.png')} />
+                <Image style={{ width: width * 0.7, height: width * 0.7, resizeMode: 'contain' }} source={require('../../assets/images/loginImage.png')} />
                 <Text className="mt-12 text-4xl">OTP Verification</Text>
                 <OtpInput
                     theme={{

@@ -1,8 +1,10 @@
-import { ImageBackground, Text, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import HomeIcon from "../assets/SVGs/home";
 import SettingIcon from "../assets/SVGs/setting";
 import SlotIcon from "../assets/SVGs/slot";
 import TimeIcon from "../assets/SVGs/time";
+import ModableModal from '../components/modals/modable';
 
 const icons = {
     index: HomeIcon,
@@ -19,48 +21,60 @@ const title = {
 }
 
 export default function CustomTabBar({ state, descriptors, navigation }) {
+    const { width } = Dimensions.get("window")
+    const [sosVisible, setSosModalVisible] = useState(false);
+    const [sosSentVisible, setSosSentVisible] = useState(false);
     return (
-        <ImageBackground className="border" source={require('../assets/images/navbar.png')}>
-            <View style={{ columnGap: 30, paddingHorizontal: 25, paddingTop: 15, paddingBottom: 35 }} className="flex-row bg-gray-500">
-                {state.routes.map((route, index) => {
-                    const isFocused = state.index === index;
-                    const Icon = icons[route.name];
+        <>
+            <View className="relative">
+                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 py-3 rounded-full' style={{ top: -28, right: 30, backgroundColor: '#E31E25' }}>
+                    <Text className='text-xl font-medium text-white'>SOS</Text>
+                </TouchableOpacity>
+                <ImageBackground imageStyle={{ resizeMode: 'contain', width: width }} source={require('../assets/images/navbar.png')}>
+                    <View style={{ columnGap: 30, paddingHorizontal: 25, paddingBottom: 12, paddingTop: 10 }} className="flex-row">
+                        {state.routes.map((route, index) => {
+                            const isFocused = state.index === index;
+                            const Icon = icons[route.name];
 
-                    const onPress = () => {
-                        const event = navigation.emit({
-                            type: "tabPress",
-                            target: route.key,
-                        });
-                        if (!isFocused && !event.defaultPrevented) {
-                            navigation.navigate(route.name);
-                        }
-                    };
+                            const onPress = () => {
+                                const event = navigation.emit({
+                                    type: "tabPress",
+                                    target: route.key,
+                                });
+                                if (!isFocused && !event.defaultPrevented) {
+                                    navigation.navigate(route.name);
+                                }
+                            };
 
-                    return (
-                        <TouchableOpacity
-                            key={route.key}
-                            onPress={onPress}
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-
-                            }}
-                        >
-                            <View style={[
-                                isFocused && {
-                                    backgroundColor: "#DDE0FF",
-                                    padding: 8,
-                                    borderRadius: 99,
-                                },
-                            ]}
-                            >
-                                <Icon color={isFocused ? "#5F47FF" : "#888888"} />
-                            </View>
-                            {isFocused && <Text style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
-                        </TouchableOpacity>
-                    );
-                })}
+                            return (
+                                <TouchableOpacity
+                                    key={route.key}
+                                    onPress={onPress}
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                    }}
+                                >
+                                    <View style={[
+                                        isFocused && {
+                                            backgroundColor: "#DDE0FF",
+                                            padding: 8,
+                                            borderRadius: 99,
+                                        },
+                                    ]}
+                                    >
+                                        <Icon size={18} color={isFocused ? "#5F47FF" : "#888888"} />
+                                    </View>
+                                    {isFocused && <Text style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </ImageBackground>
+                <View style={{ height: 20, paddingTop: 30 }} className="w-full bg-white" />
             </View>
-        </ImageBackground>
+            <ModableModal visible={sosVisible} onClose={() => setSosModalVisible(false)} confirmation={() => { setSosSentVisible(true); setSosModalVisible(false); }} title={'Are you sure want to sent a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
+            <ModableModal visible={sosSentVisible} onClose={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" />
+        </>
     );
 }

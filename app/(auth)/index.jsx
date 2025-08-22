@@ -45,9 +45,9 @@ const Index = () => {
     return (
         <SafeAreaView className="mx-6">
             <View className="flex items-center">
-                <Image className="mt-12" source={require('../../assets/images/loginImage.png')} />
+                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7, resizeMode:'contain' }} source={require('../../assets/images/loginImage.png')} />
             </View>
-            <View className="flex mt-12">
+            <View className="flex mt-8">
                 <Text className="text-4xl text-start font-medium">Login</Text>
                 <View className="w-full my-10 gap-y-3">
                     <Text className="text-[#252525] text-lg">
