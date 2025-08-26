@@ -1,28 +1,24 @@
 import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotIcon from '../../assets/SVGs/slot';
+import { AxiosServices } from '../../services/api';
 
 const Mydocuments = () => {
     const insets = useSafeAreaInsets();
     const [selected, setSelected] = useState([]);
-    const documents = [
-        {
-            id: 1,
-            name: "Passport.pdf",
-        },
-        {
-            id: 2,
-            name: "AadharCard.pdf",
-        },
-        {
-            id: 3,
-            name: "DrivingLicense.pdf",
-        },
-    ];
+    const [documents, setDocuments] = useState([]);
+
+    useEffect(() => {
+        const fetchDocuments = async () => {
+            const res = await AxiosServices.request('/nurse/get-nurse-docs', 'GET');
+            if (res?.status === 200) setDocuments(res?.data?.document);
+        }
+        fetchDocuments();
+    }, [])
 
     const handleLongPress = (id) => {
         if (!selected.includes(id)) {
@@ -40,7 +36,7 @@ const Mydocuments = () => {
         }
     };
 
-    // console.log(selected)
+    // console.log(documents)
 
     return (
         <>
@@ -60,13 +56,13 @@ const Mydocuments = () => {
                 )
             }} />
             <View className='mx-6 mt-6 gap-y-4'>
-                {documents.map((doc) => (
-                    <Pressable key={doc.id} onPress={() => handlePress(doc.id)} onLongPress={() => handleLongPress(doc.id)} style={{ backgroundColor: selected.includes(doc.id) ? '#ECEEFF' : '#FFFFFF' }} className='flex-row items-start gap-x-3 rounded-xl p-3'>
+                {documents.map((doc, idx) => (
+                    <Pressable key={idx} onPress={() => handlePress(idx)} onLongPress={() => handleLongPress(idx)} style={{ backgroundColor: selected.includes(idx) ? '#ECEEFF' : '#FFFFFF' }} className='flex-row items-start gap-x-3 rounded-xl p-3'>
                         <View className='items-center bg-[#5F47FF] rounded-full p-3'>
                             <SlotIcon color="#FFFFFF" />
                         </View>
                         <View className='flex justify-between gap-y-1'>
-                            <Text className='text-[#252525] font-medium'>{doc.name}</Text>
+                            <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
                             <View className='flex-row gap-x-5'>
                                 <Text className='text-[#252525] underline'>View</Text>
                                 <Text className='text-[#252525] underline'>Download</Text>

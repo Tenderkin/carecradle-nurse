@@ -1,26 +1,24 @@
-import { router } from 'expo-router';
 import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
-import { useAuth } from '../../context/authcontext';
 
-const ModableModal = ({ visible, onClose, confirmation, title, description = '', btnOneTitle = '', btnTwoTitle = '' }) => {
-    const { nurseLogout } = useAuth();
-    const handleConfirm = async () => {
-        if (confirmation) {
-            confirmation();
-        } else {
-            if (btnOneTitle === 'OK') onClose();
-            else {
-                await nurseLogout();
-                router.replace('/(others)/loggedout')
-            }
-        }
-    }
+const ModableModal = ({ visible, setModalVisible, onSubmit, title, description = '', btnOneTitle = '', btnTwoTitle = '' }) => {
+
+    // const handleConfirm = async () => {
+    //     if (confirmation) {
+    //         confirmation();
+    //     } else {
+    //         if (btnOneTitle === 'OK') onClose();
+    //         else {
+    //             await nurseLogout();
+    //             router.replace('/(others)/loggedout')
+    //         }
+    //     }
+    // }
     // console.log(btnOneTitle)
     return (
-        <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
+        <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)}>
             {/* Backdrop that closes the modal */}
             <Pressable
-                onPress={onClose}
+                onPress={() => setModalVisible(false)}
                 className="flex-1 justify-center "
                 style={{
                     backgroundColor: "rgba(0,0,0,0.4)"
@@ -36,12 +34,12 @@ const ModableModal = ({ visible, onClose, confirmation, title, description = '',
                         )}
                         <View className='flex-row justify-between gap-x-3'>
                             {btnTwoTitle && (
-                                <TouchableOpacity onPress={() => onClose()} className="bg-white border border-[#5F47FF] flex-1 rounded-md">
+                                <TouchableOpacity onPress={() => setModalVisible(false)} className="bg-white border border-[#5F47FF] flex-1 rounded-md">
                                     <Text className="text-[#5F47FF] text-lg py-3 text-center">{btnTwoTitle}</Text>
                                 </TouchableOpacity>
                             )}
                             {btnOneTitle && (
-                                <TouchableOpacity onPress={handleConfirm} className="bg-[#5F47FF] flex-1 rounded-md">
+                                <TouchableOpacity onPress={onSubmit} className="bg-[#5F47FF] flex-1 rounded-md">
                                     <Text className="text-white text-lg py-3 text-center">{btnOneTitle}</Text>
                                 </TouchableOpacity>
                             )}

@@ -1,0 +1,79 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
+import Entypo from '@expo/vector-icons/Entypo';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import dayjs from 'dayjs';
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import { Text, TouchableOpacity, View } from 'react-native';
+import SlotIcon from '../assets/SVGs/slot';
+
+dayjs.extend(customParseFormat);
+
+const SlotCard = ({ item }) => {
+
+    const [startTime, endTime] = item.timeSlot.split(' - ');
+
+    const now = dayjs();
+    const sickLeaveCriteria = dayjs(startTime.trim(), 'h:mmA').subtract(2, 'hour');
+
+
+    const canSickLeave = () => now.isBefore(sickLeaveCriteria);
+    // console.log(startTime, sickLeaveCriteria, canSickLeave)
+
+    const upcoming = (slot) => dayjs(slot.date).isAfter(dayjs());
+    const today = (slot) => dayjs(slot.date).isSame(dayjs(), 'day');
+    return (
+        <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
+            <View className='gap-y-4 w-full'>
+                <View>
+                    <View className='flex-row justify-between'>
+                        <Text className='text-xl font-medium'>{item.userName}</Text>
+                        {upcoming(item) ? (
+                            <Text className='bg-[#5F47FF] text-white text-sm px-3 py-2 rounded-full'>Upcoming</Text>
+                        ) : today(item) ? (
+                            <Text className='bg-[#5F47FF] text-white text-sm px-3 py-2 rounded-full'>{item.timeSlot}</Text>
+                        ) : (
+                            <View className='flex-row items-center px-3'>
+                                <Entypo name="dot-single" size={24} color="#189849" />
+                                <Text className='text-[#189849] text-sm font-medium'>Completed</Text>
+                            </View>
+                        )}
+                    </View>
+                    <Text className='text-[#4F4F4F]'>Service - {item.packageName}</Text>
+                </View>
+                <View className='gap-y-2'>
+                    {!today(item) && (
+                        <>
+                            <View className='flex-row items-center gap-x-3'>
+                                <AntDesign name="clockcircle" size={18} color="#4F4F4F" />
+                                <Text className='text-sm text-[#4F4F4F]'>{item.timeSlot}</Text>
+                            </View>
+                            <View className='flex-row items-center gap-x-3'>
+                                <SlotIcon size={18} color='#4F4F4F' />
+                                <Text className='text-sm text-[#4F4F4F]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
+                            </View>
+                        </>
+                    )}
+                    <View className='flex-row items-center justify-between'>
+                        <View className='flex-row items-center gap-x-[5px]'>
+                            <Entypo name="location-pin" style={{ marginLeft: -2 }} size={24} color="#4F4F4F" />
+                            <Text className='text-sm text-[#4F4F4F]'>{item.address}</Text>
+                        </View>
+                        {today(item) && (
+                            <MaterialIcons className='bg-[#5F47FF] p-1 rounded-full' name="phone" size={14} color="#FFFFFF" />
+                        )}
+                    </View>
+                </View>
+                {upcoming(item) ? (
+                    <TouchableOpacity onPress={() => router.navigate({
+                        pathname: "/reason",
+                        params: { headerTxt: 'Casual Leave Reason' }
+                    })} className="bg-[#5F47FF] rounded-md"><Text className="text-white py-3 text-center">Apply For Leave</Text></TouchableOpacity>
+                ) : today(item) && (
+                    <TouchableOpacity disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 text-center">Apply For Sick Leave</Text></TouchableOpacity>
+                )}
+            </View>
+        </View>
+    )
+}
+
+export default SlotCard

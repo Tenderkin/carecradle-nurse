@@ -1,19 +1,23 @@
-
 import Feather from '@expo/vector-icons/Feather';
+import dayjs from 'dayjs';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import CurrentCard from '../../components/CurrentCard';
 import Notification from '../../components/Notification';
 import PreviousCard from '../../components/PreviousCard';
+import { AxiosServices } from '../../services/api';
 
 const Attendance = () => {
     const insets = useSafeAreaInsets();
     const [optionSelected, setOptionSelected] = useState('Current Slots');
     const [timeLabel, setTimeLabel] = useState('Weekly');
+    const [data, setData] = useState([]);
+    const [dataLoading, setDataLoading] = useState(false);
+
     const options = [
         { id: 1, name: 'Current Slots' },
         { id: 2, name: 'Previous Slots' },
@@ -25,99 +29,190 @@ const Attendance = () => {
         { label: 'Monthly', value: 'Monthly' },
         { label: 'Custom', value: 'Custom' },
     ];
+
+    useEffect(() => {
+        const fetchAttendance = async () => {
+            try {
+                setDataLoading(true);
+                // console.log("Fetching attendance for:", optionSelected);
+
+                if (optionSelected === 'Current Slots') {
+                    const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+                    if (res?.status === 200) {
+                        setData(res?.data?.todaySlots || []);
+                    }
+                } else {
+                    const res = await AxiosServices.request('/nurse/attendance', 'GET');
+                    if (res?.status === 200) {
+                        setData(res?.data?.previousSlots || []);
+                    }
+                }
+            } catch (err) {
+                console.log("Error fetching attendance:", err);
+            } finally {
+                setDataLoading(false);
+            }
+        };
+
+        fetchAttendance();
+    }, [optionSelected]);
+
+    // ✅ Memoize today once
+    const today = useMemo(() => dayjs(), []);
+
+    const filteredData = useMemo(() => {
+        return data
+            .filter((item) => {
+                if (!item?.date) return false; // ✅ prevent invalid dates
+                const slotDate = dayjs(item.date);
+
+                if (timeLabel === 'Weekly') {
+                    return (
+                        slotDate.isAfter(today.subtract(7, 'day')) &&
+                        slotDate.isBefore(today.add(1, 'day'))
+                    );
+                }
+                if (timeLabel === 'Monthly') {
+                    return (
+                        slotDate.isAfter(today.subtract(30, 'day')) &&
+                        slotDate.isBefore(today.add(1, 'day'))
+                    );
+                }
+                return true;
+            })
+            .sort(
+                (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
+            );
+    }, [data, timeLabel, today]);
+
+    const renderPrevious = ({ item }) => <PreviousCard data={item} />;
+    const renderCurrent = ({ item }) => <CurrentCard data={item} />;
+
     return (
-        <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: insets.top + 30 }}>
+        <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: insets.top + 30 }}>
+            {/* Header */}
             <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        className="bg-[#ECEEFF] mr-6 rounded-full p-2"
+                    >
                         <Feather name="chevron-left" size={24} color="black" />
                     </TouchableOpacity>
-                    <Text className='text-[#252525] text-xl font-medium'>Attendance</Text>
+                    <Text className="text-[#252525] text-xl font-medium">Attendance</Text>
                 </View>
                 <Notification />
             </View>
-            <View className='bg-white flex-row items-center rounded-xl px-4 py-3'>
+
+            {/* Options Toggle */}
+            <View className="bg-white flex-row items-center rounded-xl px-4 py-3">
                 {options.map((option) => (
-                    <TouchableOpacity onPress={() => setOptionSelected(option.name)} key={option.id} className={optionSelected === option.name ? 'bg-[#5F47FF] px-5 py-3 rounded-full' : 'px-4'}>
-                        <Text className={optionSelected === option.name ? 'text-white text-center' : ' text-center'}>{option.name}</Text>
+                    <TouchableOpacity
+                        onPress={() => setOptionSelected(option.name)}
+                        key={option.id}
+                        className={
+                            optionSelected === option.name
+                                ? 'bg-[#5F47FF] px-5 py-3 rounded-full'
+                                : 'px-4'
+                        }
+                    >
+                        <Text
+                            className={
+                                optionSelected === option.name
+                                    ? 'text-white text-center'
+                                    : 'text-center'
+                            }
+                        >
+                            {option.name}
+                        </Text>
                     </TouchableOpacity>
                 ))}
             </View>
+
+            {/* Previous Slots */}
             {optionSelected === 'Previous Slots' && (
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 20, paddingBottom: 50 }}>
-                    <View className='bg-white rounded-xl p-4'>
-                        <View className='flex-row items-center mb-10 justify-between gap-x-10'>
-                            <Text className='text-lg text-[#252525] font-medium'>Attendance History</Text>
-                            <Dropdown
-                                data={slotTimeOptions}
+                <View className="bg-white rounded-xl p-4 flex-1">
+                    <View className="flex-row items-center mb-6 justify-between gap-x-6">
+                        <Text className="text-lg text-[#252525] font-medium">
+                            Attendance History
+                        </Text>
+                        <Dropdown
+                            data={slotTimeOptions}
 
-                                style={{
-                                    flex: 1,
-                                    borderRadius: 99,
-                                    backgroundColor: '#ECEEFF',
-                                    paddingHorizontal: 20,
-                                    paddingVertical: 14,
-                                    alignItems: "flex-start"
-                                }}
-                                placeholderStyle={{
-                                    color: '#252525',           // placeholder text color
-                                    fontSize: 14,
-                                }}
-                                selectedTextStyle={{
-                                    color: '#252525',           // selected value color
-                                    fontSize: 14,
-                                    fontWeight: 500,
-                                    marginLeft: 12,
-                                    textAlign: 'center'
+                            style={{
+                                flex: 1,
+                                borderRadius: 99,
+                                backgroundColor: '#ECEEFF',
+                                paddingHorizontal: 20,
+                                paddingVertical: 14,
+                                alignItems: "flex-start"
+                            }}
+                            placeholderStyle={{
+                                color: '#252525',           // placeholder text color
+                                fontSize: 14,
+                            }}
+                            selectedTextStyle={{
+                                color: '#252525',           // selected value color
+                                fontSize: 14,
+                                fontWeight: 500,
+                                marginLeft: 12,
+                                textAlign: 'center'
 
-                                }}
-                                itemContainerStyle={{
-                                    margin: 4
-                                }}
-                                containerStyle={{
-                                    marginTop: 4,
-                                    padding: 8,
-                                    backgroundColor: '#5F47FF',
-                                    borderRadius: 16
-                                }}
-                                activeColor="#5F47FF"
-                                labelField='label'
-                                valueField='value'
-                                value={timeLabel}
+                            }}
+                            itemContainerStyle={{
+                                margin: 4
+                            }}
+                            containerStyle={{
+                                marginTop: 4,
+                                padding: 8,
+                                backgroundColor: '#5F47FF',
+                                borderRadius: 16
+                            }}
+                            activeColor="#5F47FF"
+                            labelField='label'
+                            valueField='value'
+                            value={timeLabel}
 
-                                renderLeftIcon={() => <SlotOptionIcon />}
-                                renderRightIcon={() => null}
-                                onChange={(item) => {
-                                    setTimeLabel(item.value);
-                                }}
-                                renderItem={(item) => (
-                                    <>
-                                        {item.label !== timeLabel && (
-                                            <Text className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
-                                                {item.label}
-                                            </Text>
-                                        )}
-                                    </>)
-                                }
-                            />
-                        </View>
-                        <PreviousCard />
-                        <PreviousCard />
-                        <PreviousCard />
-                        <PreviousCard />
+                            renderLeftIcon={() => <SlotOptionIcon />}
+                            renderRightIcon={() => null}
+                            onChange={(item) => {
+                                setTimeLabel(item.value);
+                            }}
+                            renderItem={(item) => (
+                                <>
+                                    {item.label !== timeLabel && (
+                                        <Text className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                            {item.label}
+                                        </Text>
+                                    )}
+                                </>
+                            )}
+                        />
                     </View>
-                </ScrollView>
-            )}
-            {optionSelected === 'Current Slots' && (
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 20, paddingBottom: 50 }}>
-                    <CurrentCard />
-                    <CurrentCard />
-                    <CurrentCard />
-                    <CurrentCard />
-                </ScrollView>
-            )}
-        </View>
-    )
-}
 
-export default Attendance
+                    <FlatList
+                        data={filteredData}
+                        keyExtractor={(item, idx) => String(idx)}
+                        renderItem={renderPrevious}
+                        contentContainerStyle={{ paddingBottom: 50 }}
+                        showsVerticalScrollIndicator={false}
+                    />
+                </View>
+            )}
+
+            {/* Current Slots */}
+            {optionSelected === 'Current Slots' && (
+                <FlatList
+                    data={filteredData}
+                    keyExtractor={(item, idx) => String(idx)}
+                    renderItem={renderCurrent}
+                    contentContainerStyle={{ paddingBottom: 50 }}
+                    showsVerticalScrollIndicator={false}
+                />
+            )}
+            {/* <LoadingModal loadingModalVisible={dataLoading} /> */}
+        </View>
+    );
+};
+
+export default Attendance;

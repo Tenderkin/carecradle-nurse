@@ -24,6 +24,11 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     const { width } = Dimensions.get("window")
     const [sosVisible, setSosModalVisible] = useState(false);
     const [sosSentVisible, setSosSentVisible] = useState(false);
+
+    const handleOk = () => {
+        setSosModalVisible(false);
+        setSosSentVisible(true);
+    }
     return (
         <>
             <View className="relative">
@@ -73,8 +78,8 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                 </ImageBackground>
                 <View style={{ height: 20, paddingTop: 30 }} className="w-full bg-white" />
             </View>
-            <ModableModal visible={sosVisible} onClose={() => setSosModalVisible(false)} confirmation={() => { setSosSentVisible(true); setSosModalVisible(false); }} title={'Are you sure want to sent a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
-            <ModableModal visible={sosSentVisible} onClose={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" />
+            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
+            <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" />
         </>
     );
 }

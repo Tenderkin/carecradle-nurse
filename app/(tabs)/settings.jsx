@@ -8,10 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
+import { useAuth } from '../../context/authcontext';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
     const [visible, setModalVisible] = useState(false);
+    const { nurseLogout } = useAuth();
+    const handleSubmit = async () => {
+        await nurseLogout();
+        router.replace('/loggedout');
+    }
     return (
         <ImageBackground
             className="absolute inset-0 bottom-[75vw]"
@@ -68,7 +74,7 @@ const Settings = () => {
                     </View>
                 </View>
                 <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg text-center py-3">Logout</Text></TouchableOpacity>
-                <ModableModal visible={visible} onClose={() => setModalVisible(false)} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             </View>
         </ImageBackground>
     )

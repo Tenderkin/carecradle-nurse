@@ -1,16 +1,15 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
-import Entypo from '@expo/vector-icons/Entypo';
 import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import SlotIcon from '../../assets/SVGs/slot';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import TimeIcon from '../../assets/SVGs/time';
+import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
+import SlotCard from '../../components/SlotCard';
 import { AxiosServices } from '../../services/api';
 
 const Slots = () => {
@@ -20,6 +19,7 @@ const Slots = () => {
     const [timeLabel, setTimeLabel] = useState('Today');
     const [data, setData] = useState([]);
     const [reminders, setReminders] = useState([]);
+    const [dataLoading, setDataLoading] = useState(false);
     // const [selectedSlotOption,setSelectedSlotOption]=useState()
 
     const slotOptions = [
@@ -37,13 +37,15 @@ const Slots = () => {
     useEffect(() => {
         const slotFetch = async () => {
             try {
+                setDataLoading(true);
                 const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
                 const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-                const res3 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
+                const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+                const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
                 // console.log(res2)
-                if (res1?.status === 200 && res2?.status === 200) {
+                if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
                     if (slotLabel === 'All Slots') {
-                        const combinedData = [...res1?.data?.previousSlots, ...res2?.data?.upcomingSlots];
+                        const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
                         setData(combinedData);
                     } else if (slotLabel === 'Upcoming') {
                         setData(res2?.data?.upcomingSlots);
@@ -51,13 +53,32 @@ const Slots = () => {
                         setData(res1?.data?.previousSlots);
                     }
                 }
-                if (res3?.status === 200) setReminders(res3?.data?.reminders);
+                if (res4?.status === 200) setReminders(res4?.data?.reminders);
             } catch (err) {
                 console.log(err)
+            } finally {
+                setDataLoading(false);
             }
         }
         slotFetch();
     }, [slotLabel]);
+
+    const filteredData = useMemo(() => {
+        const today = dayjs();
+
+        return data.filter((item) => {
+            const slotDate = dayjs(item.date);
+
+            if (timeLabel === "Today") {
+                return slotDate.isSame(today, "day");
+            } else if (timeLabel === "Weekly") {
+                return slotDate.isAfter(today.subtract(7, "day")) && slotDate.isBefore(today.add(1, "day"));
+            } else if (timeLabel === "Monthly") {
+                return slotDate.isAfter(today.subtract(30, "day")) && slotDate.isBefore(today.add(1, "day"));
+            }
+            return true;
+        }).sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()); // sort latest first
+    }, [data, timeLabel]);
 
     // console.log(data);
 
@@ -185,39 +206,24 @@ const Slots = () => {
                     </View>
                 </View>
             )}
-            <ScrollView contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
-                {data.length > 0 && data.map((item, idx) => (
-                    <View key={idx} style={{ backgroundColor: '#FFFFFF', marginBottom: 14 }} className='py-4 px-5 flex-row items-start justify-between rounded-lg'>
-                        <View className='gap-y-4 w-full'>
-                            <View>
-                                <View className='flex-row justify-between'>
-                                    <Text className='text-xl font-medium'>{item.userName}</Text>
-                                    <View className='flex-row items-center px-3'>
-                                        <Entypo name="dot-single" size={24} color="#189849" />
-                                        <Text className='text-[#189849] text-sm font-medium'>Completed</Text>
-                                    </View>
-                                </View>
-                                <Text className='text-[#4F4F4F]'>Service - {item.packageName}</Text>
-                            </View>
-                            <View className='gap-y-2'>
-                                <View className='flex-row items-center gap-x-3'>
-                                    <AntDesign name="clockcircle" size={18} color="#4F4F4F" />
-                                    <Text className='text-sm text-[#4F4F4F]'>{item.timeSlot}</Text>
-                                </View>
-                                <View className='flex-row items-center gap-x-3'>
-                                    <SlotIcon color='#4F4F4F' />
-                                    <Text className='text-sm text-[#4F4F4F]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
-                                </View>
-                                <View className='flex-row items-center gap-x-[5px]'>
-                                    <Entypo name="location-pin" size={24} color="#4F4F4F" />
-                                    <Text className='text-sm text-[#4F4F4F]'>{item.address}</Text>
-                                </View>
-                            </View>
-                            <TouchableOpacity className="bg-[#5F47FF] rounded-md"><Text className="text-white py-3 text-center">Apply For Leave</Text></TouchableOpacity>
-                        </View>
+
+            {filteredData.length > 0 && timeLabel === 'Today' ? (
+                <ScrollView contentContainerStyle={{ paddingBottom: 10 }} showsVerticalScrollIndicator={false}>
+                    <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
+                        <Text className='text-lg text-[#252525] font-medium mb-3'>Your Today's Schedule</Text>
+                        {filteredData.map((item, idx) => (
+                            <SlotCard key={idx} item={item} />
+                        ))}
                     </View>
-                ))}
-            </ScrollView>
+                </ScrollView>
+            ) : (
+                <ScrollView contentContainerStyle={{ paddingBottom: 300 }} showsVerticalScrollIndicator={false}>
+                    {filteredData.map((item, idx) => (
+                        <SlotCard key={idx} item={item} />
+                    ))}
+                </ScrollView>
+            )}
+            <LoadingModal loadingModalVisible={dataLoading} />
         </View>
     )
 }

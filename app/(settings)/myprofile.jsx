@@ -50,6 +50,10 @@ const MyProfile = () => {
         validationSchema: profileValidationSchema,
         onSubmit: async () => {
             try {
+                // console.log(
+                //     "values", values
+                // );
+
                 const formdata = new FormData();
                 formdata.append('image', values.image);
                 formdata.append('fullName', values.fullName);
@@ -81,7 +85,7 @@ const MyProfile = () => {
                 const res = await AxiosServices.request('/nurse/create-nurse-profile', 'POST', formdata);
                 if (res?.status === 200) console.log('Success');
             } catch (err) {
-                console.log("errr",err);
+                console.log("errr", err);
             }
         },
     });
@@ -300,7 +304,7 @@ const MyProfile = () => {
                         <View className="bg-white rounded-md border border-gray-300 mt-2 p-2">
                             <DateTimePicker
                                 mode="single"
-                                date={values.dob ? dayjs(values.dob) : dayjs()}
+                                // date={values.dob ? dayjs(values.dob) : dayjs()}
                                 onChange={(params) => {
                                     setDate(params.date);
                                     setFieldValue('dob', dayjs(params.date).format("DD/MM/YYYY"));
@@ -393,7 +397,7 @@ const MyProfile = () => {
                         <View className='bg-white rounded-md p-4 gap-y-4'>
                             <Text className="text-[#252525] font-medium text-lg">Select Time Slot</Text>
                             <View className='gap-y-3 justify-between flex-row flex-wrap'>
-                                {slots.length > 0 && slots.map((slot, idx) => (
+                                {slots?.length > 0 && slots.map((slot, idx) => (
                                     <TouchableOpacity onPress={() => {
                                         setSelectedSlot(idx);
                                         setFieldValue('time', slot);
@@ -429,7 +433,7 @@ const MyProfile = () => {
                         </TouchableOpacity>
                         <Text className='text-[#4F4F4F] text-sm'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
                     </View>
-                    {selectedDocs.length > 0 && selectedDocs.map((doc, idx) => (
+                    {selectedDocs?.length > 0 && selectedDocs.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
                             <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
                             <Text className='text-[#252525] font-medium flex-1'>{doc}</Text>

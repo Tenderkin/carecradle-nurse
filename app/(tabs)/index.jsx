@@ -3,6 +3,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import { useEffect, useState } from 'react';
 import { Image, ImageBackground, Text, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
 import { AxiosServices } from '../../services/api';
 
@@ -12,10 +13,12 @@ export default function Home() {
   const [profileData, setProfileData] = useState({});
   const [rating, setRating] = useState(0);
   const [summeryData, setSummeryData] = useState({});
+  const [dataLoading, setDataLoading] = useState(false);
 
   useEffect(() => {
     const profileFetch = async () => {
       try {
+        setDataLoading(true);
         const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
         // const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
         const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
@@ -24,6 +27,8 @@ export default function Home() {
         if (res3?.status === 200) setSummeryData(res3?.data);
       } catch (err) {
         console.log(err);
+      } finally {
+        setDataLoading(false);
       }
     };
     profileFetch();
@@ -40,9 +45,9 @@ export default function Home() {
         <View className="mx-6 gap-y-6" style={{ paddingTop: insets.top + 30 }}>
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-3">
-              <Image className="h-12 w-12 border rounded-full" source={{ uri: profileData.image }} />
+              <Image style={{ resizeMode: 'contain' }} className="h-12 w-12 rounded-full" source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }} />
               {/* <View className="h-12 w-12 bg-[#DDE0FF] rounded-full" /> */}
-              <View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
+              < View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                 <AntDesign name="star" size={12} color="black" />
                 <Text className="text-sm mt-[2px]">{rating}</Text>
               </View>
@@ -74,7 +79,8 @@ export default function Home() {
             </View>
           </View>
         </View>
-      </ImageBackground>
-    </View>
+      </ImageBackground >
+      <LoadingModal loadingModalVisible={dataLoading} />
+    </View >
   );
 }
