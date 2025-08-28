@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -17,10 +17,12 @@ import SlotIcon from '../../assets/SVGs/slot';
 import TimeIcon from '../../assets/SVGs/time';
 import UserIcon from '../../assets/SVGs/user';
 import { profileValidationSchema } from '../../constants/validation';
+import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const MyProfile = () => {
     const insets = useSafeAreaInsets();
+    const { width } = Dimensions.get('screen');
     const [genderFocus, setGenderFocus] = useState(false);
 
     const [slotFocus, setSlotFocus] = useState(false);
@@ -30,10 +32,11 @@ const MyProfile = () => {
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [date, setDate] = useState(null);
     const [selectedDocs, setSelectedDocs] = useState([]);
+    const { phoneNumber } = useAuth();
+    const [image, setImage] = useState("")
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
         initialValues: {
-            image: "",
             fullName: "",
             email: "",
             aadharNumber: "",
@@ -55,7 +58,7 @@ const MyProfile = () => {
                 // );
 
                 const formdata = new FormData();
-                formdata.append('image', values.image);
+                formdata.append('image', image);
                 formdata.append('fullName', values.fullName);
                 formdata.append('email', values.email);
                 formdata.append('aadhaarNumber', values.aadharNumber);
@@ -68,7 +71,7 @@ const MyProfile = () => {
                 formdata.append('time', values.time);
                 formdata.append('address', values.address);
                 formdata.append('document', values.document);
-                // console.log("image:", typeof values.image);
+                // console.log("image:", values.image, typeof values.image);
                 // console.log("fullName:", typeof values.fullName);
                 // console.log("email:", typeof values.email);
                 // console.log("aadhaarNumber:", typeof values.aadharNumber);
@@ -82,7 +85,7 @@ const MyProfile = () => {
                 // console.log("address:", typeof values.address);
                 // console.log("document:", typeof values.document);
 
-                const res = await AxiosServices.request('/nurse/create-nurse-profile', 'POST', formdata);
+                const res = await AxiosServices.request('/nurse/edit-nurse-profile', 'POST', formdata);
                 if (res?.status === 200) console.log('Success');
             } catch (err) {
                 console.log("errr", err);
@@ -111,16 +114,15 @@ const MyProfile = () => {
         });
 
         if (!image.canceled) {
-            const { uri, mimeType, fileSize } = image.assets[0];
+            const { uri, mimeType, fileName, fileSize } = image.assets[0];
             if (fileSize > 5242880) return Toast.show({ type: 'error', text1: 'Image should be less than 5MB' })
-            // const imageData = {
-            //     uri,
-            //     name: uri.split("/").pop(), // Extract file name from URI
-            //     type: mimeType || "image/jpeg", // Default to 'image/jpeg' if MIME type is undefined
-            //     size: fileSize, // Size in bytes
-            // };
-            setFieldValue('image', uri);
-            console.log(uri);
+            const imageData = {
+                uri: uri,
+                type: mimeType,
+                name: fileName || `productImage_${Date.now()}_${index}.jpg`,
+            }
+            console.log("uploading image ", imageData);
+            setImage(imageData);
         }
     }
 
@@ -167,15 +169,15 @@ const MyProfile = () => {
                 <View className='p-5 gap-y-3 bg-[#ECEEFF] rounded-xl'>
                     <Text className='text-xl font-bold'>Personal Information</Text>
                     <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
-                        {values.image ? (
-                            <View className='relative'>
-                                <Image className='rounded-full w-20 h-20' source={{ uri: values.image }} />
-                                <AntDesign onPress={pickImage} className='absolute bottom-0 -right-1' name="pluscircle" size={20} color="#E31E25" />
+                        {image ? (
+                            <View>
+                                <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: image.uri }} />
+                                <AntDesign onPress={pickImage} className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                             </View>
                         ) : (
-                            <View className='relative p-4 bg-[#ECEEFF] rounded-full'>
-                                <UserIcon />
-                                <AntDesign onPress={pickImage} className='absolute bottom-0 -right-1' name="pluscircle" size={20} color="#E31E25" />
+                            <View style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
+                                <UserIcon color='#252525' />
+                                <AntDesign onPress={pickImage} className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                             </View>
                         )}
                         <Text className="text-[#252525] text-lg">Upload your image here *</Text>
@@ -195,7 +197,7 @@ const MyProfile = () => {
                     </View>
                     <View className="w-full gap-y-3">
                         <Text className="text-[#252525] text-lg">
-                            Mobile number *
+                            Mobile number
                         </Text>
                         <View className="flex-row items-center rounded-md bg-white">
                             <View className="px-2 py-4 border-r-[0.5px]">
@@ -205,11 +207,13 @@ const MyProfile = () => {
                                 editable={false}
                                 maxLength={10}
                                 className="flex-1 px-4 py-4 text-gray-800"
-                                placeholder="Enter your number"
+                                placeholder={`${phoneNumber}`}
                                 keyboardType="phone-pad"
-                            // value={phoneNumber}
                             />
                         </View>
+                        <Text className="text-[#252525] text-sm">
+                            *Non-editable
+                        </Text>
                     </View>
                     <View className="w-full gap-y-3">
                         <Text className="text-[#252525] text-lg">
@@ -230,10 +234,12 @@ const MyProfile = () => {
                         </Text>
                         <View className="flex-row items-center rounded-md bg-white">
                             <TextInput
+                                maxLength={12}
                                 className="flex-1 px-4 py-4 text-gray-800"
                                 placeholder="XXXX XXXX XXXX"
                                 value={values.aadharNumber}
                                 onChangeText={(text) => setFieldValue('aadharNumber', text)}
+                                keyboardType='numeric'
                             />
                         </View>
                     </View>
@@ -261,6 +267,10 @@ const MyProfile = () => {
                                 itemTextStyle={{
                                     color: '#252525',           // dropdown options color
                                     fontSize: 14,
+                                }}
+                                containerStyle={{
+                                    marginTop: 8,
+                                    borderRadius: 6
                                 }}
                                 labelField="gender"
                                 valueField="value"
@@ -295,7 +305,7 @@ const MyProfile = () => {
                                 <Text style={{ color: "#252525", fontSize: 14 }}>
                                     {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                 </Text>
-                                <SlotIcon color='#888888' />
+                                <SlotIcon size={14} color='#888888' />
                             </TouchableOpacity>
                         </View>
                     </View>
@@ -305,6 +315,10 @@ const MyProfile = () => {
                             <DateTimePicker
                                 mode="single"
                                 // date={values.dob ? dayjs(values.dob) : dayjs()}
+                                components={{
+                                    IconPrev: <Feather name="chevron-left" size={20} color="#5F47FF" />,
+                                    IconNext: <Feather name="chevron-right" size={20} color="#5F47FF" />
+                                }}
                                 onChange={(params) => {
                                     setDate(params.date);
                                     setFieldValue('dob', dayjs(params.date).format("DD/MM/YYYY"));
@@ -383,7 +397,7 @@ const MyProfile = () => {
                             }}
                             labelField="label"
                             valueField="value"
-                            placeholder={!slotFocus ? 'Select working hours' : ''}
+                            placeholder={values.preferredWorkingHours ? values.preferredWorkingHours : 'Select working hours'}
                             value={values.preferredWorkingHours}
                             onFocus={() => setSlotFocus(true)}
                             onBlur={() => setSlotFocus(false)}
@@ -393,7 +407,7 @@ const MyProfile = () => {
                             }}
                         />
                     </View>
-                    {values.preferredWorkingHours && (
+                    {values?.preferredWorkingHours && (
                         <View className='bg-white rounded-md p-4 gap-y-4'>
                             <Text className="text-[#252525] font-medium text-lg">Select Time Slot</Text>
                             <View className='gap-y-3 justify-between flex-row flex-wrap'>

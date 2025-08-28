@@ -39,7 +39,7 @@ const ModableModal = ({ visible, setModalVisible, onSubmit, title, description =
                                 </TouchableOpacity>
                             )}
                             {btnOneTitle && (
-                                <TouchableOpacity onPress={onSubmit} className="bg-[#5F47FF] flex-1 rounded-md">
+                                <TouchableOpacity style={{ backgroundColor: btnOneTitle === 'Delete' ? '#DE1616' : '#5F47FF' }} onPress={onSubmit} className="flex-1 rounded-md">
                                     <Text className="text-white text-lg py-3 text-center">{btnOneTitle}</Text>
                                 </TouchableOpacity>
                             )}

@@ -1,9 +1,10 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ImageBackground, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
@@ -12,11 +13,19 @@ import { useAuth } from '../../context/authcontext';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
+    const { width } = Dimensions.get('window');
     const [visible, setModalVisible] = useState(false);
+    const [visible2, setModalVisible2] = useState(false);
     const { nurseLogout } = useAuth();
+
     const handleSubmit = async () => {
         await nurseLogout();
         router.replace('/loggedout');
+    }
+
+    const handleLeave = () => {
+        setModalVisible2(false);
+        router.navigate('/leaverequest');
     }
     return (
         <ImageBackground
@@ -36,14 +45,23 @@ const Settings = () => {
                 </View>
                 <View className='gap-y-5'>
                     <Text className='text-[#252525] text-lg font-medium'>Personal Information</Text>
-                    <View className='flex-row justify-between'>
-                        <TouchableOpacity onPress={() => router.navigate('/myprofile')} className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
+                    <View className='flex-row gap-x-6'>
+                        <TouchableOpacity onPress={() => router.navigate('/myprofile')} style={{ height: width * 0.25 }} className='flex relative bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                             <Text className='text-[#252525] font-medium'>My{'\n'}Profile Details</Text>
                             <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
+                            <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
+                                <AntDesign name="star" size={12} color="black" />
+                                <Text className="text-sm mt-[2px]">{'5'}</Text>
+                            </View>
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => router.navigate('/mydocuments')} className='flex bg-white rounded-xl items-start p-4 h-28 w-[162px] justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate('/mydocuments')} style={{ height: width * 0.25 }} className='flex bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                             <Text className='text-[#252525] font-medium'>My{'\n'}Documents</Text>
                             <DocsIcon />
+                        </TouchableOpacity>
+                    </View>
+                    <View className='flex-row justify-center'>
+                        <TouchableOpacity onPress={() => setModalVisible2(true)} style={{ paddingHorizontal: width * 0.1 }} className='bg-[#FF9500] my-3 rounded-md'>
+                            <Text className='text-white text-center py-3 text-lg'>Apply Leave</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -75,6 +93,7 @@ const Settings = () => {
                 </View>
                 <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg text-center py-3">Logout</Text></TouchableOpacity>
                 <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+                <ModableModal visible={visible2} setModalVisible={setModalVisible2} onSubmit={handleLeave} title={'Are you sure you want to Apply Leave?'} btnOneTitle='Yes' btnTwoTitle='Cancel' />
             </View>
         </ImageBackground>
     )

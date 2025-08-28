@@ -105,15 +105,16 @@ const Attendance = () => {
             </View>
 
             {/* Options Toggle */}
-            <View className="bg-white flex-row items-center rounded-xl px-4 py-3">
+            <View className="bg-white flex-row items-center rounded-xl px-4 py-3 justify-between">
                 {options.map((option) => (
                     <TouchableOpacity
                         onPress={() => setOptionSelected(option.name)}
                         key={option.id}
                         className={
-                            optionSelected === option.name
-                                ? 'bg-[#5F47FF] px-5 py-3 rounded-full'
-                                : 'px-4'
+                            `px-3
+                            ${optionSelected === option.name
+                                ? 'bg-[#5F47FF] py-3 rounded-full'
+                                : ''}`
                         }
                     >
                         <Text
@@ -206,7 +207,7 @@ const Attendance = () => {
                     data={filteredData}
                     keyExtractor={(item, idx) => String(idx)}
                     renderItem={renderCurrent}
-                    contentContainerStyle={{ paddingBottom: 50 }}
+                    contentContainerStyle={{ paddingBottom: 50, rowGap: 24 }}
                     showsVerticalScrollIndicator={false}
                 />
             )}

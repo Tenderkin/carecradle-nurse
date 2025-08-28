@@ -13,9 +13,14 @@ export const verificationValidationSchema = new Yup.object({
 });
 
 export const profileValidationSchema = new Yup.object({
-    image: Yup
-        .string()
-        .required('Profile image is required'),
+    // image: Yup.object({
+    //     uri: Yup.string().nullable(),
+    //     name: Yup.string().nullable(),
+    //     type: Yup.string().nullable(),
+    //     size: Yup.number()
+    //         .max(5 * 1024 * 1024, "Image size must be less than 5MB") // optional size validation
+    //         .nullable(),
+    // }).required("Profile image is required"),
     fullName: Yup
         .string()
         .required('Full name is required'),

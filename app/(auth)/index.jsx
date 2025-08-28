@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Checkbox from 'expo-checkbox';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useState } from 'react';
-import { Dimensions, Image, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { loginValidationSchema } from '../../constants/validation';
@@ -27,6 +28,7 @@ const Index = () => {
             try {
                 const formdata = new FormData();
                 formdata.append("phoneNumber", values.phoneNumber);
+                await AsyncStorage.setItem('userPhoneNumber', values.phoneNumber);
                 const res = await AxiosServices.request('/nurse/login', 'POST', formdata);
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
@@ -45,7 +47,7 @@ const Index = () => {
     return (
         <SafeAreaView className="mx-6">
             <View className="flex items-center">
-                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7, resizeMode:'contain' }} source={require('../../assets/images/loginImage.png')} />
+                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7, resizeMode: 'contain' }} source={require('../../assets/images/loginImage.png')} />
             </View>
             <View className="flex mt-8">
                 <Text className="text-4xl text-start font-medium">Login</Text>
@@ -69,10 +71,10 @@ const Index = () => {
                     {errors.phoneNumber && touched.phoneNumber && (
                         <Text className="text-[#E31E25]">{errors.phoneNumber}</Text>
                     )}
-                    <View className="flex-row gap-x-2">
+                    <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
                         <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
                         <Text className="text-sm text-[#252525] font-medium">Accept Terms & Condition</Text>
-                    </View>
+                    </Pressable>
                 </View>
                 <View className="gap-y-5">
                     <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Send OTP</Text></TouchableOpacity>

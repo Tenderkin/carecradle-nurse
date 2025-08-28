@@ -7,10 +7,14 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
     const [token, setToken] = useState('');
     const [loading, setLoading] = useState(true);
+    const [phoneNumber, setPhoneNumber] = useState('');
 
     useEffect(() => {
         const loadToken = async () => {
             const savedToken = await AsyncStorage.getItem('token');
+            // console.log(savedToken)
+            const savedPhoneNumber = await AsyncStorage.getItem('userPhoneNumber');
+            setPhoneNumber(savedPhoneNumber);
             if (savedToken) setToken(savedToken);
             setLoading(false);
         };
@@ -28,7 +32,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     return (
-        <AuthContext.Provider value={{ token, loading, nurseLogin, nurseLogout }}>
+        <AuthContext.Provider value={{ token, loading, phoneNumber, nurseLogin, nurseLogout }}>
             {children}
         </AuthContext.Provider>
     )

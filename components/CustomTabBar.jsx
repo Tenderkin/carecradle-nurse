@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import HomeIcon from "../assets/SVGs/home";
@@ -21,18 +22,18 @@ const title = {
 }
 
 export default function CustomTabBar({ state, descriptors, navigation }) {
-    const { width } = Dimensions.get("window")
+    const { width } = Dimensions.get("screen")
     const [sosVisible, setSosModalVisible] = useState(false);
     const [sosSentVisible, setSosSentVisible] = useState(false);
 
     const handleOk = () => {
         setSosModalVisible(false);
-        setSosSentVisible(true);
+        router.navigate('/countdown');
     }
     return (
         <>
             <View className="relative">
-                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 py-3 rounded-full' style={{ top: -28, right: 30, backgroundColor: '#E31E25' }}>
+                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 py-3 rounded-full' style={{ top: -28, right: width * 0.078, backgroundColor: '#E31E25' }}>
                     <Text className='text-xl font-medium text-white'>SOS</Text>
                 </TouchableOpacity>
                 <ImageBackground imageStyle={{ resizeMode: 'contain', width: width }} source={require('../assets/images/navbar.png')}>
@@ -79,7 +80,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                 <View style={{ height: 20, paddingTop: 30 }} className="w-full bg-white" />
             </View>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
-            <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" />
+            {/* <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" /> */}
         </>
     );
 }

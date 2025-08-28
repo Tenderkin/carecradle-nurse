@@ -43,7 +43,7 @@ export const AxiosServices = {
             // console.log("checking data", data, url)
             const token = await AsyncStorage.getItem("token");
             const isFormData = data instanceof FormData;
-
+            // console.log(isFormData)
             const response = await api({
                 url,
                 method,
@@ -54,7 +54,7 @@ export const AxiosServices = {
                     ...(isFormData ? { "Content-Type": "multipart/form-data" } : {}),
                 },
             });
-            // console.log(response)
+            // console.log("res",response)
             return response;
         } catch (error) {
             console.log("api error", error)

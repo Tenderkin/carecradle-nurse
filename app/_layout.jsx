@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
@@ -8,19 +8,23 @@ import { AuthProvider } from '../context/authcontext';
 import '../global.css';
 
 export default function RootLayout() {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [initialRoute, setInitialRoute] = useState(null);
 
   useEffect(() => {
     const fetchToken = async () => {
       try {
-        setLoading(true);
-        const savedToken = AsyncStorage.getItem("token");
+        // setLoading(true);
+        const savedToken = await AsyncStorage.getItem("token");
         const onBoarding = await AsyncStorage.getItem('onboarding');
+        // console.log(savedToken);
         if (onBoarding !== "DONE") {
-          router.push('/screenone')
+          setInitialRoute("(onboarding)");
+        } else if (savedToken) {
+          setInitialRoute("(tabs)");
+        } else {
+          setInitialRoute("(auth)");
         }
-        else if (savedToken) router.push('/(tabs)')
-        else router.push('/(auth)')
       } catch (err) {
         console.error("Error fetching token:", err);
       } finally {
@@ -31,17 +35,17 @@ export default function RootLayout() {
     fetchToken();
   }, []);
 
-  // if (loading) return <LoadingModal loadingModalVisible={loading} />
+  if (loading) return null;
   // console.log(token)
 
   return (
     <>
       <AuthProvider>
         <PaperProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name='(auth)' />
+          <Stack initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
             <Stack.Screen name='(onboarding)' />
+            <Stack.Screen name='(auth)' />
+            <Stack.Screen name="(tabs)" />
             <Stack.Screen name='(settings)' />
             <Stack.Screen name='(others)' />
             <Stack.Screen name="+not-found" />

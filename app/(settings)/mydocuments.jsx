@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotIcon from '../../assets/SVGs/slot';
+import ModableModal from '../../components/modals/modable';
 import { AxiosServices } from '../../services/api';
 
 const Mydocuments = () => {
     const insets = useSafeAreaInsets();
     const [selected, setSelected] = useState([]);
     const [documents, setDocuments] = useState([]);
+    const [visible, setModalVisible] = useState(false);
 
     useEffect(() => {
         const fetchDocuments = async () => {
@@ -36,6 +38,10 @@ const Mydocuments = () => {
         }
     };
 
+    const handleSubmit = () => {
+        setModalVisible(false);
+    }
+
     // console.log(documents)
 
     return (
@@ -50,7 +56,9 @@ const Mydocuments = () => {
                             <Text className='text-[#252525] text-xl font-medium'>My Documents</Text>
                         </View>
                         {selected.length > 0 && (
-                            <MaterialIcons name="delete" size={24} color="black" />
+                            <TouchableOpacity onPress={() => setModalVisible(true)}>
+                                <MaterialIcons name="delete" size={24} color="black" />
+                            </TouchableOpacity>
                         )}
                     </View>
                 )
@@ -71,6 +79,7 @@ const Mydocuments = () => {
                     </Pressable>
                 ))}
             </View>
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title={'Are You Sure Want To Delete Documents'} btnOneTitle='Delete' btnTwoTitle='Cancel' />
         </>
     )
 }

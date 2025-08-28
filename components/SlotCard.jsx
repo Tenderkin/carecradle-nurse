@@ -3,6 +3,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import { router } from 'expo-router';
 import { Text, TouchableOpacity, View } from 'react-native';
 import SlotIcon from '../assets/SVGs/slot';
 
@@ -59,7 +60,7 @@ const SlotCard = ({ item }) => {
                             <Text className='text-sm text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (
-                            <MaterialIcons className='bg-[#5F47FF] p-1 rounded-full' name="phone" size={14} color="#FFFFFF" />
+                            <MaterialIcons style={{ padding: 3 }} className='bg-[#5F47FF] rounded-full' name="phone" size={14} color="#FFFFFF" />
                         )}
                     </View>
                 </View>
