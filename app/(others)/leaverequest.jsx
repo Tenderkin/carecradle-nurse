@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from 'react-native-ui-datepicker';
 import SlotIcon from '../../assets/SVGs/slot';
 import WrongIcon from '../../assets/SVGs/wrong';
+import ModableModal from '../../components/modals/modable';
 
 const LeaveRequest = () => {
     const insets = useSafeAreaInsets();
@@ -16,16 +17,21 @@ const LeaveRequest = () => {
     const [dates, setDates] = useState([]);
     const [text, setText] = useState('');
     const [error, setError] = useState(false);
+    const [visible, setModalVisible] = useState(false);
 
     const handleDateAdd = () => {
         if (dates.length < 3 && date) setDates((prev) => [...prev, dayjs(date).format("DD-MM-YYYY")]);
-        else setError(true);
+        else if (dates.length >= 3 && date) setError(true);
         setDate(null);
     }
 
     const handleDateRemove = (removeDate) => {
         const filteredDates = dates.filter((item) => item != removeDate);
         setDates(filteredDates);
+    }
+
+    const handleRequestSubmit = () => {
+        setModalVisible(false);
     }
 
     // console.log(dates);
@@ -50,7 +56,7 @@ const LeaveRequest = () => {
                     <View className='flex-row items-center gap-x-5'>
                         <View className="flex-1">
                             <TouchableOpacity
-                                onPress={() => setOpen(true)}
+                                onPress={() => setOpen(!open)}
                                 style={{
                                     borderRadius: 8,
                                     backgroundColor: "#FFFFFF",
@@ -118,6 +124,7 @@ const LeaveRequest = () => {
                             onChangeText={setText}
                             multiline
                             maxLength={500}
+                            onPress={() => setError(false)}
                             style={{
                                 flex: 1,
                                 textAlignVertical: "top", // keeps text starting at top
@@ -129,9 +136,9 @@ const LeaveRequest = () => {
                         />
                     </View>
                 </View>
-                <TouchableOpacity className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
-
+                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
             </View>
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleRequestSubmit} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>
     )
 }

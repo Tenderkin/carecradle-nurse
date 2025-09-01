@@ -11,7 +11,7 @@ const Success = () => {
                 <Text>{text}</Text>
                 <Image style={{ height: width * 0.7, width: width * 0.7 }} source={require('../../assets/images/success.png')} />
             </View>
-            <TouchableOpacity className="bg-[#5F47FF] mx-6 mb-24 rounded-md"><Text className=" text-white text-lg text-center py-3">Go to Login Screen</Text></TouchableOpacity>
+            <TouchableOpacity className="bg-[#5F47FF] mx-6 mb-24 rounded-md"><Text className=" text-white text-lg text-center py-3">Continue</Text></TouchableOpacity>
         </>
     )
 }

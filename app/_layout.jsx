@@ -17,14 +17,17 @@ export default function RootLayout() {
         // setLoading(true);
         const savedToken = await AsyncStorage.getItem("token");
         const onBoarding = await AsyncStorage.getItem('onboarding');
-        // console.log(savedToken);
-        if (onBoarding !== "DONE") {
-          setInitialRoute("(onboarding)");
-        } else if (savedToken) {
-          setInitialRoute("(tabs)");
+        console.log('onboarding:', onBoarding);
+        if (onBoarding === null) {
+          setInitialRoute('(onboarding)');
         } else {
-          setInitialRoute("(auth)");
+          if (savedToken) {
+            setInitialRoute("(tabs)");
+          } else {
+            setInitialRoute("(auth)");
+          }
         }
+
       } catch (err) {
         console.error("Error fetching token:", err);
       } finally {
@@ -43,8 +46,8 @@ export default function RootLayout() {
       <AuthProvider>
         <PaperProvider>
           <Stack initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
-            <Stack.Screen name='(onboarding)' />
             <Stack.Screen name='(auth)' />
+            <Stack.Screen name='(onboarding)' />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name='(settings)' />
             <Stack.Screen name='(others)' />

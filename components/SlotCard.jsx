@@ -9,7 +9,7 @@ import SlotIcon from '../assets/SVGs/slot';
 
 dayjs.extend(customParseFormat);
 
-const SlotCard = ({ item }) => {
+const SlotCard = ({ item, onSubmit }) => {
 
     const [startTime, endTime] = item.timeSlot.split(' - ');
 
@@ -18,10 +18,12 @@ const SlotCard = ({ item }) => {
 
 
     const canSickLeave = () => now.isBefore(sickLeaveCriteria);
-    // console.log(startTime, sickLeaveCriteria, canSickLeave)
+    // console.log(startTime, sickLeaveCriteria.format('h:mmA'), now.format('h:mmA'), canSickLeave());
 
     const upcoming = (slot) => dayjs(slot.date).isAfter(dayjs());
     const today = (slot) => dayjs(slot.date).isSame(dayjs(), 'day');
+
+    // console.log(item);
     return (
         <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
             <View className='gap-y-4 w-full'>
@@ -67,10 +69,13 @@ const SlotCard = ({ item }) => {
                 {upcoming(item) ? (
                     <TouchableOpacity onPress={() => router.navigate({
                         pathname: "/reason",
-                        params: { headerTxt: 'Casual Leave Reason' }
+                        params: { headerTxt: 'Casual Leave Reason', subscriptionId: item?.subscriptionId, dateId: item?.dateId }
                     })} className="bg-[#5F47FF] rounded-md"><Text className="text-white py-3 text-center">Apply For Leave</Text></TouchableOpacity>
-                ) : today(item) && (
-                    <TouchableOpacity disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 text-center">Apply For Sick Leave</Text></TouchableOpacity>
+                ) : today(item) && item?.status === null ? (
+                    <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 text-center">Apply For Sick Leave</Text></TouchableOpacity>
+                ) : today(item) && item?.status !== null && (
+                    <View className="rounded-md"><Text className="text-white py-3 text-center">{item?.status}</Text></View>
+
                 )}
             </View>
         </View>

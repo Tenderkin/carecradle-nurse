@@ -9,6 +9,7 @@ import OtpModal from './modals/otp';
 
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { router } from 'expo-router';
+import { AxiosServices } from '../services/api';
 
 dayjs.extend(customParseFormat);
 
@@ -16,48 +17,117 @@ const CurrentCard = ({ data }) => {
     const [checkInOtpVisible, setCheckInOtpModalVisible] = useState(false);
     const [checkOutOtpVisible, setCheckOutOtpModalVisible] = useState(false);
     const [earlyCheckInVisible, setEarlyCheckInModalVisible] = useState(false);
-    const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false)
-    const [checkedInDisable, setCheckedInDisable] = useState(false);
-    const [checkedOutDisable, setCheckedOutDisable] = useState(true);
+    const [lateCheckInVisible, setLateCheckInModalVisible] = useState(false);
+    const [lateCheckOutVisible, setLateCheckOutModalVisible] = useState(false);
+    const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false);
+    // const [checkedInDisable, setCheckedInDisable] = useState(false);
+    // const [checkedOutDisable, setCheckedOutDisable] = useState(true);
+    const [otp, setOtp] = useState('');
 
-    const handleCheckInOtp = (otp) => {
-        if (!isNormalCheckIn()) {
-            setCheckInOtpModalVisible(false);
-            setCheckedInDisable(true);
-            setCheckedOutDisable(false);
-            return;
+    // console.log(data);
+    const handleCheckInOtp = async (otp) => {
+        try {
+            const formdata = new FormData();
+            formdata.append('subscriptionId', data.subscriptionId);
+            formdata.append('dateId', data.dateId);
+            formdata.append('otp', otp);
+            setOtp(otp);
+            const res = await AxiosServices.request('/nurse/check-in', 'POST', formdata);
+            if (res?.status === 200) {
+                console.log(res?.data);
+                return;
+            }
+            if (res?.status === 202) {
+                setLateCheckInModalVisible(true);
+            }
+        } catch (err) {
+            console.log(err);
         }
-        setEarlyCheckInModalVisible(true);
+        // setEarlyCheckInModalVisible(true);
     }
 
-    const handleCheckOutOtp = (otp) => {
-        if (!isNormalCheckOut()) {
-            setEarlyCheckOutModalVisible(true);
-            setCheckOutOtpModalVisible(false);
-            return;
+    const generateCheckOutOtp = async () => {
+        const res = await AxiosServices.request('/nurse/generate-checkout-otp', 'POST', { dateId: data.dateId });
+        if (res?.status === 200) setCheckOutOtpModalVisible(true);
+    }
+
+    const handleCheckOutOtp = async (otp) => {
+        try {
+            const formdata = new FormData();
+            formdata.append('subscriptionId', data.subscriptionId);
+            formdata.append('dateId', data.dateId);
+            formdata.append('otp', otp);
+            setOtp(otp);
+            const res2 = await AxiosServices.request('/nurse/check-out', 'POST', formdata);
+            console.log(res2?.data)
+            if (res2?.status === 200) {
+                console.log(res2?.data);
+                return;
+            }
+            if (res2?.status === 201) {
+                setEarlyCheckOutModalVisible(true);
+            }
+            if (res2?.status === 202) {
+                setLateCheckOutModalVisible(true);
+            }
+        } catch (err) {
+            console.log(err);
         }
-        setCheckOutOtpModalVisible(false);
+        // setCheckOutOtpModalVisible(false);
     }
 
     const handleEarlyCheckInSubmit = () => {
         setEarlyCheckInModalVisible(false);
-        setCheckedInDisable(true);
-        setCheckedOutDisable(false);
+        // setCheckedInDisable(true);
+        // setCheckedOutDisable(false);
         router.navigate({
             pathname: '/reason',
             params: {
-                headerTxt: 'Early Check In'
+                headerTxt: 'Early Check In',
+                subscriptionId: data.subscriptionId,
+                dateId: data.dateId,
+                otp
+            }
+        })
+    }
+
+    const handleLateCheckInSubmit = () => {
+        setEarlyCheckInModalVisible(false);
+        // setCheckedInDisable(true);
+        // setCheckedOutDisable(false);
+        router.navigate({
+            pathname: '/reason',
+            params: {
+                headerTxt: 'Late Check In',
+                subscriptionId: data.subscriptionId,
+                dateId: data.dateId,
+                otp
+            }
+        })
+    }
+
+    const handleLateCheckOutSubmit = () => {
+        router.navigate({
+            pathname: '/reason',
+            params: {
+                headerTxt: 'Late Check Out',
+                subscriptionId: data.subscriptionId,
+                dateId: data.dateId,
+                otp
             }
         })
     }
 
     const handleEarlyCheckOutSubmit = () => {
-        setEarlyCheckOutModalVisible(false);
-        setCheckedOutDisable(true);
+        // setEarlyCheckOutModalVisible(false);
+        // setCheckedOutDisable(true);
         router.navigate({
             pathname: '/reason',
             params: {
-                headerTxt: 'Early Check Out'
+                headerTxt: 'Early Check Out',
+                subscriptionId: data.subscriptionId,
+                dateId: data.dateId,
+                otp
             }
         })
     }
@@ -71,9 +141,7 @@ const CurrentCard = ({ data }) => {
 
     // console.log(earlyStart, start, end, today);
 
-    const isNormalCheckIn = () => today.isBefore(start) && today.isAfter(earlyStart);
-    const isNormalCheckOut = () => today.isAfter(end);
-
+    // console.log(data);
 
     return (
         <>
@@ -102,14 +170,18 @@ const CurrentCard = ({ data }) => {
                         </View>
                         <Text className='text-sm text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
                     </View>
-                    <View className='flex-row justify-between gap-x-3'>
-                        <TouchableOpacity disabled={checkedOutDisable} onPress={() => setCheckOutOtpModalVisible(true)} className=" flex-1  rounded-md" style={{ backgroundColor: checkedOutDisable ? '#d1d5db' : '#5F47FF' }}>
-                            <Text className="text-white text-lg py-3 text-center">Check Out</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity disabled={checkedInDisable} onPress={() => setCheckInOtpModalVisible(true)} style={{ backgroundColor: checkedInDisable ? '#d1d5db' : '#5F47FF' }} className="flex-1 rounded-md">
-                            <Text className="text-white text-lg py-3 text-center">Check In</Text>
-                        </TouchableOpacity>
-                    </View>
+                    {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
+                        <Text>User checkedout at</Text>
+                    ) : (
+                        <View className='flex-row justify-between gap-x-3'>
+                            <TouchableOpacity onPress={generateCheckOutOtp} className=" flex-1  rounded-md" style={{ backgroundColor: data?.isCheckInCompleted ? '#5F47FF' : '#d3d3d3' }}>
+                                <Text className="text-white text-lg py-3 text-center">Check Out</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => setCheckInOtpModalVisible(true)} style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
+                                <Text className="text-white text-lg py-3 text-center">Check In</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
                     <TouchableOpacity className="bg-white border border-[#5F47FF] flex-1 rounded-md">
                         <Text className="text-[#5F47FF] text-lg py-3 text-center">Force Check In</Text>
                     </TouchableOpacity>
@@ -122,6 +194,9 @@ const CurrentCard = ({ data }) => {
             <OtpModal visible={checkInOtpVisible} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} />
             <OtpModal visible={checkOutOtpVisible} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} />
             <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+            <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+            <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
 
         </>

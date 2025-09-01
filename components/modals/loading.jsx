@@ -1,4 +1,5 @@
-import { Dimensions, Image, Modal, Pressable, TouchableWithoutFeedback, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Dimensions, Modal, Pressable, TouchableWithoutFeedback, View } from 'react-native';
 import { CircleSnail } from 'react-native-progress';
 
 const LoadingModal = ({ loadingModalVisible }) => {
@@ -13,15 +14,14 @@ const LoadingModal = ({ loadingModalVisible }) => {
                 {/* Catch taps inside modal to prevent closing */}
                 <TouchableWithoutFeedback>
                     <View style={{ height: 180, marginHorizontal: 16 }} className="bg-white flex justify-center items-center rounded-xl">
-                        <View style={{ position: 'relative', backgroundColor: '#6388FF', padding: 10, borderRadius: 999 }}>
+                        <View style={{ position: 'relative', backgroundColor: '#6388FF', borderRadius: 999, padding: 10 }}>
                             <Image style={{
-                                height: width * 0.1,
-                                width: width * 0.1,
-                                resizeMode: 'contain',
-                            }} source={require('../../assets/images/cradle.png')} />
+                                height: width * 0.125,
+                                width: width * 0.125,
+                            }} contentFit='contain' source={require('../../assets/images/cradle.png')} />
                         </View>
                         {/* <ActivityIndicator style={{ height: 10 }} className='absolute' color={'#5F47FF'} size={116} /> */}
-                        <CircleSnail className='absolute' thickness={5} size={width * 0.22} color={'#5F47FF'} />
+                        <CircleSnail className='absolute' thickness={5} size={width * 0.24} color={'#5F47FF'} />
                     </View>
                 </TouchableWithoutFeedback>
             </Pressable>

@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Checkbox from 'expo-checkbox';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useState } from 'react';
-import { Dimensions, Image, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Dimensions, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { loginValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
@@ -14,6 +15,7 @@ const Index = () => {
     const { width } = Dimensions.get('window');
     const [isLoading, setIsLoading] = useState(false);
     const [checked, setChecked] = useState(false);
+    const insets = useSafeAreaInsets();
     const { token, nurseLogin } = useAuth();
     const { values, errors, touched, setFieldValue, handleSubmit } = useFormik({
         initialValues: {
@@ -26,6 +28,7 @@ const Index = () => {
                 return
             }
             try {
+                setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append("phoneNumber", values.phoneNumber);
                 await AsyncStorage.setItem('userPhoneNumber', values.phoneNumber);
@@ -33,21 +36,22 @@ const Index = () => {
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
                     await nurseLogin(res?.data?.token);
-                    router.navigate('/verification');
+                    router.replace('/verification');
                 }
             } catch (err) {
                 console.log(err)
+            } finally {
+                setIsLoading(false);
             }
-
         }
     })
 
-    // console.log("Token:\n",token);
+    // console.log(token)
 
     return (
-        <SafeAreaView className="mx-6">
+        <SafeAreaView style={{ paddingTop: insets.top + 30 }} className="mx-6">
             <View className="flex items-center">
-                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7, resizeMode: 'contain' }} source={require('../../assets/images/loginImage.png')} />
+                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
             </View>
             <View className="flex mt-8">
                 <Text className="text-4xl text-start font-medium">Login</Text>
@@ -77,11 +81,26 @@ const Index = () => {
                     </Pressable>
                 </View>
                 <View className="gap-y-5">
-                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Send OTP</Text></TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={handleSubmit}
+                        disabled={isLoading}
+                        style={{ paddingVertical: isLoading ? 0 : 12 }}
+                        className="bg-[#5F47FF] justify-center items-center overflow-hidden rounded-md"
+                    >
+                        {isLoading ? (
+                            <Image
+                                source={require('../../assets/gifs/baby-crawl.gif')}
+                                contentFit='contain'
+                                style={{ height: 48, width: width }}
+                            />
+                        ) : (
+                            <Text className="text-white text-lg font-medium">Send OTP</Text>
+                        )}
+                    </TouchableOpacity>
                     <Text className="text-center">or</Text>
-                    <TouchableOpacity className="flex-row items-center justify-center bg-white border rounded-md">
+                    <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
                         <Image className="mr-3" source={require('../../assets/images/google.png')} />
-                        <Text className="text-lg py-3">Continue with Google</Text>
+                        <Text className="text-lg">Continue with Google</Text>
                     </TouchableOpacity>
                 </View>
             </View>

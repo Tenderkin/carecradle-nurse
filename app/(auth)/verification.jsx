@@ -1,19 +1,19 @@
 import Feather from '@expo/vector-icons/Feather';
+import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Image, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { verificationValidationSchema } from '../../constants/validation';
-import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Verification = () => {
     const { width } = Dimensions.get('window')
     const insets = useSafeAreaInsets();
     const [timer, setTimer] = useState(60);
-    const { nurseLogin } = useAuth();
+    const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
         if (timer === 0) return;
@@ -32,12 +32,20 @@ const Verification = () => {
         validationSchema: verificationValidationSchema,
         onSubmit: async () => {
             try {
+                setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append("otp", values.otp);
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
-                if (res?.status === 200) router.replace('(tabs)')
+                if (res?.status === 200) router.replace({
+                    pathname: '(settings)/myprofile',
+                    params: {
+                        fromWhere: 'verification'
+                    }
+                })
             } catch (err) {
                 console.log(err)
+            } finally {
+                setIsLoading(false);
             }
         }
     })
@@ -54,7 +62,7 @@ const Verification = () => {
                 )
             }} />
             <View className="flex-1 mx-6 items-center gap-y-5">
-                <Image style={{ width: width * 0.7, height: width * 0.7, resizeMode: 'contain' }} source={require('../../assets/images/loginImage.png')} />
+                <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                 <Text className="mt-12 text-4xl">OTP Verification</Text>
                 <OtpInput
                     theme={{
@@ -83,8 +91,22 @@ const Verification = () => {
                 {errors.otp && touched.otp && (
                     <Text className="text-[#E31E25]">{errors.otp}</Text>
                 )}
-                <TouchableOpacity onPress={handleSubmit} className="w-full mt-12 bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
-                {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={() => setTimer(60)}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
+                <TouchableOpacity
+                    onPress={handleSubmit}
+                    style={{ paddingVertical: isLoading ? 0 : 12 }}
+                    disabled={isLoading}
+                    className="bg-[#5F47FF] w-full justify-center items-center overflow-hidden rounded-md"
+                >
+                    {isLoading ? (
+                        <Image
+                            source={require('../../assets/gifs/baby-crawl.gif')}
+                            contentFit='contain'
+                            style={{ height: 48, width: width }}
+                        />
+                    ) : (
+                        <Text className="text-white text-lg font-medium">Submit</Text>
+                    )}
+                </TouchableOpacity>{timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={() => setTimer(60)}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
             </View>
         </>
     )

@@ -5,7 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import dayjs from "dayjs";
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import { Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -16,6 +16,7 @@ import DateTimePicker from "react-native-ui-datepicker";
 import SlotIcon from '../../assets/SVGs/slot';
 import TimeIcon from '../../assets/SVGs/time';
 import UserIcon from '../../assets/SVGs/user';
+import ModableModal from '../../components/modals/modable';
 import { profileValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
@@ -25,7 +26,9 @@ const MyProfile = () => {
     const { width } = Dimensions.get('screen');
     const [genderFocus, setGenderFocus] = useState(false);
 
-    const [slotFocus, setSlotFocus] = useState(false);
+    const { fromWhere } = useLocalSearchParams();
+
+    const [visible, setModalVisible] = useState(false);
     const [open, setOpen] = useState(false);
 
     const [slots, setSlots] = useState([]);
@@ -48,7 +51,6 @@ const MyProfile = () => {
             preferredWorkingHours: "",
             time: "",
             address: "",
-            document: "",
         },
         validationSchema: profileValidationSchema,
         onSubmit: async () => {
@@ -70,7 +72,12 @@ const MyProfile = () => {
                 formdata.append('preferredWorkingHours', values.preferredWorkingHours);
                 formdata.append('time', values.time);
                 formdata.append('address', values.address);
-                formdata.append('document', values.document);
+                if (selectedDocs?.length > 0) {
+                    selectedDocs?.forEach((doc) => {
+                        formdata.append("document", doc);
+                        // 👆 use the key expected by your backend, e.g., "documents"
+                    });
+                }
                 // console.log("image:", values.image, typeof values.image);
                 // console.log("fullName:", typeof values.fullName);
                 // console.log("email:", typeof values.email);
@@ -85,8 +92,20 @@ const MyProfile = () => {
                 // console.log("address:", typeof values.address);
                 // console.log("document:", typeof values.document);
 
-                const res = await AxiosServices.request('/nurse/edit-nurse-profile', 'POST', formdata);
-                if (res?.status === 200) console.log('Success');
+                // console.log(values.document);
+                let path = 'edit-nurse-profile';
+                if (fromWhere === 'verification') path = 'create-nurse-profile';
+
+                const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
+                if (res?.status === 200) {
+                    if (fromWhere === 'verification') setModalVisible(true);
+                    else router.navigate({
+                        pathname: '/success',
+                        params: {
+                            text: 'Edit successfully completed.'
+                        }
+                    })
+                }
             } catch (err) {
                 console.log("errr", err);
             }
@@ -121,22 +140,28 @@ const MyProfile = () => {
                 type: mimeType,
                 name: fileName || `productImage_${Date.now()}_${index}.jpg`,
             }
-            console.log("uploading image ", imageData);
+            // console.log("uploading image ", imageData);
             setImage(imageData);
         }
     }
 
     const pickDocument = async () => {
-        let documents = await DocumentPicker.getDocumentAsync({
+        let result = await DocumentPicker.getDocumentAsync({
             multiple: true,
             copyToCacheDirectory: true
         });
 
-        if (!documents.canceled) {
-            setFieldValue('document', documents.assets.map((file) => file.uri));
-            setSelectedDocs(documents.assets.map((file) => file.uri.split('/').pop()))
+        if (!result.canceled) {
+            const files = result.assets.map((file, index) => ({
+                uri: file.uri,
+                type: file.mimeType || "application/octet-stream", // fallback type
+                name: file.name || `doc_${Date.now()}_${index}.pdf`,
+            }));
+
+            // setFieldValue("document", files);
+            setSelectedDocs(files.map((file) => file));
         }
-    }
+    };
 
     useEffect(() => {
         const getWorkingHrs = async () => {
@@ -152,7 +177,7 @@ const MyProfile = () => {
         getWorkingHrs();
     }, [values.preferredWorkingHours])
 
-    // console.log(errors);
+    // console.log(selectedDocs);
     return (
         <>
             <Stack.Screen options={{
@@ -170,15 +195,15 @@ const MyProfile = () => {
                     <Text className='text-xl font-bold'>Personal Information</Text>
                     <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
                         {image ? (
-                            <View>
+                            <TouchableOpacity onPress={pickImage}>
                                 <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: image.uri }} />
-                                <AntDesign onPress={pickImage} className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
-                            </View>
+                                <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                            </TouchableOpacity>
                         ) : (
-                            <View style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
+                            <TouchableOpacity onPress={pickImage} style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
                                 <UserIcon color='#252525' />
-                                <AntDesign onPress={pickImage} className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
-                            </View>
+                                <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                            </TouchableOpacity>
                         )}
                         <Text className="text-[#252525] text-lg">Upload your image here *</Text>
                     </View>
@@ -194,6 +219,9 @@ const MyProfile = () => {
                                 onChangeText={(text) => setFieldValue('fullName', text)}
                             />
                         </View>
+                        {errors?.fullName && touched?.fullName && (
+                            <Text className='text-sm ml-2 text-[#DE1616]'>{errors.fullName}</Text>
+                        )}
                     </View>
                     <View className="w-full gap-y-3">
                         <Text className="text-[#252525] text-lg">
@@ -243,8 +271,8 @@ const MyProfile = () => {
                             />
                         </View>
                     </View>
-                    <View className='flex-row justify-between'>
-                        <View className="w-[47%] gap-y-3">
+                    <View className='flex-row gap-x-5 justify-between'>
+                        <View className="flex-1 gap-y-3">
                             <Text className="text-[#252525] text-lg">
                                 Gender *
                             </Text>
@@ -284,12 +312,12 @@ const MyProfile = () => {
                                 }}
                             />
                         </View>
-                        <View className="w-[47%] gap-y-3">
+                        <View className="flex-1 gap-y-3">
                             <Text className="text-[#252525] text-lg">Date of Birth *</Text>
 
                             {/* Input-like box */}
                             <TouchableOpacity
-                                onPress={() => setOpen(true)}
+                                onPress={() => setOpen(!open)}
                                 style={{
                                     borderRadius: 8,
                                     backgroundColor: "#FFFFFF",
@@ -343,8 +371,8 @@ const MyProfile = () => {
                             />
                         </View>
                     </View>
-                    <View className='flex-row justify-between'>
-                        <View className="w-[47%] gap-y-3">
+                    <View className='flex-row gap-x-5 justify-between'>
+                        <View className="flex-1 gap-y-3">
                             <Text className="text-[#252525] text-lg">
                                 Specialization *
                             </Text>
@@ -357,7 +385,7 @@ const MyProfile = () => {
                                 />
                             </View>
                         </View>
-                        <View className="w-[47%] gap-y-3">
+                        <View className="flex-1 gap-y-3">
                             <Text className="text-[#252525] text-lg">
                                 Experience *
                             </Text>
@@ -399,11 +427,11 @@ const MyProfile = () => {
                             valueField="value"
                             placeholder={values.preferredWorkingHours ? values.preferredWorkingHours : 'Select working hours'}
                             value={values.preferredWorkingHours}
-                            onFocus={() => setSlotFocus(true)}
-                            onBlur={() => setSlotFocus(false)}
+                            // onFocus={() => setSlotFocus(true)}
+                            // onBlur={() => setSlotFocus(false)}
                             onChange={(item) => {
                                 setFieldValue('preferredWorkingHours', item.value.toString());
-                                setSlotFocus(false);
+                                // setSlotFocus(false);
                             }}
                         />
                     </View>
@@ -450,15 +478,20 @@ const MyProfile = () => {
                     {selectedDocs?.length > 0 && selectedDocs.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
                             <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
-                            <Text className='text-[#252525] font-medium flex-1'>{doc}</Text>
+                            <Text className='text-[#252525] font-medium flex-1'>{doc.name}</Text>
                         </View>
                     ))}
                 </View>
-                <View className='flex-row mx-6 gap-x-5 mt-8 mb-20'>
-                    <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] text-lg py-3 text-center">Clear</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
-                </View>
+                {fromWhere === 'verification' ? (
+                    <View className='flex-row mx-6 gap-x-5 mt-8 mb-20'>
+                        <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] text-lg py-3 text-center">Clear</Text></TouchableOpacity>
+                        <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    </View>
+                ) : (
+                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
+                )}
             </ScrollView >
+            <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
         </>
     )
 }

@@ -1,10 +1,13 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
-
+import Feather from '@expo/vector-icons/Feather';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, Image, ImageBackground, Text, View } from "react-native";
+import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
+import SlotCard from '../../components/SlotCard';
 import { AxiosServices } from '../../services/api';
 
 
@@ -15,6 +18,7 @@ export default function Home() {
   const [rating, setRating] = useState(0);
   const [summeryData, setSummeryData] = useState({});
   const [dataLoading, setDataLoading] = useState(false);
+  const [todaySlots, setTodaySlots] = useState([]);
 
   useEffect(() => {
     const profileFetch = async () => {
@@ -23,9 +27,11 @@ export default function Home() {
         const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
         // const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
         const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
+        const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
         if (res1?.status === 200) setProfileData(res1?.data?.profile);
         // if (res2?.status === 200) setRating(res2?.data?.averageRating);
         if (res3?.status === 200) setSummeryData(res3?.data);
+        if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
       } catch (err) {
         console.log(err);
       } finally {
@@ -35,7 +41,7 @@ export default function Home() {
     profileFetch();
   }, [])
 
-  // console.log(profileData)
+  // console.log(todaySlots)
   return (
     <View className='flex-1 relative'>
       <ImageBackground
@@ -46,7 +52,7 @@ export default function Home() {
         <View className="mx-6 gap-y-6" style={{ paddingTop: insets.top + 30 }}>
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-3">
-              <Image style={{ resizeMode: 'contain', height: width * 0.1, width: width * 0.1 }} className="h-12 w-12 border rounded-full" source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }} />
+              <Image contentFit='contain' style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }} />
               {/* <View className="h-12 w-12 bg-[#DDE0FF] rounded-full" /> */}
               < View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                 <AntDesign name="star" size={12} color="black" />
@@ -73,11 +79,24 @@ export default function Home() {
             </View>
           </View>
           <View className="bg-white rounded-lg py-7 px-5">
-            <Text className="text-[#252525] text-start font-medium">Your Schedule</Text>
-            <View className='w-full items-center mt-8 gap-y-2'>
-              <Image style={{ resizeMode: 'contain', height: width * 0.3, width: width * 0.3 }} source={require('../../assets/images/no_schedule.png')} />
-              <Text className='font-light'>No Schedules for Now</Text>
+            <View className='flex-row justify-between items-center'>
+              <Text className="text-[#252525] font-medium">Your Schedule</Text>
+              <TouchableOpacity onPress={() => router.navigate('/slots')}>
+                <Feather name="chevron-right" size={20} color="black" />
+              </TouchableOpacity>
             </View>
+            {todaySlots?.length > 0 ? (
+              <View className='w-full items-center mt-5 gap-y-2'>
+                {todaySlots?.map((slot, idx) => (
+                  <SlotCard key={idx} item={slot} />
+                ))}
+              </View>
+            ) : (
+              <View className='w-full items-center mt-8 gap-y-2'>
+                <Image contentFit='contain' style={{ height: width * 0.3, width: width * 0.3 }} source={require('../../assets/images/no_schedule.png')} />
+                <Text className='font-light'>No Schedules for Now</Text>
+              </View>
+            )}
           </View>
         </View>
       </ImageBackground >

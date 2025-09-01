@@ -7,6 +7,7 @@ import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import CurrentCard from '../../components/CurrentCard';
+import LeaveCard from '../../components/LeaveCard';
 import Notification from '../../components/Notification';
 import PreviousCard from '../../components/PreviousCard';
 import { AxiosServices } from '../../services/api';
@@ -39,12 +40,19 @@ const Attendance = () => {
                 if (optionSelected === 'Current Slots') {
                     const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
                     if (res?.status === 200) {
-                        setData(res?.data?.todaySlots || []);
+                        setData(res?.data?.todaySlots);
                     }
-                } else {
+                }
+                if (optionSelected === 'Leaves') {
+                    const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
+                    if (res?.status === 200) {
+                        setData(res?.data?.leaves);
+                    }
+                }
+                if (optionSelected === 'Previous Slots') {
                     const res = await AxiosServices.request('/nurse/attendance', 'GET');
                     if (res?.status === 200) {
-                        setData(res?.data?.previousSlots || []);
+                        setData(res?.data?.previousSlots);
                     }
                 }
             } catch (err) {
@@ -65,6 +73,7 @@ const Attendance = () => {
             .filter((item) => {
                 if (!item?.date) return false; // ✅ prevent invalid dates
                 const slotDate = dayjs(item.date);
+                // console.log(slotDate.format('DD-MM-YYYY'));
 
                 if (timeLabel === 'Weekly') {
                     return (
@@ -87,6 +96,9 @@ const Attendance = () => {
 
     const renderPrevious = ({ item }) => <PreviousCard data={item} />;
     const renderCurrent = ({ item }) => <CurrentCard data={item} />;
+    const renderLeaves = ({ item }) => <LeaveCard data={item} />
+
+    // console.log(data, filteredData);
 
     return (
         <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: insets.top + 30 }}>
@@ -210,6 +222,76 @@ const Attendance = () => {
                     contentContainerStyle={{ paddingBottom: 50, rowGap: 24 }}
                     showsVerticalScrollIndicator={false}
                 />
+            )}
+
+            {optionSelected === 'Leaves' && (
+                <View className="bg-white rounded-xl p-4 flex-1">
+                    <View className="flex-row items-center mb-6 justify-between gap-x-6">
+                        <Text className="text-lg text-[#252525] font-medium">
+                            Leaves History
+                        </Text>
+                        <Dropdown
+                            data={slotTimeOptions}
+
+                            style={{
+                                flex: 1,
+                                borderRadius: 99,
+                                backgroundColor: '#ECEEFF',
+                                paddingHorizontal: 20,
+                                paddingVertical: 14,
+                                alignItems: "flex-start"
+                            }}
+                            placeholderStyle={{
+                                color: '#252525',           // placeholder text color
+                                fontSize: 14,
+                            }}
+                            selectedTextStyle={{
+                                color: '#252525',           // selected value color
+                                fontSize: 14,
+                                fontWeight: 500,
+                                marginLeft: 12,
+                                textAlign: 'center'
+
+                            }}
+                            itemContainerStyle={{
+                                margin: 4
+                            }}
+                            containerStyle={{
+                                marginTop: 4,
+                                padding: 8,
+                                backgroundColor: '#5F47FF',
+                                borderRadius: 16
+                            }}
+                            activeColor="#5F47FF"
+                            labelField='label'
+                            valueField='value'
+                            value={timeLabel}
+
+                            renderLeftIcon={() => <SlotOptionIcon />}
+                            renderRightIcon={() => null}
+                            onChange={(item) => {
+                                setTimeLabel(item.value);
+                            }}
+                            renderItem={(item) => (
+                                <>
+                                    {item.label !== timeLabel && (
+                                        <Text className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                            {item.label}
+                                        </Text>
+                                    )}
+                                </>
+                            )}
+                        />
+                    </View>
+
+                    <FlatList
+                        data={data}
+                        keyExtractor={(item, idx) => String(idx)}
+                        renderItem={renderLeaves}
+                        contentContainerStyle={{ paddingBottom: 50 }}
+                        showsVerticalScrollIndicator={false}
+                    />
+                </View>
             )}
             {/* <LoadingModal loadingModalVisible={dataLoading} /> */}
         </View>

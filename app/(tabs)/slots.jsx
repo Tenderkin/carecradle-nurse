@@ -34,32 +34,33 @@ const Slots = () => {
         { label: 'Monthly', value: 'Monthly' },
     ];
 
-    useEffect(() => {
-        const slotFetch = async () => {
-            try {
-                setDataLoading(true);
-                const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
-                const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-                const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
-                const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
-                // console.log(res2)
-                if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
-                    if (slotLabel === 'All Slots') {
-                        const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
-                        setData(combinedData);
-                    } else if (slotLabel === 'Upcoming') {
-                        setData(res2?.data?.upcomingSlots);
-                    } else {
-                        setData(res1?.data?.previousSlots);
-                    }
+    const slotFetch = async () => {
+        try {
+            setDataLoading(true);
+            const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
+            const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
+            const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+            const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
+            // console.log(res2)
+            if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
+                if (slotLabel === 'All Slots') {
+                    const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
+                    setData(combinedData);
+                } else if (slotLabel === 'Upcoming') {
+                    setData(res2?.data?.upcomingSlots);
+                } else {
+                    setData(res1?.data?.previousSlots);
                 }
-                if (res4?.status === 200) setReminders(res4?.data?.reminders);
-            } catch (err) {
-                console.log(err)
-            } finally {
-                setDataLoading(false);
             }
+            if (res4?.status === 200) setReminders(res4?.data?.reminders);
+        } catch (err) {
+            console.log(err)
+        } finally {
+            setDataLoading(false);
         }
+    }
+
+    useEffect(() => {
         slotFetch();
     }, [slotLabel]);
 
@@ -80,7 +81,20 @@ const Slots = () => {
         }).sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()); // sort latest first
     }, [data, timeLabel]);
 
-    // console.log(data);
+    const handleSickLeaveSubmit = async (item) => {
+        try {
+            const formdata = new FormData();
+            // console.log(item)
+            formdata.append('subscriptionId', item.subscriptionId);
+            formdata.append('dateId', item.dateId);
+            const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
+            if (res?.status === 200) console.log(res?.data);
+        } catch (err) {
+            console.log(err);
+        }
+    }
+
+    // console.log(filteredData);
 
     return (
         <View className='mx-6 gap-y-6' style={{ paddingTop: insets.top + 30 }}>
@@ -93,7 +107,7 @@ const Slots = () => {
                 </View>
                 <Notification />
             </View>
-            <View className='flex-row justify-between gap-x-20'>
+            <View className='flex-row justify-between gap-x-12'>
                 <Dropdown
                     data={slotOptions}
                     style={{
@@ -212,7 +226,7 @@ const Slots = () => {
                     <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
                         <Text className='text-lg text-[#252525] font-medium mb-3'>Your Today's Schedule</Text>
                         {filteredData.map((item, idx) => (
-                            <SlotCard key={idx} item={item} />
+                            <SlotCard key={idx} item={item} onSubmit={handleSickLeaveSubmit} />
                         ))}
                     </View>
                 </ScrollView>

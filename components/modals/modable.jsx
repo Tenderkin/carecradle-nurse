@@ -1,6 +1,6 @@
 import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 
-const ModableModal = ({ visible, setModalVisible, onSubmit, title, description = '', btnOneTitle = '', btnTwoTitle = '' }) => {
+const ModableModal = ({ visible, setModalVisible = undefined, onSubmit, title, description = '', btnOneTitle = '', btnTwoTitle = '' }) => {
 
     // const handleConfirm = async () => {
     //     if (confirmation) {

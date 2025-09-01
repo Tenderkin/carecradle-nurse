@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RadioButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ModableModal from '../../components/modals/modable';
+import { AxiosServices } from '../../services/api';
 
 const Reason = () => {
     const insets = useSafeAreaInsets();
-    const { headerTxt } = useLocalSearchParams()
+    const { headerTxt, subscriptionId, otp, dateId } = useLocalSearchParams();
     const [checked, setChecked] = useState(null);
     const [text, setText] = useState('');
+    const [visible, setModalVisible] = useState(false);
     const leaveOptions = [
         "Personal errands or responsibilities",
         "Family function or celebration",
@@ -23,6 +26,31 @@ const Reason = () => {
         "To Prepare for Baby Activity Logging",
         "To Assist During Peak Morning Routines",
         "To Handle Overnight Handover Smoothly",
+        "Other (please specify)"
+    ];
+
+    const lateCheckInOptions = [
+        "Traffic delay",
+        "Public transport issue",
+        "Overslept",
+        "Medical emergency",
+        "Family emergency",
+        "Weather conditions",
+        "Work-related delay",
+        "Forgot ID / Access card",
+        "Car trouble",
+        "Other (please specify)"
+    ];
+
+    const lateCheckOutOptions = [
+        "Extended meeting",
+        "Project deadline / overtime work",
+        "Client call or visit",
+        "Team collaboration after hours",
+        "System or technical issue",
+        "Waiting for transport",
+        "Personal reason",
+        "Forgot to check out",
         "Other (please specify)"
     ];
 
@@ -46,15 +74,49 @@ const Reason = () => {
     const options = {
         'Casual Leave Reason': leaveOptions,
         'Early Check In': earlyCheckInOptions,
+        'Late Check In': lateCheckInOptions,
+        'Late Check Out': lateCheckOutOptions,
         'Early Check Out': earlyCheckOutOptions,
         'Review': userFeedbackOptions
     }
 
-    const handleSubmit = () => {
-        router.navigate('/attendance')
+    const handleSubmit = async () => {
+        try {
+            const formdata = new FormData();
+            // console.log(item)
+            formdata.append('subscriptionId', subscriptionId);
+            formdata.append('dateId', dateId);
+            if (headerTxt === 'Casual Leave Reason') formdata.append('reason', checked || (text.length > 0 && text));
+            if (headerTxt === 'Early Check In') {
+                formdata.append('earlyReason', text.length > 0 ? text : checked);
+                formdata.append('otp', otp);
+            }
+            if (headerTxt === 'Late Check In') {
+                formdata.append('lateReason', text.length > 0 ? text : checked);
+                formdata.append('otp', otp);
+            }
+            if (headerTxt === 'Early Check Out') {
+                formdata.append('earlyReason', text.length > 0 ? text : checked);
+                formdata.append('otp', otp);
+            }
+            if (headerTxt === 'Late Check Out') {
+                formdata.append('lateReason', text.length > 0 ? text : checked);
+                formdata.append('otp', otp);
+            }
+
+            // console.log(subscriptionId, dateId, checked || text);
+            let path = headerTxt === 'Casual Leave Reason' ? 'apply-causal-leave' : (headerTxt === 'Early Check In' || headerTxt === 'Late Check In') ? 'check-in' : 'check-out';
+            const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
+            if (res?.status === 200) {
+                console.log(res?.data);
+                if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
+                else router.navigate('/attendance');
+            }
+        } catch (err) {
+            console.log(err);
+        }
     }
 
-    // console.log(headerTxt)
     return (
         <>
             <Stack.Screen options={{
@@ -116,6 +178,7 @@ const Reason = () => {
                 )}
                 <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mt-72 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
             </View>
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => setModalVisible(false)} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>
     )
 }

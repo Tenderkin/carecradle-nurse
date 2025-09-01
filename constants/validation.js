@@ -54,9 +54,9 @@ export const profileValidationSchema = new Yup.object({
     address: Yup
         .string()
         .required('Enter your address'),
-    document: Yup
-        .array()
-        .of(Yup.string().required('Invalid file'))
-        .min(1, 'Upload at least one document')
-        .required('Submit document')
+    // document: Yup
+    //     .array()
+    //     .of(Yup.string().required('Invalid file'))
+    //     .min(1, 'Upload at least one document')
+    //     .required('Submit document')
 })
