@@ -1,8 +1,9 @@
 import Feather from '@expo/vector-icons/Feather';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Text, TouchableOpacity, View } from 'react-native';
+import { FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -18,6 +19,7 @@ const Attendance = () => {
     const [timeLabel, setTimeLabel] = useState('Weekly');
     const [data, setData] = useState([]);
     const [dataLoading, setDataLoading] = useState(false);
+    const [searchText, setSearchText] = useState('');
 
     const options = [
         { id: 1, name: 'Current Slots' },
@@ -28,7 +30,7 @@ const Attendance = () => {
     const slotTimeOptions = [
         { label: 'Weekly', value: 'Weekly' },
         { label: 'Monthly', value: 'Monthly' },
-        { label: 'Custom', value: 'Custom' },
+        { label: 'Filter', value: 'Filter' },
     ];
 
     useEffect(() => {
@@ -87,6 +89,9 @@ const Attendance = () => {
                         slotDate.isBefore(today.add(1, 'day'))
                     );
                 }
+                // if (timeLabel === 'Filter') {
+                //     return item.date === searchText;
+                // }
                 return true;
             })
             .sort(
@@ -98,7 +103,7 @@ const Attendance = () => {
     const renderCurrent = ({ item }) => <CurrentCard data={item} />;
     const renderLeaves = ({ item }) => <LeaveCard data={item} />
 
-    // console.log(data, filteredData);
+    // console.log(data);
 
     return (
         <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: insets.top + 30 }}>
@@ -120,7 +125,11 @@ const Attendance = () => {
             <View className="bg-white flex-row items-center rounded-xl px-4 py-3 justify-between">
                 {options.map((option) => (
                     <TouchableOpacity
-                        onPress={() => setOptionSelected(option.name)}
+                        onPress={() => {
+                            setSearchText('');
+                            setTimeLabel('Weekly')
+                            setOptionSelected(option.name);
+                        }}
                         key={option.id}
                         className={
                             `px-3
@@ -145,7 +154,7 @@ const Attendance = () => {
             {/* Previous Slots */}
             {optionSelected === 'Previous Slots' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex-row items-center mb-6 justify-between gap-x-6">
+                    <View className="flex-row items-center mb-6 justify-between gap-x-12">
                         <Text className="text-lg text-[#252525] font-medium">
                             Attendance History
                         </Text>
@@ -202,12 +211,27 @@ const Attendance = () => {
                             )}
                         />
                     </View>
+                    {timeLabel === 'Filter' && (
+                        <View className='bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full'>
+                            <TextInput
+                                className='pl-8 text-[#4F4F4F]'
+                                placeholder='dd - mm - yyyy'
+                                placeholderTextColor="#4F4F4F"
+                                value={searchText}
+                                onChangeText={setSearchText}
+                                maxLength={10}
+                            />
+                            <TouchableOpacity className='bg-[#5F47FF] p-4 rounded-full'>
+                                <MaterialIcons name="search" size={15} color="white" />
+                            </TouchableOpacity>
+                        </View>
+                    )}
 
                     <FlatList
                         data={filteredData}
                         keyExtractor={(item, idx) => String(idx)}
                         renderItem={renderPrevious}
-                        contentContainerStyle={{ paddingBottom: 50 }}
+                        contentContainerStyle={{ paddingBottom: 10 }}
                         showsVerticalScrollIndicator={false}
                     />
                 </View>
@@ -219,14 +243,14 @@ const Attendance = () => {
                     data={filteredData}
                     keyExtractor={(item, idx) => String(idx)}
                     renderItem={renderCurrent}
-                    contentContainerStyle={{ paddingBottom: 50, rowGap: 24 }}
+                    contentContainerStyle={{ paddingBottom: 10 }}
                     showsVerticalScrollIndicator={false}
                 />
             )}
 
             {optionSelected === 'Leaves' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex-row items-center mb-6 justify-between gap-x-6">
+                    <View className="flex-row items-center mb-6 justify-between gap-x-20">
                         <Text className="text-lg text-[#252525] font-medium">
                             Leaves History
                         </Text>
@@ -284,11 +308,27 @@ const Attendance = () => {
                         />
                     </View>
 
+                    {timeLabel === 'Filter' && (
+                        <View className='bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full'>
+                            <TextInput
+                                className='pl-8 text-[#4F4F4F]'
+                                placeholder='dd - mm - yyyy'
+                                placeholderTextColor="#4F4F4F"
+                                value={searchText}
+                                onChangeText={setSearchText}
+                                maxLength={10}
+                            />
+                            <TouchableOpacity className='bg-[#5F47FF] p-4 rounded-full'>
+                                <MaterialIcons name="search" size={15} color="white" />
+                            </TouchableOpacity>
+                        </View>
+                    )}
+
                     <FlatList
                         data={data}
                         keyExtractor={(item, idx) => String(idx)}
                         renderItem={renderLeaves}
-                        contentContainerStyle={{ paddingBottom: 50 }}
+                        contentContainerStyle={{ paddingBottom: 10 }}
                         showsVerticalScrollIndicator={false}
                     />
                 </View>

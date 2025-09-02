@@ -63,11 +63,11 @@ const Reason = () => {
     ];
 
     const userFeedbackOptions = [
-        { id: 1, label: "User behavior was good" },
-        { id: 2, label: "Difficult to find address" },
-        { id: 3, label: "Not following instructions" },
-        { id: 4, label: "Bad behavior" },
-        { id: 5, label: "Other (please specify)" }
+        "User behavior was good",
+        "Difficult to find address",
+        "Not following instructions",
+        "Bad behavior",
+        "Other (please specify)"
     ];
 
 
@@ -86,7 +86,9 @@ const Reason = () => {
             // console.log(item)
             formdata.append('subscriptionId', subscriptionId);
             formdata.append('dateId', dateId);
-            if (headerTxt === 'Casual Leave Reason') formdata.append('reason', checked || (text.length > 0 && text));
+            if (headerTxt === 'Casual Leave Reason') formdata.append('reason', text.length > 0 ? text : checked);
+            if (headerTxt === 'Review') formdata.append('reviewText', text.length > 0 ? text : checked);
+
             if (headerTxt === 'Early Check In') {
                 formdata.append('earlyReason', text.length > 0 ? text : checked);
                 formdata.append('otp', otp);
@@ -105,7 +107,7 @@ const Reason = () => {
             }
 
             // console.log(subscriptionId, dateId, checked || text);
-            let path = headerTxt === 'Casual Leave Reason' ? 'apply-causal-leave' : (headerTxt === 'Early Check In' || headerTxt === 'Late Check In') ? 'check-in' : 'check-out';
+            let path = headerTxt === 'Casual Leave Reason' ? 'apply-causal-leave' : headerTxt === 'Review' ? 'add-user-review' : (headerTxt === 'Early Check In' || headerTxt === 'Late Check In') ? 'check-in' : 'check-out';
             const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
             if (res?.status === 200) {
                 console.log(res?.data);

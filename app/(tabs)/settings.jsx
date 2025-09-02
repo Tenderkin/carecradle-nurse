@@ -3,13 +3,14 @@ import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
 import { useAuth } from '../../context/authcontext';
+import { AxiosServices } from '../../services/api';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
@@ -17,6 +18,31 @@ const Settings = () => {
     const [visible, setModalVisible] = useState(false);
     const [visible2, setModalVisible2] = useState(false);
     const { nurseLogout } = useAuth();
+    const [policyData, setPolicyData] = useState({});
+    const [rating, setRating] = useState(0);
+
+    useEffect(() => {
+        getRating();
+        getPolicies();
+    }, [])
+
+    const getRating = async () => {
+        try {
+            const res = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
+            if (res?.status === 200) setRating(res?.data?.averageRating);
+        } catch (err) {
+            console.log(err);
+        }
+    }
+
+    const getPolicies = async () => {
+        try {
+            const res = await AxiosServices.request('/nurse/get-policies', 'GET');
+            if (res?.status === 200) setPolicyData(res?.data);
+        } catch (err) {
+            console.log(err);
+        }
+    }
 
     const handleSubmit = async () => {
         await nurseLogout();
@@ -51,7 +77,7 @@ const Settings = () => {
                             <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
                             <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                                 <AntDesign name="star" size={12} color="black" />
-                                <Text className="text-sm mt-[2px]">{'5'}</Text>
+                                <Text className="text-sm mt-[2px]">{rating}</Text>
                             </View>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() => router.navigate('/mydocuments')} style={{ height: width * 0.25 }} className='flex bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
@@ -68,14 +94,26 @@ const Settings = () => {
                 <View className='p-5 bg-white gap-y-5 rounded-xl'>
                     <Text className='text-[#252525] text-xl font-medium'>Other Information</Text>
                     <View className='p-4 bg-[#ECEEFF] gap-y-5 rounded-xl'>
-                        <TouchableOpacity className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate({
+                            pathname: '/otherinfo',
+                            params: {
+                                headerTxt: 'Terms & Conditions',
+                                content: policyData?.termsAndConditions
+                            }
+                        })} className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
                             <View className='flex-row'>
                                 <MaterialIcons name="info" size={24} color="black" />
                                 <Text className='text-[#252525] ml-4 text-lg font-medium'>Terms & Conditions</Text>
                             </View>
                             <Feather name="chevron-right" size={24} color="black" />
                         </TouchableOpacity>
-                        <TouchableOpacity className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate({
+                            pathname: '/otherinfo',
+                            params: {
+                                headerTxt: 'Privacy Policies',
+                                content: policyData?.privacyPolicy
+                            }
+                        })} className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
                             <View className='flex-row'>
                                 <MaterialIcons name="privacy-tip" size={24} color="black" />
                                 <Text className='text-[#252525] ml-4 text-lg font-medium'>Privacy & Policy</Text>

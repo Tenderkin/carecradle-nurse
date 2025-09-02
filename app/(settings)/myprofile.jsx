@@ -36,22 +36,46 @@ const MyProfile = () => {
     const [date, setDate] = useState(null);
     const [selectedDocs, setSelectedDocs] = useState([]);
     const { phoneNumber } = useAuth();
-    const [image, setImage] = useState("")
+    const [image, setImage] = useState({});
+    const [userImage, setUserImage] = useState('');
+    const [data, setData] = useState({});
+
+    useEffect(() => {
+        const fetchNurse = async () => {
+            try {
+                const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
+                if (res?.status === 200) {
+                    setData(res?.data?.profile);
+                    setUserImage(res?.data?.profile?.image);
+                    setSelectedDocs(res?.data?.profile?.document?.map((doc) => doc.split('/').slice(-1)));
+                    // setSelectedSlot(slots.map((slot, idx) => {
+                    //     if (slot === res?.data?.profile?.time[0]) return idx;
+                    // }))
+                }
+            } catch (err) {
+                console.log(err)
+            }
+        }
+        fetchNurse();
+    }, [])
+
+    // console.log(data);
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
         initialValues: {
-            fullName: "",
-            email: "",
-            aadharNumber: "",
-            gender: "",
-            dob: "",
-            qualification: "",
-            specialization: "",
-            experience: "",
-            preferredWorkingHours: "",
+            fullName: data?.fullName || "",
+            email: data?.email || "",
+            aadharNumber: data?.aadhaarNumber || "",
+            gender: data?.gender || "",
+            dob: data?.dob || "",
+            qualification: data?.qualification || "",
+            specialization: data?.specialization || "",
+            experience: data?.experience || "",
+            preferredWorkingHours: data?.preferredWorkingHours || "",
             time: "",
-            address: "",
+            address: data?.address || "",
         },
+        enableReinitialize: true,
         validationSchema: profileValidationSchema,
         onSubmit: async () => {
             try {
@@ -177,7 +201,7 @@ const MyProfile = () => {
         getWorkingHrs();
     }, [values.preferredWorkingHours])
 
-    // console.log(selectedDocs);
+    console.log(Object.keys(image).length > 0, image, userImage)
     return (
         <>
             <Stack.Screen options={{
@@ -194,17 +218,23 @@ const MyProfile = () => {
                 <View className='p-5 gap-y-3 bg-[#ECEEFF] rounded-xl'>
                     <Text className='text-xl font-bold'>Personal Information</Text>
                     <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
-                        {image ? (
+                        {Object.keys(image).length > 0 ? (
                             <TouchableOpacity onPress={pickImage}>
                                 <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: image.uri }} />
                                 <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                             </TouchableOpacity>
-                        ) : (
-                            <TouchableOpacity onPress={pickImage} style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
-                                <UserIcon color='#252525' />
+                        ) : userImage ? (
+                            <TouchableOpacity onPress={pickImage}>
+                                <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: `${process.env.EXPO_PUBLIC_URL}${userImage}` }} />
                                 <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                             </TouchableOpacity>
-                        )}
+                        ) :
+                            (
+                                <TouchableOpacity onPress={pickImage} style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
+                                    <UserIcon color='#252525' />
+                                    <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                                </TouchableOpacity>
+                            )}
                         <Text className="text-[#252525] text-lg">Upload your image here *</Text>
                     </View>
                     <View className="w-full gap-y-3">
@@ -349,7 +379,7 @@ const MyProfile = () => {
                                 }}
                                 onChange={(params) => {
                                     setDate(params.date);
-                                    setFieldValue('dob', dayjs(params.date).format("DD/MM/YYYY"));
+                                    setFieldValue('dob', dayjs(params.date).format("YYYY-MM-DD"));
                                     setOpen(false);
                                 }}
                             />
@@ -478,7 +508,7 @@ const MyProfile = () => {
                     {selectedDocs?.length > 0 && selectedDocs.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
                             <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
-                            <Text className='text-[#252525] font-medium flex-1'>{doc.name}</Text>
+                            <Text className='text-[#252525] font-medium flex-1'>{doc.name || doc}</Text>
                         </View>
                     ))}
                 </View>

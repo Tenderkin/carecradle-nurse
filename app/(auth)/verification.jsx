@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
@@ -7,6 +8,7 @@ import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { verificationValidationSchema } from '../../constants/validation';
+import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Verification = () => {
@@ -14,6 +16,7 @@ const Verification = () => {
     const insets = useSafeAreaInsets();
     const [timer, setTimer] = useState(60);
     const [isLoading, setIsLoading] = useState(false);
+    const { nurseVerify } = useAuth();
 
     useEffect(() => {
         if (timer === 0) return;
@@ -36,19 +39,37 @@ const Verification = () => {
                 const formdata = new FormData();
                 formdata.append("otp", values.otp);
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
-                if (res?.status === 200) router.replace({
-                    pathname: '(settings)/myprofile',
-                    params: {
-                        fromWhere: 'verification'
+                if (res?.status === 200) {
+                    if (res?.data?.isProfileSubmitted) {
+                        const token = await AsyncStorage.getItem('non-verified-token');
+                        if (token) await nurseVerify(token);
                     }
-                })
+                    router.replace({
+                        pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
+                        params: {
+                            fromWhere: 'verification'
+                        }
+                    })
+                }
             } catch (err) {
-                console.log(err)
+                console.log(err?.response?.data);
             } finally {
                 setIsLoading(false);
             }
         }
-    })
+    });
+
+    const handleResendOtp = async () => {
+        try {
+            setTimer(60);
+            const res = await AxiosServices.request('/nurse/resend-otp', 'POST');
+            if (res?.status === 200) {
+                console.log(res?.data?.otp);
+            }
+        } catch (err) {
+            console.log(err);
+        }
+    }
 
     return (
         <>
@@ -106,7 +127,8 @@ const Verification = () => {
                     ) : (
                         <Text className="text-white text-lg font-medium">Submit</Text>
                     )}
-                </TouchableOpacity>{timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={() => setTimer(60)}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
+                </TouchableOpacity>
+                {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
             </View>
         </>
     )

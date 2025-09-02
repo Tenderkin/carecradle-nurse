@@ -4,7 +4,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { router } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import SlotIcon from '../assets/SVGs/slot';
 
 dayjs.extend(customParseFormat);
@@ -31,9 +31,9 @@ const SlotCard = ({ item, onSubmit }) => {
                     <View className='flex-row justify-between'>
                         <Text className='text-xl font-medium'>{item.userName}</Text>
                         {upcoming(item) ? (
-                            <Text className='bg-[#5F47FF] text-white text-sm px-3 py-2 rounded-full'>Upcoming</Text>
+                            <Text className='bg-[#5F47FF] text-white font-semibold text-xs px-3 py-2 rounded-full'>Upcoming</Text>
                         ) : today(item) ? (
-                            <Text className='bg-[#5F47FF] text-white text-sm px-3 py-2 rounded-full'>{item.timeSlot}</Text>
+                            <Text className='bg-[#5F47FF] text-white font-semibold text-xs px-3 py-2 rounded-full'>{item.timeSlot}</Text>
                         ) : (
                             <View className='flex-row items-center px-3'>
                                 <Entypo name="dot-single" size={24} color="#189849" />
@@ -62,7 +62,9 @@ const SlotCard = ({ item, onSubmit }) => {
                             <Text className='text-sm text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (
-                            <MaterialIcons style={{ padding: 3 }} className='bg-[#5F47FF] rounded-full' name="phone" size={14} color="#FFFFFF" />
+                            <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>
+                                <MaterialIcons style={{ padding: 3 }} className='bg-[#5F47FF] rounded-full' name="phone" size={14} color="#FFFFFF" />
+                            </TouchableOpacity>
                         )}
                     </View>
                 </View>
@@ -71,9 +73,9 @@ const SlotCard = ({ item, onSubmit }) => {
                         pathname: "/reason",
                         params: { headerTxt: 'Casual Leave Reason', subscriptionId: item?.subscriptionId, dateId: item?.dateId }
                     })} className="bg-[#5F47FF] rounded-md"><Text className="text-white py-3 text-center">Apply For Leave</Text></TouchableOpacity>
-                ) : today(item) && item?.status === null ? (
+                ) : today(item) && item?.status === 'null' ? (
                     <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 text-center">Apply For Sick Leave</Text></TouchableOpacity>
-                ) : today(item) && item?.status !== null && (
+                ) : today(item) && item?.status !== 'null' && (
                     <View className="rounded-md"><Text className="text-white py-3 text-center">{item?.status}</Text></View>
 
                 )}

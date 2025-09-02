@@ -41,7 +41,7 @@ export default function Home() {
     profileFetch();
   }, [])
 
-  // console.log(todaySlots)
+  // console.log(profileData);
   return (
     <View className='flex-1 relative'>
       <ImageBackground

@@ -8,11 +8,11 @@ import WrongIcon from '../assets/SVGs/wrong';
 
 const PreviousCard = ({ data }) => {
     return (
-        <View style={{ backgroundColor: data.isCheckInCompleted && data.isCheckoutCompleted ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-3 flex px-6 py-4'>
+        <View style={{ backgroundColor: data.isCheckInCompleted && data.isCheckoutCompleted ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-5 flex px-6 py-4'>
             {data.isCheckInCompleted && data.isCheckoutCompleted ? (
                 <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
                     <TickIcon />
-                    <Text className='text-sm font-medium text-[#189849]'>Completed</Text>
+                    <Text style={{ color: '#189849' }} className='text-sm font-medium'>Completed</Text>
                 </View>
             ) : (
                 <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>

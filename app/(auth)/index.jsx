@@ -36,7 +36,7 @@ const Index = () => {
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
                     await nurseLogin(res?.data?.token);
-                    router.replace('/verification');
+                    router.navigate('/verification');
                 }
             } catch (err) {
                 console.log(err)
@@ -99,8 +99,8 @@ const Index = () => {
                     </TouchableOpacity>
                     <Text className="text-center">or</Text>
                     <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
-                        <Image className="mr-3" source={require('../../assets/images/google.png')} />
-                        <Text className="text-lg">Continue with Google</Text>
+                        <Image contentFit='contain' style={{ height: width * 0.075, width: width * 0.075, marginRight: 12 }} source={require('../../assets/images/google.png')} />
+                        <Text className="text-lg font-medium">Continue with Google</Text>
                     </TouchableOpacity>
                 </View>
             </View>

@@ -38,8 +38,13 @@ const Mydocuments = () => {
         }
     };
 
-    const handleSubmit = () => {
-        setModalVisible(false);
+    const handleSubmit = async () => {
+        try {
+            const formdata = new FormData();
+            const res = await AxiosServices.request('/nurse/delete-nurse-docs', 'POST')
+        } catch (err) {
+            console.log(err);
+        }
     }
 
     // console.log(documents)

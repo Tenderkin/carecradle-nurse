@@ -22,7 +22,12 @@ export const AuthProvider = ({ children }) => {
     }, [])
 
     const nurseLogin = async (newToken) => {
+        await AsyncStorage.setItem("non-verified-token", newToken);
+    }
+
+    const nurseVerify = async (newToken) => {
         await AsyncStorage.setItem("token", newToken);
+        await AsyncStorage.removeItem('non-verified-token');
         setToken(newToken);
     }
 
@@ -32,7 +37,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     return (
-        <AuthContext.Provider value={{ token, loading, phoneNumber, nurseLogin, nurseLogout }}>
+        <AuthContext.Provider value={{ token, loading, phoneNumber, nurseLogin, nurseLogout, nurseVerify }}>
             {children}
         </AuthContext.Provider>
     )

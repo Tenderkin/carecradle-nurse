@@ -40,8 +40,11 @@ api.interceptors.response.use(
 export const AxiosServices = {
     async request(url, method = "POST", data = {}, headers = {}) {
         try {
-            // console.log("checking data", data, url)
             const token = await AsyncStorage.getItem("token");
+            // console.log(token)
+            const non_verified_token = await AsyncStorage.getItem("non-verified-token");
+            // console.log(non_verified_token);
+            const finalToken = token || non_verified_token;
             const isFormData = data instanceof FormData;
             // console.log(isFormData)
             const response = await api({
@@ -50,7 +53,7 @@ export const AxiosServices = {
                 ...(method.toUpperCase() !== "GET" && { data }),
                 headers: {
                     ...headers,
-                    ...(token && { Authorization: `Bearer ${token}` }),
+                    ...(finalToken && { Authorization: `Bearer ${finalToken}` }),
                     ...(isFormData ? { "Content-Type": "multipart/form-data" } : {}),
                 },
             });

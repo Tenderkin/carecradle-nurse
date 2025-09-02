@@ -6,6 +6,7 @@ const _layout = () => {
             <Stack.Screen name='myprofile' />
             <Stack.Screen name='contact' />
             <Stack.Screen name='mydocuments' />
+            <Stack.Screen name='otherinfo' />
         </Stack>
     )
 }

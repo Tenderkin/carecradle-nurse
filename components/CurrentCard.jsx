@@ -37,6 +37,9 @@ const CurrentCard = ({ data }) => {
                 console.log(res?.data);
                 return;
             }
+            if (res?.status === 201) {
+                setEarlyCheckInModalVisible(true);
+            }
             if (res?.status === 202) {
                 setLateCheckInModalVisible(true);
             }
@@ -78,8 +81,6 @@ const CurrentCard = ({ data }) => {
 
     const handleEarlyCheckInSubmit = () => {
         setEarlyCheckInModalVisible(false);
-        // setCheckedInDisable(true);
-        // setCheckedOutDisable(false);
         router.navigate({
             pathname: '/reason',
             params: {
@@ -92,9 +93,7 @@ const CurrentCard = ({ data }) => {
     }
 
     const handleLateCheckInSubmit = () => {
-        setEarlyCheckInModalVisible(false);
-        // setCheckedInDisable(true);
-        // setCheckedOutDisable(false);
+        setLateCheckInModalVisible(false);
         router.navigate({
             pathname: '/reason',
             params: {
@@ -107,6 +106,7 @@ const CurrentCard = ({ data }) => {
     }
 
     const handleLateCheckOutSubmit = () => {
+        setLateCheckOutModalVisible(false);
         router.navigate({
             pathname: '/reason',
             params: {
@@ -119,8 +119,7 @@ const CurrentCard = ({ data }) => {
     }
 
     const handleEarlyCheckOutSubmit = () => {
-        // setEarlyCheckOutModalVisible(false);
-        // setCheckedOutDisable(true);
+        setEarlyCheckOutModalVisible(false);
         router.navigate({
             pathname: '/reason',
             params: {
@@ -132,14 +131,14 @@ const CurrentCard = ({ data }) => {
         })
     }
 
-    const [startTime, endTime] = data.timeSlot.split(' - ')
+    // const [startTime, endTime] = data.timeSlot.split(' - ')
 
-    const earlyStart = dayjs(startTime.trim(), "h:mmA").subtract(11, 'minute');
-    const start = dayjs(startTime.trim(), "h:mmA")
-    const end = dayjs(endTime.trim(), "h:mmA").subtract(1, 'minute');
-    const today = dayjs();
+    // const earlyStart = dayjs(startTime.trim(), "h:mmA").subtract(11, 'minute');
+    // const start = dayjs(startTime.trim(), "h:mmA")
+    // const end = dayjs(endTime.trim(), "h:mmA").subtract(1, 'minute');
+    // const today = dayjs();
 
-    // console.log(earlyStart, start, end, today);
+    // // console.log(earlyStart, start, end, today);
 
     // console.log(data);
 
@@ -165,26 +164,37 @@ const CurrentCard = ({ data }) => {
                 <View className='gap-y-6'>
                     <View>
                         <View className='flex-row mb-2 justify-between'>
-                            <Text className='text-[#252525] font-medium'>Start Your Shift</Text>
-                            <Text style={{ color: '#d1d5db' }} className=' font-medium'>Add Review</Text>
+                            {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
+                                <Text>You checked out at </Text>
+                            ) : (
+                                <Text className='text-[#252525] font-medium'>Start Your Shift</Text>
+                            )}
+                            <TouchableOpacity disabled={!(data?.isCheckInCompleted && data?.isCheckoutCompleted)} onPress={() => router.navigate({
+                                pathname: '/reason',
+                                params: {
+                                    headerTxt: 'Review',
+                                    subscriptionId: data.subscriptionId,
+                                    dateId: data.dateId
+                                }
+                            })}>
+                                <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF' }} className=' font-medium'>Add Review</Text>
+                            </TouchableOpacity>
                         </View>
                         <Text className='text-sm text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
                     </View>
-                    {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
-                        <Text>User checkedout at</Text>
-                    ) : (
-                        <View className='flex-row justify-between gap-x-3'>
-                            <TouchableOpacity onPress={generateCheckOutOtp} className=" flex-1  rounded-md" style={{ backgroundColor: data?.isCheckInCompleted ? '#5F47FF' : '#d3d3d3' }}>
-                                <Text className="text-white text-lg py-3 text-center">Check Out</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => setCheckInOtpModalVisible(true)} style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
-                                <Text className="text-white text-lg py-3 text-center">Check In</Text>
-                            </TouchableOpacity>
-                        </View>
+                    <View className='flex-row justify-between gap-x-3'>
+                        <TouchableOpacity disabled={!data?.isCheckInCompleted} onPress={generateCheckOutOtp} className=" flex-1  rounded-md" style={{ backgroundColor: data?.isCheckInCompleted ? '#5F47FF' : '#d3d3d3' }}>
+                            <Text className="text-white text-lg py-3 text-center">Check Out</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => setCheckInOtpModalVisible(true)} style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
+                            <Text className="text-white text-lg py-3 text-center">Check In</Text>
+                        </TouchableOpacity>
+                    </View>
+                    {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
+                        <TouchableOpacity className="bg-white border border-[#5F47FF] flex-1 rounded-md">
+                            <Text className="text-[#5F47FF] text-lg py-3 text-center">Force Check In</Text>
+                        </TouchableOpacity>
                     )}
-                    <TouchableOpacity className="bg-white border border-[#5F47FF] flex-1 rounded-md">
-                        <Text className="text-[#5F47FF] text-lg py-3 text-center">Force Check In</Text>
-                    </TouchableOpacity>
                     <TouchableOpacity className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
                         <MaterialIcons name="camera-alt" size={14} color="black" />
                         <Text className='text-sm text-[#4F4F4F]'>Location capture / selfie at check in (optional)</Text>
@@ -196,7 +206,6 @@ const CurrentCard = ({ data }) => {
             <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
 
         </>
