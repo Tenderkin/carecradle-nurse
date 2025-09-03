@@ -1,17 +1,23 @@
-import { useLocalSearchParams } from 'expo-router';
-import { Image, Text, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
 
 const Success = () => {
-    const { text } = useLocalSearchParams();
-    const { width } = useSafeAreaInsets();
+    const { text, fromWhere } = useLocalSearchParams();
+    const { width } = Dimensions.get('screen');
+    const handleSubmit = () => {
+        if (fromWhere === 'Review') router.navigate('/attendance');
+        else router.navigate('/settings');
+    }
     return (
         <>
-            <View className='flex-1 mx-6 justify-center items-center'>
-                <Text>{text}</Text>
-                <Image style={{ height: width * 0.7, width: width * 0.7 }} source={require('../../assets/images/success.png')} />
+            <View className='flex-1 justify-center'>
+                <View className='mx-6 justify-center items-center'>
+                    <Text className='text-[#252525] font-medium'>{text}</Text>
+                    <Image contentFit='contain' style={{ height: width, width: width }} source={require('../../assets/images/success.png')} />
+                </View>
+                <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mx-6 mt-20 rounded-md"><Text className=" text-white text-lg text-center py-3">Continue</Text></TouchableOpacity>
             </View>
-            <TouchableOpacity className="bg-[#5F47FF] mx-6 mb-24 rounded-md"><Text className=" text-white text-lg text-center py-3">Continue</Text></TouchableOpacity>
         </>
     )
 }

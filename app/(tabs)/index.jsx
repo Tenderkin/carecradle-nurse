@@ -54,10 +54,12 @@ export default function Home() {
             <View className="flex-row items-center gap-x-3">
               <Image contentFit='contain' style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }} />
               {/* <View className="h-12 w-12 bg-[#DDE0FF] rounded-full" /> */}
-              < View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
-                <AntDesign name="star" size={12} color="black" />
-                <Text className="text-sm mt-[2px]">{rating}</Text>
-              </View>
+              {rating !== 0 && (
+                < View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
+                  <AntDesign name="star" size={12} color="black" />
+                  <Text className="text-sm mt-[2px]">{rating}</Text>
+                </View>
+              )}
             </View>
             <Notification />
           </View>

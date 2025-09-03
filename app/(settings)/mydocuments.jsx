@@ -1,53 +1,114 @@
 import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import * as FileSystem from 'expo-file-system';
 import { router, Stack } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import SlotIcon from '../../assets/SVGs/slot';
+import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import { AxiosServices } from '../../services/api';
 
 const Mydocuments = () => {
     const insets = useSafeAreaInsets();
-    const [selected, setSelected] = useState([]);
+    const [selected, setSelected] = useState(null);
     const [documents, setDocuments] = useState([]);
     const [visible, setModalVisible] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
-        const fetchDocuments = async () => {
+        fetchDocuments();
+    }, []);
+
+    const fetchDocuments = async () => {
+        try {
+            setIsLoading(true);
             const res = await AxiosServices.request('/nurse/get-nurse-docs', 'GET');
             if (res?.status === 200) setDocuments(res?.data?.document);
+        } catch (err) {
+            console.log(err);
+        } finally {
+            setIsLoading(false);
         }
-        fetchDocuments();
-    }, [])
+    }
 
-    const handleLongPress = (id) => {
-        if (!selected.includes(id)) {
-            setSelected(prev => [...prev, id]);
-        }
-    };
+    // const handleLongPress = (id) => {
+    //     if (!selected.includes(id)) {
+    //         setSelected(prev => [...prev, id]);
+    //     }
+    // };
 
-    const handlePress = (id) => {
-        if (selected.includes(id)) {
-            setSelected(prev => prev.filter(item => item !== id));
-        } else {
-            if (!selected.includes(id) && selected.length > 0) {
-                setSelected(prev => [...prev, id]);
-            }
-        }
-    };
+    // const handlePress = (id) => {
+    //     if (selected.includes(id)) {
+    //         setSelected(prev => prev.filter(item => item !== id));
+    //     } else {
+    //         if (!selected.includes(id) && selected.length > 0) {
+    //             setSelected(prev => [...prev, id]);
+    //         }
+    //     }
+    // };
 
     const handleSubmit = async () => {
         try {
             const formdata = new FormData();
-            const res = await AxiosServices.request('/nurse/delete-nurse-docs', 'POST')
+            formdata.append("documentIndex", selected);
+            const res = await AxiosServices.request("/nurse/delete-nurse-docs", "POST", formdata);
+            if (res?.status === 200) {
+                Toast.show({ type: 'success', text1: 'Document deleted successfully' });
+                setModalVisible(false);
+                await fetchDocuments();
+            }
         } catch (err) {
             console.log(err);
         }
+    };
+
+
+    const handleView = async (url) => {
+        try {
+            setIsLoading(true);
+            await WebBrowser.openBrowserAsync(`${process.env.EXPO_PUBLIC_URL}${url}`);
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err })
+        } finally {
+            setIsLoading(false);
+        }
     }
 
-    // console.log(documents)
+    const handleDownload = async (url) => {
+        try {
+            setIsLoading(true);
+            const fileName = url.split('/').pop();
+            const fileUri = FileSystem.documentDirectory + fileName;
+            const { uri } = await FileSystem.downloadAsync(`${process.env.EXPO_PUBLIC_URL}${url}`, fileUri);
+
+
+            if (Platform.OS === 'android') {
+                const { StorageAccessFramework } = FileSystem;
+                const permissions = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+
+                if (permissions.granted) {
+                    const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+
+                    const newUri = await StorageAccessFramework.createFileAsync(permissions.directoryUri, fileName, "application/octet-stream");
+
+                    await FileSystem.writeAsStringAsync(newUri, base64, { encoding: FileSystem.EncodingType.Base64 });
+
+                    Toast.show({ type: 'success', text1: 'Document saved successfully' });
+                }
+                else Toast.show({ type: 'info', text1: 'Please select a directory to save' });
+            }
+        } catch (err) {
+            console.log(err)
+            Toast.show({ type: 'error', text1: err })
+        } finally {
+            setIsLoading(false);
+        }
+    }
+    // console.log(selected);
 
     return (
         <>
@@ -60,31 +121,38 @@ const Mydocuments = () => {
                             </TouchableOpacity>
                             <Text className='text-[#252525] text-xl font-medium'>My Documents</Text>
                         </View>
-                        {selected.length > 0 && (
-                            <TouchableOpacity onPress={() => setModalVisible(true)}>
-                                <MaterialIcons name="delete" size={24} color="black" />
-                            </TouchableOpacity>
-                        )}
                     </View>
                 )
             }} />
-            <View className='mx-6 mt-6 gap-y-4'>
-                {documents.map((doc, idx) => (
-                    <Pressable key={idx} onPress={() => handlePress(idx)} onLongPress={() => handleLongPress(idx)} style={{ backgroundColor: selected.includes(idx) ? '#ECEEFF' : '#FFFFFF' }} className='flex-row items-start gap-x-3 rounded-xl p-3'>
-                        <View className='items-center bg-[#5F47FF] rounded-full p-3'>
-                            <SlotIcon color="#FFFFFF" />
-                        </View>
-                        <View className='flex justify-between gap-y-1'>
-                            <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
-                            <View className='flex-row gap-x-5'>
-                                <Text className='text-[#252525] underline'>View</Text>
-                                <Text className='text-[#252525] underline'>Download</Text>
+            <View className='flex-1' >
+                <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 48 }}>
+                    {documents.map((doc, idx) => (
+                        <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-3'>
+                            <View className='flex-row items-start gap-x-3 '>
+                                <View className='items-center bg-[#5F47FF] rounded-full p-3'>
+                                    <SlotIcon color="#FFFFFF" />
+                                </View>
+                                <View className='flex justify-between gap-y-1'>
+                                    <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
+                                    <View className='flex-row gap-x-5'>
+                                        <Text onPress={() => handleView(doc)} className='text-[#252525] underline'>View</Text>
+                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] underline'>Download</Text>
+                                    </View>
+                                </View>
                             </View>
+                            <TouchableOpacity onPress={() => {
+                                setModalVisible(true);
+                                setSelected(idx);
+                            }}>
+                                <MaterialIcons name="delete" size={24} color="black" />
+                            </TouchableOpacity>
                         </View>
-                    </Pressable>
-                ))}
+                    ))}
+                </ScrollView>
+
             </View>
             <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title={'Are You Sure Want To Delete Documents'} btnOneTitle='Delete' btnTwoTitle='Cancel' />
+            <LoadingModal loadingModalVisible={isLoading} />
         </>
     )
 }

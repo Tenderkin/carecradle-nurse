@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Checkbox from 'expo-checkbox';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -31,15 +30,15 @@ const Index = () => {
                 setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append("phoneNumber", values.phoneNumber);
-                await AsyncStorage.setItem('userPhoneNumber', values.phoneNumber);
                 const res = await AxiosServices.request('/nurse/login', 'POST', formdata);
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
-                    await nurseLogin(res?.data?.token);
+                    await nurseLogin(res?.data?.token, values.phoneNumber);
                     router.navigate('/verification');
                 }
             } catch (err) {
                 console.log(err)
+                Toast.show({ type: 'info', text1: err?.response?.data?.message })
             } finally {
                 setIsLoading(false);
             }
@@ -97,11 +96,11 @@ const Index = () => {
                             <Text className="text-white text-lg font-medium">Send OTP</Text>
                         )}
                     </TouchableOpacity>
-                    <Text className="text-center">or</Text>
+                    {/* <Text className="text-center">or</Text>
                     <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
                         <Image contentFit='contain' style={{ height: width * 0.075, width: width * 0.075, marginRight: 12 }} source={require('../../assets/images/google.png')} />
                         <Text className="text-lg font-medium">Continue with Google</Text>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
                 </View>
             </View>
         </SafeAreaView>

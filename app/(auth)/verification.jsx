@@ -40,11 +40,12 @@ const Verification = () => {
                 formdata.append("otp", values.otp);
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
                 if (res?.status === 200) {
+                    console.log(res?.data);
                     if (res?.data?.isProfileSubmitted) {
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);
                     }
-                    router.replace({
+                    router.navigate({
                         pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
                         params: {
                             fromWhere: 'verification'

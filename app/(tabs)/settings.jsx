@@ -75,10 +75,12 @@ const Settings = () => {
                         <TouchableOpacity onPress={() => router.navigate('/myprofile')} style={{ height: width * 0.25 }} className='flex relative bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                             <Text className='text-[#252525] font-medium'>My{'\n'}Profile Details</Text>
                             <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
-                            <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
-                                <AntDesign name="star" size={12} color="black" />
-                                <Text className="text-sm mt-[2px]">{rating}</Text>
-                            </View>
+                            {rating !== 0 && (
+                                <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
+                                    <AntDesign name="star" size={12} color="black" />
+                                    <Text className="text-sm mt-[2px]">{rating}</Text>
+                                </View>
+                            )}
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() => router.navigate('/mydocuments')} style={{ height: width * 0.25 }} className='flex bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                             <Text className='text-[#252525] font-medium'>My{'\n'}Documents</Text>

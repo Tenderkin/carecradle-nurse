@@ -1,6 +1,6 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
-import { AxiosServices } from '../../services/api';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 const Countdown = () => {
     const [timer, setTimer] = useState(5);
@@ -33,8 +33,13 @@ const Countdown = () => {
     }, [timer])
     return (
         <View className='flex-1 justify-center'>
-            <Text className='text-3xl text-center tracking-[3px]'>SOS Call Triggered</Text>
-            <Text className='text-[20vw] text-[#DE1616] text-center font-semibold'>{timer}</Text>
+            <View className='flex-1 justify-center mt-12 items-center'>
+                <Text className='text-3xl text-center tracking-[3px]'>SOS Call Triggered</Text>
+                <Text className='text-[30vw] text-[#DE1616] text-center font-semibold'>{timer}</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.back()} className='bg-[#DE1616] mb-12 p-3 mx-5 rounded-md'>
+                <Text className='text-white font-medium text-center'>Cancel</Text>
+            </TouchableOpacity>
         </View>
     )
 }

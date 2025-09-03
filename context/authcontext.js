@@ -21,8 +21,9 @@ export const AuthProvider = ({ children }) => {
         loadToken();
     }, [])
 
-    const nurseLogin = async (newToken) => {
+    const nurseLogin = async (newToken, phoneNumber) => {
         await AsyncStorage.setItem("non-verified-token", newToken);
+        await AsyncStorage.setItem('userPhoneNumber', phoneNumber);
     }
 
     const nurseVerify = async (newToken) => {
@@ -33,6 +34,7 @@ export const AuthProvider = ({ children }) => {
 
     const nurseLogout = async () => {
         await AsyncStorage.removeItem("token");
+        await AsyncStorage.removeItem('userPhoneNumber');
         setToken("");
     }
 

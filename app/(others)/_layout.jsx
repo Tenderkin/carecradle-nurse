@@ -6,7 +6,7 @@ const _layout = () => {
             <Stack.Screen name='loggedout' options={{ headerShown: false }} />
             <Stack.Screen name='notifications' options={{ headerShown: false }} />
             <Stack.Screen name='reason' />
-            <Stack.Screen name='success' />
+            <Stack.Screen name='success' options={{ headerShown: false }} />
             <Stack.Screen name='countdown' options={{ headerShown: false }} />
             <Stack.Screen name='leaverequest' />
         </Stack>

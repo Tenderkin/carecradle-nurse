@@ -112,6 +112,11 @@ const Reason = () => {
             if (res?.status === 200) {
                 console.log(res?.data);
                 if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
+                if (headerTxt === 'Review') router.navigate({
+                    pathname: '/success',
+                    text: 'Review submitted successfully.',
+                    fromWhere: 'Review'
+                })
                 else router.navigate('/attendance');
             }
         } catch (err) {

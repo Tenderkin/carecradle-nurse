@@ -240,7 +240,7 @@ const Attendance = () => {
             {/* Current Slots */}
             {optionSelected === 'Current Slots' && (
                 <FlatList
-                    data={filteredData}
+                    data={data}
                     keyExtractor={(item, idx) => String(idx)}
                     renderItem={renderCurrent}
                     contentContainerStyle={{ paddingBottom: 10 }}

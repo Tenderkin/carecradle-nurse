@@ -16,6 +16,7 @@ import DateTimePicker from "react-native-ui-datepicker";
 import SlotIcon from '../../assets/SVGs/slot';
 import TimeIcon from '../../assets/SVGs/time';
 import UserIcon from '../../assets/SVGs/user';
+import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import { profileValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
@@ -39,27 +40,7 @@ const MyProfile = () => {
     const [image, setImage] = useState({});
     const [userImage, setUserImage] = useState('');
     const [data, setData] = useState({});
-
-    useEffect(() => {
-        const fetchNurse = async () => {
-            try {
-                const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
-                if (res?.status === 200) {
-                    setData(res?.data?.profile);
-                    setUserImage(res?.data?.profile?.image);
-                    setSelectedDocs(res?.data?.profile?.document?.map((doc) => doc.split('/').slice(-1)));
-                    // setSelectedSlot(slots.map((slot, idx) => {
-                    //     if (slot === res?.data?.profile?.time[0]) return idx;
-                    // }))
-                }
-            } catch (err) {
-                console.log(err)
-            }
-        }
-        fetchNurse();
-    }, [])
-
-    // console.log(data);
+    const [isLoading, setIsLoading] = useState(false);
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
         initialValues: {
@@ -72,7 +53,7 @@ const MyProfile = () => {
             specialization: data?.specialization || "",
             experience: data?.experience || "",
             preferredWorkingHours: data?.preferredWorkingHours || "",
-            time: "",
+            time: data?.time || "",
             address: data?.address || "",
         },
         enableReinitialize: true,
@@ -82,7 +63,7 @@ const MyProfile = () => {
                 // console.log(
                 //     "values", values
                 // );
-
+                setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append('image', image);
                 formdata.append('fullName', values.fullName);
@@ -126,15 +107,54 @@ const MyProfile = () => {
                     else router.navigate({
                         pathname: '/success',
                         params: {
-                            text: 'Edit successfully completed.'
+                            text: 'Edit successfully completed.',
+                            fromWhere: 'Edit Profile'
                         }
                     })
                 }
             } catch (err) {
                 console.log("errr", err);
+            } finally {
+                setIsLoading(false);
             }
         },
     });
+
+    useEffect(() => {
+        const getWorkingHrs = async () => {
+            try {
+                if (values.preferredWorkingHours) {
+                    const res = await AxiosServices.request(`/nurse/get-time-slots/${values.preferredWorkingHours}`, 'GET');
+                    if (res?.status === 200) setSlots(res?.data?.timeSlots);
+                }
+            } catch (err) {
+                console.log(err);
+            }
+        }
+        getWorkingHrs();
+    }, [values.preferredWorkingHours]);
+
+    useEffect(() => {
+        const fetchNurse = async () => {
+            try {
+                setIsLoading(true);
+                const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
+                if (res?.status === 200) {
+                    setData(res?.data?.profile);
+                    setUserImage(res?.data?.profile?.image);
+                    setDate(res?.data?.profile?.dob);
+                    // setSelectedDocs(res?.data?.profile?.document?.map((doc) => doc.split('/').slice(-1)));
+                }
+            } catch (err) {
+                console.log(err)
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        fetchNurse();
+    }, [])
+
+    // console.log(values.time);
 
     const genders = [
         { gender: 'Male', value: 'Male' },
@@ -187,21 +207,8 @@ const MyProfile = () => {
         }
     };
 
-    useEffect(() => {
-        const getWorkingHrs = async () => {
-            try {
-                if (values.preferredWorkingHours) {
-                    const res = await AxiosServices.request(`/nurse/get-time-slots/${values.preferredWorkingHours}`, 'GET');
-                    if (res?.status === 200) setSlots(res?.data?.timeSlots);
-                }
-            } catch (err) {
-                console.log(err);
-            }
-        }
-        getWorkingHrs();
-    }, [values.preferredWorkingHours])
 
-    console.log(Object.keys(image).length > 0, image, userImage)
+    // console.log(selectedSlot);
     return (
         <>
             <Stack.Screen options={{
@@ -471,8 +478,8 @@ const MyProfile = () => {
                             <View className='gap-y-3 justify-between flex-row flex-wrap'>
                                 {slots?.length > 0 && slots.map((slot, idx) => (
                                     <TouchableOpacity onPress={() => {
-                                        setSelectedSlot(idx);
                                         setFieldValue('time', slot);
+                                        setSelectedSlot(idx);
                                     }} key={idx} style={selectedSlot === idx && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
                                         <TimeIcon color={selectedSlot === idx ? '#5F47FF' : '#888888'} />
                                         <Text style={selectedSlot === idx ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs'>{slot}</Text>
@@ -521,6 +528,7 @@ const MyProfile = () => {
                     <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
                 )}
             </ScrollView >
+            <LoadingModal loadingModalVisible={isLoading} />
             <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
         </>
     )

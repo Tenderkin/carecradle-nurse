@@ -31,6 +31,7 @@ const CurrentCard = ({ data }) => {
             formdata.append('subscriptionId', data.subscriptionId);
             formdata.append('dateId', data.dateId);
             formdata.append('otp', otp);
+            // console.log(data);
             setOtp(otp);
             const res = await AxiosServices.request('/nurse/check-in', 'POST', formdata);
             if (res?.status === 200) {
