@@ -2,24 +2,32 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import Toast from 'react-native-toast-message';
+import { AxiosServices } from '../services/api';
+import LoadingModal from './modals/loading';
 import ModableModal from './modals/modable';
 import OtpModal from './modals/otp';
 
-import customParseFormat from "dayjs/plugin/customParseFormat";
-import { router } from 'expo-router';
-import { AxiosServices } from '../services/api';
-
 dayjs.extend(customParseFormat);
 
-const CurrentCard = ({ data }) => {
+const CurrentCard = ({ data, fetchAttendance }) => {
+    const [subId, setSubId] = useState("")
+    const [dateId, setDateId] = useState("");
     const [checkInOtpVisible, setCheckInOtpModalVisible] = useState(false);
     const [checkOutOtpVisible, setCheckOutOtpModalVisible] = useState(false);
     const [earlyCheckInVisible, setEarlyCheckInModalVisible] = useState(false);
     const [lateCheckInVisible, setLateCheckInModalVisible] = useState(false);
     const [lateCheckOutVisible, setLateCheckOutModalVisible] = useState(false);
     const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false);
+    const [forceCheckInVisible, setForceCheckInVisible] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+
     // const [checkedInDisable, setCheckedInDisable] = useState(false);
     // const [checkedOutDisable, setCheckedOutDisable] = useState(true);
     const [otp, setOtp] = useState('');
@@ -28,10 +36,10 @@ const CurrentCard = ({ data }) => {
     const handleCheckInOtp = async (otp) => {
         try {
             const formdata = new FormData();
-            formdata.append('subscriptionId', data.subscriptionId);
-            formdata.append('dateId', data.dateId);
+            formdata.append('subscriptionId', subId);
+            formdata.append('dateId', dateId);
             formdata.append('otp', otp);
-            // console.log(data);
+            console.log(data);
             setOtp(otp);
             const res = await AxiosServices.request('/nurse/check-in', 'POST', formdata);
             if (res?.status === 200) {
@@ -51,15 +59,17 @@ const CurrentCard = ({ data }) => {
     }
 
     const generateCheckOutOtp = async () => {
-        const res = await AxiosServices.request('/nurse/generate-checkout-otp', 'POST', { dateId: data.dateId });
+        const formdata = new FormData();
+        formdata.append('dateId', dateId);
+        const res = await AxiosServices.request('/nurse/generate-checkout-otp', 'POST', formdata);
         if (res?.status === 200) setCheckOutOtpModalVisible(true);
     }
 
     const handleCheckOutOtp = async (otp) => {
         try {
             const formdata = new FormData();
-            formdata.append('subscriptionId', data.subscriptionId);
-            formdata.append('dateId', data.dateId);
+            formdata.append('subscriptionId', subId);
+            formdata.append('dateId', dateId);
             formdata.append('otp', otp);
             setOtp(otp);
             const res2 = await AxiosServices.request('/nurse/check-out', 'POST', formdata);
@@ -132,6 +142,56 @@ const CurrentCard = ({ data }) => {
         })
     }
 
+    const handleForceCheckIn = async (forceCheckIn) => {
+        try {
+            const { status: locationStatus } = await Location.requestForegroundPermissionsAsync();
+
+            if (locationStatus !== 'granted') Toast.show({ type: 'error', text1: 'Grant location permissions' });
+            const location = await Location.getCurrentPositionAsync();
+            const { latitude, longitude } = location.coords;
+
+            const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
+            if (cameraStatus !== 'granted') Toast.show({ type: 'error', text1: 'Grant camera permissions' });
+
+            const selfie = await ImagePicker.launchCameraAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                cameraType: ImagePicker.CameraType.front,
+                quality: 1,
+                base64: false
+            });
+
+            if (latitude && longitude && !selfie.canceled) {
+                setIsLoading(true);
+                const selfieUri = selfie.assets[0].uri;
+                const formdata = new FormData();
+                formdata.append("subscriptionId", subId);
+                formdata.append("dateId", dateId);
+                formdata.append("latitude", latitude);
+                formdata.append("longitude", longitude);
+                formdata.append("selfie", {
+                    uri: selfieUri,
+                    name: "selfie.jpg",
+                    type: "image/jpeg",
+                });
+                console.log(forceCheckIn);
+                let path = forceCheckIn ? 'force-checkout' : 'force-checkin';
+                console.log("route end point", path, subId, dateId, latitude, longitude)
+                const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
+                if (res?.status === 200) {
+                    await fetchAttendance()
+                    if (forceCheckIn) Toast.show({ type: 'success', text1: 'Checked-out successfully' });
+                    else Toast.show({ type: 'success', text1: 'Checked-in successfully' });
+                }
+            }
+        } catch (err) {
+            console.log(err);
+            Toast.show({ type: 'error', text1: err ? err : err?.response?.data?.message });
+        } finally {
+            setIsLoading(false);
+        }
+
+    }
+
     // const [startTime, endTime] = data.timeSlot.split(' - ')
 
     // const earlyStart = dayjs(startTime.trim(), "h:mmA").subtract(11, 'minute');
@@ -166,40 +226,66 @@ const CurrentCard = ({ data }) => {
                     <View>
                         <View className='flex-row mb-2 justify-between'>
                             {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
-                                <Text>You checked out at </Text>
+                                <View className='flex-row gap-x-1'>
+                                    <Text className='font-medium'>You checked out at</Text>
+                                    <Text style={{ color: '#5E36F5' }} className='font-medium'>{data?.checkOutTime} </Text>
+                                </View>
                             ) : (
                                 <Text className='text-[#252525] font-medium'>Start Your Shift</Text>
                             )}
-                            <TouchableOpacity disabled={!(data?.isCheckInCompleted && data?.isCheckoutCompleted)} onPress={() => router.navigate({
-                                pathname: '/reason',
-                                params: {
-                                    headerTxt: 'Review',
-                                    subscriptionId: data.subscriptionId,
-                                    dateId: data.dateId
-                                }
-                            })}>
-                                <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF' }} className=' font-medium'>Add Review</Text>
-                            </TouchableOpacity>
+                            {!data?.isReviewSubmitted && (
+                                <TouchableOpacity disabled={!(data?.isCheckInCompleted && data?.isCheckoutCompleted)} onPress={() => router.navigate({
+                                    pathname: '/reason',
+                                    params: {
+                                        headerTxt: 'Review',
+                                        subscriptionId: data?.subscriptionId,
+                                        dateId: data?.dateId
+                                    }
+                                })}>
+                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF' }} className=' font-medium'>Add Review</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
-                        <Text className='text-sm text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
+                        {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
+                            <Text className='text-sm text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
+                        )}
                     </View>
+
                     <View className='flex-row justify-between gap-x-3'>
-                        <TouchableOpacity disabled={!data?.isCheckInCompleted} onPress={generateCheckOutOtp} className=" flex-1  rounded-md" style={{ backgroundColor: data?.isCheckInCompleted ? '#5F47FF' : '#d3d3d3' }}>
+                        <TouchableOpacity disabled={!data?.isCheckInCompleted || data?.isCheckoutCompleted} onPress={() => {
+                            setSubId(data?.subscriptionId);
+                            setDateId(data?.dateId);
+                            generateCheckOutOtp();
+                        }} className=" flex-1  rounded-md" style={{ backgroundColor: !data?.isCheckInCompleted || data?.isCheckoutCompleted ? '#d3d3d3' : '#5F47FF' }}>
                             <Text className="text-white text-lg py-3 text-center">Check Out</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => setCheckInOtpModalVisible(true)} style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
+                        <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => {
+                            setSubId(data?.subscriptionId);
+                            setDateId(data?.dateId);
+                            setCheckInOtpModalVisible(true)
+                        }
+                        } style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
                             <Text className="text-white text-lg py-3 text-center">Check In</Text>
                         </TouchableOpacity>
                     </View>
+
                     {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
-                        <TouchableOpacity className="bg-white border border-[#5F47FF] flex-1 rounded-md">
-                            <Text className="text-[#5F47FF] text-lg py-3 text-center">Force Check In</Text>
+                        <TouchableOpacity onPress={() => {
+                            setSubId(data?.subscriptionId);
+                            setDateId(data?.dateId);
+                            // setForceCheckInVisible(true);
+                            handleForceCheckIn(data?.isForceCheckin);
+                        }}
+                            // disabled={data?.isForceCheckin}
+                            // style={{ borderColor: data?.isForceCheckin ? '#d3d3d3' : '#5F47FF' }}
+                            className="bg-white border border-[#5F47FF] flex-1 rounded-md">
+                            <Text className="text-[#5F47FF] text-lg py-3 text-center">{data?.isForceCheckin ? 'Force Check Out' : 'Force Check In'}</Text>
                         </TouchableOpacity>
                     )}
-                    <TouchableOpacity className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
+                    <View className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
                         <MaterialIcons name="camera-alt" size={14} color="black" />
-                        <Text className='text-sm text-[#4F4F4F]'>Location capture / selfie at check in (optional)</Text>
-                    </TouchableOpacity>
+                        <Text className='text-sm text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
+                    </View>
                 </View>
             </View>
             <OtpModal visible={checkInOtpVisible} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} />
@@ -208,7 +294,8 @@ const CurrentCard = ({ data }) => {
             <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-
+            {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
+            <LoadingModal loadingModalVisible={isLoading} />
         </>
     )
 }

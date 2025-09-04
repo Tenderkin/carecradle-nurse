@@ -3,13 +3,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
 import { AxiosServices } from '../../services/api';
-
 
 export default function Home() {
   const { width } = Dimensions.get('screen');
@@ -39,23 +38,32 @@ export default function Home() {
       }
     };
     profileFetch();
-  }, [])
+  }, []);
 
-  // console.log(profileData);
   return (
-    <View className='flex-1 relative'>
-      <ImageBackground
-        className="absolute inset-0 bottom-[75vw]"
+    <View className="flex-1 relative">
+      <Image
+        className="absolute"
+        style={{ height: width, width: width, inset: 0 }}
         imageStyle={{ resizeMode: "contain" }}
         source={require('../../assets/images/bgImage.png')}
+      />
+      <ScrollView
+        className='absolute inset-0 z-50'
+        contentContainerStyle={{ paddingBottom: 50 }}
+        showsVerticalScrollIndicator={false}
       >
-        <View className="mx-6 gap-y-6" style={{ paddingTop: insets.top + 30 }}>
+        <View className="mx-6 gap-y-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
+          {/* Header */}
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-3">
-              <Image contentFit='contain' style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }} />
-              {/* <View className="h-12 w-12 bg-[#DDE0FF] rounded-full" /> */}
+              <Image
+                contentFit="contain"
+                style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
+                source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }}
+              />
               {rating !== 0 && (
-                < View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
+                <View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                   <AntDesign name="star" size={12} color="black" />
                   <Text className="text-sm mt-[2px]">{rating}</Text>
                 </View>
@@ -63,46 +71,73 @@ export default function Home() {
             </View>
             <Notification />
           </View>
+
+          {/* Welcome */}
           <View className="gap-y-1">
-            <Text className="text-[#5F47FF] text-2xl font-bold">Welcome, {profileData.fullName}!</Text>
-            <Text className="text-[#252525] w-[90%]">Thank you for being a part of our caregiving family.</Text>
+            <Text className="text-[#5F47FF] text-2xl font-bold">
+              Welcome, {profileData.fullName}!
+            </Text>
+            <Text className="text-[#252525] w-[90%]">
+              Thank you for being a part of our caregiving family.
+            </Text>
           </View>
+
+          {/* Summary Card */}
           <View className="flex-row h-44 bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
-            <View className='justify-between'>
-              <Text className='text-[#252525] font-medium text-lg'>Summery Card</Text>
+            <View className="justify-between">
+              <Text className="text-[#252525] font-medium text-lg">Summery Card</Text>
               <View>
-                <Text className='text-[#252525] text-lg'>Today Slot</Text>
-                <Text className='text-3xl font-semibold'>{summeryData?.todaySlotCount < 9 ? `0${summeryData.todaySlotCount}` : summeryData.todaySlotCount}</Text>
+                <Text className="text-[#252525] text-lg">Today Slot</Text>
+                <Text className="text-3xl font-semibold">
+                  {summeryData?.todaySlotCount < 9
+                    ? `0${summeryData.todaySlotCount}`
+                    : summeryData.todaySlotCount}
+                </Text>
               </View>
             </View>
-            <View style={{ width: width * 0.3 }} className="bg-[#5E36F5] rounded-lg justify-between py-2 px-4">
-              <Text className='text-white'>Attendance hours in this week.</Text>
-              <Text className='text-white text-lg font-medium'>{summeryData?.attendanceHoursThisWeek}</Text>
+            <View
+              style={{ width: width * 0.3 }}
+              className="bg-[#5E36F5] rounded-lg justify-between py-2 px-4"
+            >
+              <Text className="text-white">Attendance hours in this week.</Text>
+              <Text className="text-white text-lg font-medium">
+                {summeryData?.attendanceHoursThisWeek}
+              </Text>
             </View>
           </View>
+
+          {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
-            <View className='flex-row justify-between items-center'>
+            <View className="flex-row justify-between items-center">
               <Text className="text-[#252525] font-medium">Your Schedule</Text>
-              <TouchableOpacity onPress={() => router.navigate('/slots')}>
-                <Feather name="chevron-right" size={20} color="black" />
-              </TouchableOpacity>
+              {todaySlots?.length > 0 && (
+                <TouchableOpacity onPress={() => router.navigate('/slots')}>
+                  <Feather name="chevron-right" size={20} color="black" />
+                </TouchableOpacity>
+              )}
             </View>
+
             {todaySlots?.length > 0 ? (
-              <View className='w-full items-center mt-5 gap-y-2'>
+              <View className="w-full items-center mt-5 gap-y-2">
                 {todaySlots?.map((slot, idx) => (
                   <SlotCard key={idx} item={slot} />
                 ))}
               </View>
             ) : (
-              <View className='w-full items-center mt-8 gap-y-2'>
-                <Image contentFit='contain' style={{ height: width * 0.3, width: width * 0.3 }} source={require('../../assets/images/no_schedule.png')} />
-                <Text className='font-light'>No Schedules for Now</Text>
+              <View className="w-full items-center mt-8 gap-y-2">
+                <Image
+                  contentFit="contain"
+                  style={{ height: width * 0.3, width: width * 0.3 }}
+                  source={require('../../assets/images/no_schedule.png')}
+                />
+                <Text className="font-light">No Schedules for Now</Text>
               </View>
             )}
           </View>
         </View>
-      </ImageBackground >
+      </ScrollView>
+
       <LoadingModal loadingModalVisible={dataLoading} />
-    </View >
+    </View>
   );
 }

@@ -60,7 +60,7 @@ export const AxiosServices = {
             // console.log("res",response)
             return response;
         } catch (error) {
-            console.log("api error", error?.response?.data?.message)
+            console.log("api error", error)
             if (
                 (error.response?.status === 403 &&
                     error.response?.data?.message === "Invalid session token") ||

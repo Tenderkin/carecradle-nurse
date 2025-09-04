@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useState } from 'react';
-import { Dimensions, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Keyboard, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { loginValidationSchema } from '../../constants/validation';
@@ -68,7 +68,10 @@ const Index = () => {
                             placeholder="Enter your number"
                             keyboardType="phone-pad"
                             value={values.phoneNumber}
-                            onChangeText={(text) => setFieldValue('phoneNumber', text)}
+                            onChangeText={(text) => {
+                                setFieldValue('phoneNumber', text);
+                                if (values?.phoneNumber?.length === 9) Keyboard.dismiss();
+                            }}
                         />
                     </View>
                     {errors.phoneNumber && touched.phoneNumber && (

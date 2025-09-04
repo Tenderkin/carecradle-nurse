@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Keyboard, Text, TouchableOpacity, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { verificationValidationSchema } from '../../constants/validation';
@@ -107,7 +107,10 @@ const Verification = () => {
 
                     }}
                     numberOfDigits={4}
-                    onTextChange={(text) => setFieldValue('otp', text)}
+                    onTextChange={(text) => {
+                        setFieldValue('otp', text);
+                        if (values?.otp?.length === 3) Keyboard.dismiss();
+                    }}
                     type="numeric"
                 />
                 {errors.otp && touched.otp && (

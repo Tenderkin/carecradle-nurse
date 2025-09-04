@@ -4,7 +4,7 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, ImageBackground, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
@@ -59,7 +59,7 @@ const Settings = () => {
             imageStyle={{ resizeMode: "contain" }}
             source={require('../../assets/images/bgImage.png')}
         >
-            <View className='mx-6 gap-y-6' style={{ paddingTop: insets.top + 30 }}>
+            <View className='mx-6 gap-y-6' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                 <View className="flex-row items-center justify-between">
                     <View className="flex-row items-center">
                         <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">

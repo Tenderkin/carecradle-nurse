@@ -2,8 +2,8 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -34,43 +34,43 @@ const Attendance = () => {
     ];
 
     useEffect(() => {
-        const fetchAttendance = async () => {
-            try {
-                setDataLoading(true);
-                // console.log("Fetching attendance for:", optionSelected);
-
-                if (optionSelected === 'Current Slots') {
-                    const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
-                    if (res?.status === 200) {
-                        setData(res?.data?.todaySlots);
-                    }
-                }
-                if (optionSelected === 'Leaves') {
-                    const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
-                    if (res?.status === 200) {
-                        setData(res?.data?.leaves);
-                    }
-                }
-                if (optionSelected === 'Previous Slots') {
-                    const res = await AxiosServices.request('/nurse/attendance', 'GET');
-                    if (res?.status === 200) {
-                        setData(res?.data?.previousSlots);
-                    }
-                }
-            } catch (err) {
-                console.log("Error fetching attendance:", err);
-            } finally {
-                setDataLoading(false);
-            }
-        };
-
         fetchAttendance();
     }, [optionSelected]);
+    const fetchAttendance = async () => {
+        try {
+            setData([]);
+            // console.log("Fetching attendance for:", optionSelected);
+
+            if (optionSelected === 'Current Slots') {
+                const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+                if (res?.status === 200) {
+                    setData(res?.data?.todaySlots);
+                }
+            }
+            if (optionSelected === 'Leaves') {
+                const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
+                if (res?.status === 200) {
+                    setData(res?.data?.leaves);
+                }
+            }
+            if (optionSelected === 'Previous Slots') {
+                const res = await AxiosServices.request('/nurse/attendance', 'GET');
+                if (res?.status === 200) {
+                    setData(res?.data?.previousSlots);
+                }
+            }
+        } catch (err) {
+            console.log("Error fetching attendance:", err);
+        } finally {
+            setDataLoading(false);
+        }
+    };
 
     // ✅ Memoize today once
     const today = useMemo(() => dayjs(), []);
 
     const filteredData = useMemo(() => {
+        if (optionSelected === 'Current Slots') return data;
         return data
             .filter((item) => {
                 if (!item?.date) return false; // ✅ prevent invalid dates
@@ -99,14 +99,15 @@ const Attendance = () => {
             );
     }, [data, timeLabel, today]);
 
-    const renderPrevious = ({ item }) => <PreviousCard data={item} />;
-    const renderCurrent = ({ item }) => <CurrentCard data={item} />;
-    const renderLeaves = ({ item }) => <LeaveCard data={item} />
+    const renderPrevious = useCallback(({ item }) => <PreviousCard data={item} />, []);
+    const renderCurrent = useCallback(({ item }) => <CurrentCard data={item} fetchAttendance={fetchAttendance} />, [fetchAttendance]);
+    const renderLeaves = useCallback(({ item }) => <LeaveCard data={item} />, []);
 
-    // console.log(data);
+
+    // console.log(timeLabel);
 
     return (
-        <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: insets.top + 30 }}>
+        <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
             {/* Header */}
             <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
@@ -126,8 +127,10 @@ const Attendance = () => {
                 {options.map((option) => (
                     <TouchableOpacity
                         onPress={() => {
+                            setData([]);
+                            setDataLoading(true);
                             setSearchText('');
-                            setTimeLabel('Weekly')
+                            setTimeLabel('Weekly');
                             setOptionSelected(option.name);
                         }}
                         key={option.id}
@@ -154,7 +157,7 @@ const Attendance = () => {
             {/* Previous Slots */}
             {optionSelected === 'Previous Slots' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex-row items-center mb-6 justify-between gap-x-12">
+                    <View className="flex flex-row items-center mb-6 justify-between gap-x-12 flex-wrap">
                         <Text className="text-lg text-[#252525] font-medium">
                             Attendance History
                         </Text>
@@ -226,24 +229,35 @@ const Attendance = () => {
                             </TouchableOpacity>
                         </View>
                     )}
+                    {dataLoading ? (
+                        <View className='flex-1 justify-center items-center'>
+                            <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                        </View>
+                    ) : filteredData?.length > 0 ? (
+                        <FlatList
+                            key={optionSelected}
+                            data={filteredData}
+                            keyExtractor={(item, idx) => String(idx)}
+                            renderItem={renderPrevious}
+                            contentContainerStyle={{ paddingBottom: 10 }}
+                            showsVerticalScrollIndicator={false}
+                        />
+                    ) : (
+                        <Text className="text-center text-gray-500">No records found</Text>
+                    )}
 
-                    <FlatList
-                        data={filteredData}
-                        keyExtractor={(item, idx) => String(idx)}
-                        renderItem={renderPrevious}
-                        contentContainerStyle={{ paddingBottom: 10 }}
-                        showsVerticalScrollIndicator={false}
-                    />
                 </View>
             )}
 
             {/* Current Slots */}
             {optionSelected === 'Current Slots' && (
+
                 <FlatList
-                    data={data}
+                    key={optionSelected}
+                    data={filteredData}
                     keyExtractor={(item, idx) => String(idx)}
                     renderItem={renderCurrent}
-                    contentContainerStyle={{ paddingBottom: 10 }}
+                    contentContainerStyle={{ paddingBottom: 10, rowGap: 12 }}
                     showsVerticalScrollIndicator={false}
                 />
             )}
@@ -323,14 +337,23 @@ const Attendance = () => {
                             </TouchableOpacity>
                         </View>
                     )}
+                    {dataLoading ? (
+                        <View className='flex-1 justify-center items-center'>
+                            <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                        </View>
+                    ) : filteredData?.length > 0 ? (
+                        <FlatList
+                            key={optionSelected}
+                            data={filteredData}
+                            keyExtractor={(item, idx) => String(idx)}
+                            renderItem={renderLeaves}
+                            contentContainerStyle={{ paddingBottom: 10 }}
+                            showsVerticalScrollIndicator={false}
+                        />
+                    ) : (
+                        <Text className="text-center text-gray-500">No records found</Text>
+                    )}
 
-                    <FlatList
-                        data={data}
-                        keyExtractor={(item, idx) => String(idx)}
-                        renderItem={renderLeaves}
-                        contentContainerStyle={{ paddingBottom: 10 }}
-                        showsVerticalScrollIndicator={false}
-                    />
                 </View>
             )}
             {/* <LoadingModal loadingModalVisible={dataLoading} /> */}

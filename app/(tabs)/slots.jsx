@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -97,7 +97,7 @@ const Slots = () => {
     // console.log(filteredData);
 
     return (
-        <View className='mx-6 gap-y-6' style={{ paddingTop: insets.top + 30 }}>
+        <View className='mx-6 gap-y-6' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
             <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
                     <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">

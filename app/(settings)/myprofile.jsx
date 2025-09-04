@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Image, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -65,7 +65,7 @@ const MyProfile = () => {
                 // );
                 setIsLoading(true);
                 const formdata = new FormData();
-                formdata.append('image', image);
+                formdata.append('image', image || userImage);
                 formdata.append('fullName', values.fullName);
                 formdata.append('email', values.email);
                 formdata.append('aadhaarNumber', values.aadharNumber);
@@ -97,11 +97,11 @@ const MyProfile = () => {
                 // console.log("address:", typeof values.address);
                 // console.log("document:", typeof values.document);
 
-                // console.log(values.document);
+                // console.log(userImage);
                 let path = 'edit-nurse-profile';
                 if (fromWhere === 'verification') path = 'create-nurse-profile';
 
-                const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
+                const res = await AxiosServices.request(`/nurse/${path}`, fromWhere ? 'POST' : 'PATCH', formdata);
                 if (res?.status === 200) {
                     if (fromWhere === 'verification') setModalVisible(true);
                     else router.navigate({
@@ -113,7 +113,7 @@ const MyProfile = () => {
                     })
                 }
             } catch (err) {
-                console.log("errr", err);
+                console.log("errr-0-0-0-0-", err);
             } finally {
                 setIsLoading(false);
             }
@@ -140,6 +140,7 @@ const MyProfile = () => {
                 setIsLoading(true);
                 const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
                 if (res?.status === 200) {
+                    console.log("time slot in profile", res?.data?.profile?.time)
                     setData(res?.data?.profile);
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
@@ -213,7 +214,7 @@ const MyProfile = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row items-center" style={{ paddingTop: insets.top + 30 }}>
+                    <View className="flex-row items-center" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="#5F47FF" />
                         </TouchableOpacity>
@@ -479,10 +480,10 @@ const MyProfile = () => {
                                 {slots?.length > 0 && slots.map((slot, idx) => (
                                     <TouchableOpacity onPress={() => {
                                         setFieldValue('time', slot);
-                                        setSelectedSlot(idx);
-                                    }} key={idx} style={selectedSlot === idx && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                        <TimeIcon color={selectedSlot === idx ? '#5F47FF' : '#888888'} />
-                                        <Text style={selectedSlot === idx ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs'>{slot}</Text>
+                                        setSelectedSlot(slot);
+                                    }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
+                                        <TimeIcon color={selectedSlot === slot ? '#5F47FF' : '#888888'} />
+                                        <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs'>{slot}</Text>
                                     </TouchableOpacity>
                                 ))}
 

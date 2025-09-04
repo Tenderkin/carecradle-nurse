@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Dimensions, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from 'react-native-ui-datepicker';
 import SlotIcon from '../../assets/SVGs/slot';
@@ -39,7 +39,7 @@ const LeaveRequest = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: insets.top + 20 }}>
+                    <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <View className="flex-row items-center">
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />

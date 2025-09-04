@@ -1,9 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RadioButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
+import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import { AxiosServices } from '../../services/api';
 
@@ -13,6 +15,7 @@ const Reason = () => {
     const [checked, setChecked] = useState(null);
     const [text, setText] = useState('');
     const [visible, setModalVisible] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const leaveOptions = [
         "Personal errands or responsibilities",
         "Family function or celebration",
@@ -82,6 +85,7 @@ const Reason = () => {
 
     const handleSubmit = async () => {
         try {
+            setIsLoading(true);
             const formdata = new FormData();
             // console.log(item)
             formdata.append('subscriptionId', subscriptionId);
@@ -106,7 +110,7 @@ const Reason = () => {
                 formdata.append('otp', otp);
             }
 
-            // console.log(subscriptionId, dateId, checked || text);
+            // console.log(subscriptionId, dateId, formdata);
             let path = headerTxt === 'Casual Leave Reason' ? 'apply-causal-leave' : headerTxt === 'Review' ? 'add-user-review' : (headerTxt === 'Early Check In' || headerTxt === 'Late Check In') ? 'check-in' : 'check-out';
             const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
             if (res?.status === 200) {
@@ -114,13 +118,18 @@ const Reason = () => {
                 if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
                 if (headerTxt === 'Review') router.navigate({
                     pathname: '/success',
-                    text: 'Review submitted successfully.',
-                    fromWhere: 'Review'
+                    params: {
+                        text: 'Review submitted successfully.',
+                        fromWhere: 'Review'
+                    }
                 })
                 else router.navigate('/attendance');
             }
         } catch (err) {
             console.log(err);
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -128,7 +137,7 @@ const Reason = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: insets.top + 20 }}>
+                    <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <View className="flex-row items-center">
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
@@ -185,6 +194,7 @@ const Reason = () => {
                 )}
                 <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mt-72 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
             </View>
+            <LoadingModal loadingModalVisible={isLoading} />
             <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => setModalVisible(false)} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>
     )

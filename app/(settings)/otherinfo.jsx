@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const OtherInfo = () => {
@@ -10,7 +10,7 @@ const OtherInfo = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row items-center" style={{ paddingTop: insets.top + 30 }}>
+                    <View className="flex-row items-center" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="black" />
                         </TouchableOpacity>

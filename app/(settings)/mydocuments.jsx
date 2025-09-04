@@ -114,7 +114,7 @@ const Mydocuments = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className='flex-row mx-6 justify-between items-center' style={{ paddingTop: insets.top + 30 }}>
+                    <View className='flex-row mx-6 justify-between items-center' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <View className="flex-row items-center gap-x-6">
                             <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="#5F47FF" />

@@ -41,7 +41,7 @@ const Screens = () => {
         <LinearGradient colors={["#6388FF", "#5F47FF"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={{ paddingTop: insets.top }} className='flex-1 justify-evenly px-6'>
+            style={{ paddingTop: insets.top,flex:1,justifyContent:"space-evenly",paddingHorizontal:24 }}>
             <TouchableOpacity onPress={async () => {
                 await AsyncStorage.setItem('onboarding', 'DONE');
                 router.replace('/(auth)');
