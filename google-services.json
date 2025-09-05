@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "858231023508",
+    "project_id": "care-cradle",
+    "storage_bucket": "care-cradle.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:858231023508:android:d108949648b621b6231181",
+        "android_client_info": {
+          "package_name": "com.aits.carecradle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:858231023508:android:e8dc5b89adc56ec3231181",
+        "android_client_info": {
+          "package_name": "com.aits.ccnurse"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

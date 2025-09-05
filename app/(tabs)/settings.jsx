@@ -17,7 +17,7 @@ const Settings = () => {
     const { width } = Dimensions.get('window');
     const [visible, setModalVisible] = useState(false);
     const [visible2, setModalVisible2] = useState(false);
-    const { nurseLogout } = useAuth();
+    const { nurseLogout, count } = useAuth();
     const [policyData, setPolicyData] = useState({});
     const [rating, setRating] = useState(0);
 
@@ -67,7 +67,7 @@ const Settings = () => {
                         </TouchableOpacity>
                         <Text className='text-[#252525] text-xl font-medium'>Settings</Text>
                     </View>
-                    <Notification />
+                    <Notification count={count} />
                 </View>
                 <View className='gap-y-5'>
                     <Text className='text-[#252525] text-lg font-medium'>Personal Information</Text>

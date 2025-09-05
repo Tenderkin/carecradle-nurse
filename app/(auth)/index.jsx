@@ -2,13 +2,14 @@ import Checkbox from 'expo-checkbox';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
-import { useState } from 'react';
-import { Dimensions, Keyboard, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Dimensions, Keyboard, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { loginValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
+import { registerForPushNotificationsAsync } from '../../utils/registernotification';
 
 const Index = () => {
     const { width } = Dimensions.get('window');
@@ -16,6 +17,16 @@ const Index = () => {
     const [checked, setChecked] = useState(false);
     const insets = useSafeAreaInsets();
     const { token, nurseLogin } = useAuth();
+    const [fcmToken, setFcmToken] = useState(null);
+
+    useEffect(() => {
+        const getFcmToken = async () => {
+            const token = await registerForPushNotificationsAsync();
+            setFcmToken(token);
+        }
+        getFcmToken();
+    }, []);
+
     const { values, errors, touched, setFieldValue, handleSubmit } = useFormik({
         initialValues: {
             phoneNumber: ''
@@ -30,6 +41,8 @@ const Index = () => {
                 setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append("phoneNumber", values.phoneNumber);
+                formdata.append("fcmToken", fcmToken);
+                formdata.append("fcmTokenType", Platform.OS === 'ios' ? 'ios' : 'android');
                 const res = await AxiosServices.request('/nurse/login', 'POST', formdata);
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
@@ -43,7 +56,7 @@ const Index = () => {
                 setIsLoading(false);
             }
         }
-    })
+    });
 
     // console.log(token)
 

@@ -35,6 +35,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     // console.log(data);
     const handleCheckInOtp = async (otp) => {
         try {
+            setIsLoading(true);
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -54,19 +55,31 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             }
         } catch (err) {
             console.log(err);
+        } finally {
+            setIsLoading(false);
         }
         // setEarlyCheckInModalVisible(true);
     }
 
-    const generateCheckOutOtp = async () => {
-        const formdata = new FormData();
-        formdata.append('dateId', dateId);
-        const res = await AxiosServices.request('/nurse/generate-checkout-otp', 'POST', formdata);
-        if (res?.status === 200) setCheckOutOtpModalVisible(true);
+    const generateCheckOutOtp = async (subid, dateid) => {
+        try {
+            console.log("while checloout", dateid, subid)
+            setIsLoading(true);
+            const formdata = new FormData();
+            formdata.append('dateId', dateid);
+            formdata.append("subscriptionId", subid)
+            const res = await AxiosServices.request('/nurse/generate-checkout-otp', 'POST', formdata);
+            if (res?.status === 200) setCheckOutOtpModalVisible(true);
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message })
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     const handleCheckOutOtp = async (otp) => {
         try {
+            setIsLoading(true);
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -86,6 +99,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             }
         } catch (err) {
             console.log(err);
+        } finally {
+            setIsLoading(false);
         }
         // setCheckOutOtpModalVisible(false);
     }
@@ -142,7 +157,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
         })
     }
 
-    const handleForceCheckIn = async (forceCheckIn) => {
+    const handleForceCheckIn = async (forceCheckIn, subid, dateid) => {
         try {
             const { status: locationStatus } = await Location.requestForegroundPermissionsAsync();
 
@@ -164,8 +179,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 setIsLoading(true);
                 const selfieUri = selfie.assets[0].uri;
                 const formdata = new FormData();
-                formdata.append("subscriptionId", subId);
-                formdata.append("dateId", dateId);
+                formdata.append("subscriptionId", subid);
+                formdata.append("dateId", dateid);
                 formdata.append("latitude", latitude);
                 formdata.append("longitude", longitude);
                 formdata.append("selfie", {
@@ -175,7 +190,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 });
                 console.log(forceCheckIn);
                 let path = forceCheckIn ? 'force-checkout' : 'force-checkin';
-                console.log("route end point", path, subId, dateId, latitude, longitude)
+                // console.log("route end point", path, subId, dateId, latitude, longitude)
                 const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
                 if (res?.status === 200) {
                     await fetchAttendance()
@@ -185,7 +200,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             }
         } catch (err) {
             console.log(err);
-            Toast.show({ type: 'error', text1: err ? err : err?.response?.data?.message });
+            Toast.show({ type: 'error', text1:  err?.response?.data?.message });
         } finally {
             setIsLoading(false);
         }
@@ -255,7 +270,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                         <TouchableOpacity disabled={!data?.isCheckInCompleted || data?.isCheckoutCompleted} onPress={() => {
                             setSubId(data?.subscriptionId);
                             setDateId(data?.dateId);
-                            generateCheckOutOtp();
+                            generateCheckOutOtp(data?.subscriptionId, data?.dateId);
                         }} className=" flex-1  rounded-md" style={{ backgroundColor: !data?.isCheckInCompleted || data?.isCheckoutCompleted ? '#d3d3d3' : '#5F47FF' }}>
                             <Text className="text-white text-lg py-3 text-center">Check Out</Text>
                         </TouchableOpacity>
@@ -271,10 +286,10 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
                     {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
                         <TouchableOpacity onPress={() => {
-                            setSubId(data?.subscriptionId);
-                            setDateId(data?.dateId);
+                            // setSubId();
+                            // setDateId();
                             // setForceCheckInVisible(true);
-                            handleForceCheckIn(data?.isForceCheckin);
+                            handleForceCheckIn(data?.isForceCheckin, data?.subscriptionId, data?.dateId);
                         }}
                             // disabled={data?.isForceCheckin}
                             // style={{ borderColor: data?.isForceCheckin ? '#d3d3d3' : '#5F47FF' }}

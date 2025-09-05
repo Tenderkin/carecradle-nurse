@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -11,6 +11,7 @@ import CurrentCard from '../../components/CurrentCard';
 import LeaveCard from '../../components/LeaveCard';
 import Notification from '../../components/Notification';
 import PreviousCard from '../../components/PreviousCard';
+import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Attendance = () => {
@@ -20,6 +21,8 @@ const Attendance = () => {
     const [data, setData] = useState([]);
     const [dataLoading, setDataLoading] = useState(false);
     const [searchText, setSearchText] = useState('');
+    const [refreshing, setRefreshing] = useState(false);
+    const { count } = useAuth();
 
     const options = [
         { id: 1, name: 'Current Slots' },
@@ -36,6 +39,12 @@ const Attendance = () => {
     useEffect(() => {
         fetchAttendance();
     }, [optionSelected]);
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        fetchAttendance();
+    }, [timeLabel, optionSelected]);
+
     const fetchAttendance = async () => {
         try {
             setData([]);
@@ -62,6 +71,7 @@ const Attendance = () => {
         } catch (err) {
             console.log("Error fetching attendance:", err);
         } finally {
+            setRefreshing(false);
             setDataLoading(false);
         }
     };
@@ -119,7 +129,7 @@ const Attendance = () => {
                     </TouchableOpacity>
                     <Text className="text-[#252525] text-xl font-medium">Attendance</Text>
                 </View>
-                <Notification />
+                <Notification count={count} />
             </View>
 
             {/* Options Toggle */}
@@ -241,6 +251,7 @@ const Attendance = () => {
                             renderItem={renderPrevious}
                             contentContainerStyle={{ paddingBottom: 10 }}
                             showsVerticalScrollIndicator={false}
+                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
                         />
                     ) : (
                         <Text className="text-center text-gray-500">No records found</Text>
@@ -259,6 +270,7 @@ const Attendance = () => {
                     renderItem={renderCurrent}
                     contentContainerStyle={{ paddingBottom: 10, rowGap: 12 }}
                     showsVerticalScrollIndicator={false}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
                 />
             )}
 
@@ -349,6 +361,7 @@ const Attendance = () => {
                             renderItem={renderLeaves}
                             contentContainerStyle={{ paddingBottom: 10 }}
                             showsVerticalScrollIndicator={false}
+                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
                         />
                     ) : (
                         <Text className="text-center text-gray-500">No records found</Text>

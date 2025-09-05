@@ -1,8 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Dimensions, Image, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Dimensions, Image, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -10,6 +10,7 @@ import TimeIcon from '../../assets/SVGs/time';
 import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
+import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Slots = () => {
@@ -20,6 +21,8 @@ const Slots = () => {
     const [data, setData] = useState([]);
     const [reminders, setReminders] = useState([]);
     const [dataLoading, setDataLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+    const { count } = useAuth();
     // const [selectedSlotOption,setSelectedSlotOption]=useState()
 
     const slotOptions = [
@@ -57,8 +60,14 @@ const Slots = () => {
             console.log(err)
         } finally {
             setDataLoading(false);
+            setRefreshing(false);
         }
     }
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        slotFetch();
+    }, [timeLabel, slotLabel]);
 
     useEffect(() => {
         slotFetch();
@@ -105,7 +114,7 @@ const Slots = () => {
                     </TouchableOpacity>
                     <Text className='text-[#252525] text-xl font-medium'>Slots</Text>
                 </View>
-                <Notification />
+                <Notification count={count} />
             </View>
             <View className='flex-row justify-between gap-x-12'>
                 <Dropdown
@@ -222,7 +231,10 @@ const Slots = () => {
             )}
 
             {filteredData.length > 0 && timeLabel === 'Today' ? (
-                <ScrollView contentContainerStyle={{ paddingBottom: 10 }} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                    contentContainerStyle={{ paddingBottom: 30 }}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                    showsVerticalScrollIndicator={false}>
                     <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
                         <Text className='text-lg text-[#252525] font-medium mb-3'>Your Today's Schedule</Text>
                         {filteredData.map((item, idx) => (
@@ -231,7 +243,11 @@ const Slots = () => {
                     </View>
                 </ScrollView>
             ) : (
-                <ScrollView contentContainerStyle={{ paddingBottom: 300 }} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                    contentContainerStyle={{ paddingBottom: 30 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                >
                     {filteredData.map((item, idx) => (
                         <SlotCard key={idx} item={item} />
                     ))}

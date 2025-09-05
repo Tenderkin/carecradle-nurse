@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
+import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 export default function Home() {
@@ -18,6 +19,7 @@ export default function Home() {
   const [summeryData, setSummeryData] = useState({});
   const [dataLoading, setDataLoading] = useState(false);
   const [todaySlots, setTodaySlots] = useState([]);
+  const { count } = useAuth();
 
   useEffect(() => {
     const profileFetch = async () => {
@@ -69,7 +71,7 @@ export default function Home() {
                 </View>
               )}
             </View>
-            <Notification />
+            <Notification count={count} />
           </View>
 
           {/* Welcome */}

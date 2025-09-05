@@ -5,6 +5,7 @@ import { PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
 import { AuthProvider } from '../context/authcontext';
+import { NotificationProvider } from '../context/notificationcontext';
 import '../global.css';
 
 export default function RootLayout() {
@@ -19,7 +20,7 @@ export default function RootLayout() {
       const onBoarding = await AsyncStorage.getItem('onboarding');
       console.log('onboarding:', onBoarding);
       if (onBoarding === null) {
-        router.replace('/(onboarding)');
+        router.replace('/(onboarding)/screens');
       } else {
         if (savedToken) {
           router.replace("/(tabs)");
@@ -40,16 +41,18 @@ export default function RootLayout() {
   return (
     <>
       <AuthProvider>
-        <PaperProvider>
-          <Stack initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
-            <Stack.Screen name='(onboarding)' />
-            <Stack.Screen name='(auth)' />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name='(settings)' />
-            <Stack.Screen name='(others)' />
-            <Stack.Screen name="+not-found" />
-          </Stack>
-        </PaperProvider>
+        <NotificationProvider>
+          <PaperProvider>
+            <Stack initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
+              <Stack.Screen name='(onboarding)' />
+              <Stack.Screen name='(auth)' />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name='(settings)' />
+              <Stack.Screen name='(others)' />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+          </PaperProvider>
+        </NotificationProvider>
       </AuthProvider>
       <Toast position="bottom" />
     </>
