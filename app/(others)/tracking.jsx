@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as Device from "expo-device";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
@@ -73,14 +74,46 @@ const Tracking = () => {
         }}
         style={{ width, height: "100%" }}
       >
+        {/* Origin Marker */}
+        <Marker coordinate={origin}>
+          <Ionicons name="location" size={32} color="red" />
+        </Marker>
+
+        {/* Destination Marker */}
+        <Marker coordinate={destination}>
+          <Ionicons name="location-sharp" size={32} color="purple" />
+        </Marker>
+
+        {/* Directions / Polyline */}
         <MapViewDirections
           origin={origin}
           destination={destination}
-          apikey={GOOGLE_MAPS_API_KEY_DIRECTIONS}
+          apikey={"AIzaSyC9OcC9fR44l7EN2rZAcyfMihus-mPu_dQ"}
           strokeWidth={4}
-          strokeColor="blue"
+          strokeColor="#4a90e2"
         />
       </MapView>
+
+      {/* Floating User Details Card */}
+      <View className="absolute bottom-5 left-4 right-4 bg-white p-4 rounded-2xl shadow-lg">
+        <View className="flex-row items-center space-x-3">
+          <Ionicons name="person-circle" size={36} color="purple" />
+          <View>
+            <Text className="font-bold text-lg">User Name</Text>
+            <Text className="text-gray-500">Lorem ipsum dolor sit amet.</Text>
+          </View>
+        </View>
+
+        {/* Contact row */}
+        <View className="flex-row mt-3 items-center justify-between">
+          <Text className="text-gray-600">Text</Text>
+          <View className="flex-row space-x-4">
+            <Ionicons name="chatbubble-ellipses" size={24} color="purple" />
+            <Ionicons name="call" size={24} color="green" />
+          </View>
+        </View>
+      </View>
+
     </View>
   );
 };
