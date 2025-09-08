@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import Toast from 'react-native-toast-message';
+import { AxiosServices } from '../../services/api';
 
 const Countdown = () => {
     const [timer, setTimer] = useState(5);
@@ -25,6 +27,7 @@ const Countdown = () => {
                         return;
                     }
                 } catch (err) {
+                    Toast.show({ type: 'error', text1: err?.response?.data?.message });
                     console.log(err);
                 }
             };

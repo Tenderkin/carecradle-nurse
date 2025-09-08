@@ -90,11 +90,11 @@ const Settings = () => {
                             <DocsIcon />
                         </TouchableOpacity>
                     </View>
-                    <View className='flex-row justify-center'>
+                    {/* <View className='flex-row justify-center'>
                         <TouchableOpacity onPress={() => setModalVisible2(true)} style={{ paddingHorizontal: width * 0.1 }} className='bg-[#FF9500] my-3 rounded-md'>
                             <Text className='text-white text-center py-3 text-lg'>Apply Leave</Text>
                         </TouchableOpacity>
-                    </View>
+                    </View> */}
                 </View>
                 <View className='p-5 bg-white gap-y-5 rounded-xl'>
                     <Text className='text-[#252525] text-xl font-medium'>Other Information</Text>

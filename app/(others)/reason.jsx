@@ -16,6 +16,8 @@ const Reason = () => {
     const [text, setText] = useState('');
     const [visible, setModalVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [otherOption, setOtherOption] = useState(null);
+
     const leaveOptions = [
         "Personal errands or responsibilities",
         "Family function or celebration",
@@ -73,6 +75,44 @@ const Reason = () => {
         "Other (please specify)"
     ];
 
+    const earlyCheckInOtherOptions = [
+        "High-risk monitoring",
+        "Log updates",
+        "Medical review",
+        "Morning routines",
+        "Shift handover",
+        "Live view prep",
+        "Equipment check",
+        "Parent alerts",
+        "Early feeding"
+    ]
+
+    const earlyCheckOutOtherOptions = [
+        "Personal emergency",
+        "Health issues",
+        "Family commitment",
+        "Doctor appointment",
+        "Low patient load",
+        "Shift swap",
+        "Transportation issue"
+    ]
+
+    const userFeedbackOtherOptions = [
+        "Cooperative user",
+        "Good communication",
+        "Slight delay, still okay",
+        "Would work again",
+        "Unhygienic space",
+        "Rude family members"
+    ]
+
+    const otherOptions = {
+        'Early Check In': earlyCheckInOtherOptions,
+        // 'Late Check In': lateCheckInOptions,
+        // 'Late Check Out': lateCheckOutOptions,
+        'Early Check Out': earlyCheckOutOtherOptions,
+        'Review': userFeedbackOtherOptions
+    }
 
     const options = {
         'Casual Leave Reason': leaveOptions,
@@ -83,6 +123,8 @@ const Reason = () => {
         'Review': userFeedbackOptions
     }
 
+    console.log(otherOption);
+
     const handleSubmit = async () => {
         try {
             setIsLoading(true);
@@ -91,10 +133,10 @@ const Reason = () => {
             formdata.append('subscriptionId', subscriptionId);
             formdata.append('dateId', dateId);
             if (headerTxt === 'Casual Leave Reason') formdata.append('reason', text.length > 0 ? text : checked);
-            if (headerTxt === 'Review') formdata.append('reviewText', text.length > 0 ? text : checked);
+            if (headerTxt === 'Review') formdata.append('reviewText', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
 
             if (headerTxt === 'Early Check In') {
-                formdata.append('earlyReason', text.length > 0 ? text : checked);
+                formdata.append('earlyReason', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Late Check In') {
@@ -102,7 +144,7 @@ const Reason = () => {
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Early Check Out') {
-                formdata.append('earlyReason', text.length > 0 ? text : checked);
+                formdata.append('earlyReason', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Late Check Out') {
@@ -154,11 +196,25 @@ const Reason = () => {
             >
                 <ScrollView className='mx-6 mt-4' showsVerticalScrollIndicator={false}>
                     {options[headerTxt].map((option, idx) => (
-                        <TouchableOpacity key={idx} onPress={() => setChecked(option)} className='flex-row items-center gap-x-1'>
+                        <TouchableOpacity key={idx} onPress={() => {
+                            setChecked(option);
+                        }} className='flex-row items-center gap-x-1'>
                             <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
                             <Text>{option}</Text>
                         </TouchableOpacity>
                     ))}
+                    {checked === 'Other (please specify)' && (
+                        <View className='flex-row flex-wrap my-2 gap-x-3 gap-y-2'>
+                            {otherOptions[headerTxt].map((option, idx) => (
+                                <TouchableOpacity onPress={() => {
+                                    setOtherOption(option);
+                                    setText('');
+                                }} key={idx} style={otherOption === option ? { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#ECEEFF' } : { backgroundColor: '#ECEEFF' }} className='bg-[#F6F6F6] items-center p-3 rounded-full'>
+                                    <Text style={otherOption === option ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs px-2'>{option}</Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    )}
                     {checked === 'Other (please specify)' && (
                         <View className='mx-3 mt-3'>
                             <Text className='mb-3 text-[#252525] text-xl font-medium'>Please Specify Here *</Text>
@@ -172,6 +228,7 @@ const Reason = () => {
                                 }}
                             >
                                 <TextInput
+                                    onPress={() => setOtherOption(null)}
                                     value={text}
                                     onChangeText={setText}
                                     multiline

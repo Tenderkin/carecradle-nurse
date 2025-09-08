@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dimensions, Image, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import TimeIcon from '../../assets/SVGs/time';
 import LoadingModal from '../../components/modals/loading';
@@ -57,6 +58,7 @@ const Slots = () => {
             }
             if (res4?.status === 200) setReminders(res4?.data?.reminders);
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message })
             console.log(err)
         } finally {
             setDataLoading(false);
@@ -99,6 +101,7 @@ const Slots = () => {
             const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
             if (res?.status === 200) console.log(res?.data);
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log(err);
         }
     }
