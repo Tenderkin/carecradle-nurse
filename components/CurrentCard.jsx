@@ -241,7 +241,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     <View>
                         <View className='flex-row mb-2 justify-between'>
                             {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
-                                <View className='flex-row gap-x-1'>
+                                <View className='flex-row items-center gap-x-1'>
                                     <Text className='font-medium'>You checked out at</Text>
                                     <Text style={{ color: '#5E36F5' }} className='font-medium'>{data?.checkOutTime} </Text>
                                 </View>

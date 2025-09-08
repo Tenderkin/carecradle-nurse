@@ -53,7 +53,7 @@ const MyProfile = () => {
             specialization: data?.specialization || "",
             experience: data?.experience || "",
             preferredWorkingHours: data?.preferredWorkingHours || "",
-            time: data?.time || "",
+            time: data?.time && data?.time[0] || "",
             address: data?.address || "",
         },
         enableReinitialize: true,
@@ -210,7 +210,7 @@ const MyProfile = () => {
     };
 
 
-    // console.log(selectedSlot);
+    // console.log(values.time);
     return (
         <>
             <Stack.Screen options={{

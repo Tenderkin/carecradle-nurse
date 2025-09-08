@@ -123,7 +123,7 @@ const Reason = () => {
         'Review': userFeedbackOptions
     }
 
-    console.log(otherOption);
+    // console.log(otherOption);
 
     const handleSubmit = async () => {
         try {
@@ -198,6 +198,7 @@ const Reason = () => {
                     {options[headerTxt].map((option, idx) => (
                         <TouchableOpacity key={idx} onPress={() => {
                             setChecked(option);
+                            setOtherOption(otherOptions[headerTxt][0]);
                         }} className='flex-row items-center gap-x-1'>
                             <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
                             <Text>{option}</Text>

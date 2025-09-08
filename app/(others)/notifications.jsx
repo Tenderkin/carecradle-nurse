@@ -4,7 +4,6 @@ import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import SlotIcon from '../../assets/SVGs/slot';
 import { useAuth } from '../../context/authcontext';
 
 const Notifications = () => {
@@ -47,15 +46,6 @@ const Notifications = () => {
                         </View>
                     </View>
                 ))}
-                <View className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
-                    <View className='items-center bg-[#5F47FF] rounded-full p-3'>
-                        <SlotIcon color="#FFFFFF" />
-                    </View>
-                    <View className='flex justify-between gap-y-2'>
-                        <Text className='text-[#252525] font-medium'>You checked out successfully</Text>
-                        <Text className='text-[#252525] text-sm'>5:11 pm</Text>
-                    </View>
-                </View>
             </ScrollView>
         </View>
     )
