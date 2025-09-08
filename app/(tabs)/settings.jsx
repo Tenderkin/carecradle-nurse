@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Dimensions, ImageBackground, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import DocsIcon from '../../assets/SVGs/docs';
 import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
@@ -31,6 +32,7 @@ const Settings = () => {
             const res = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
             if (res?.status === 200) setRating(res?.data?.averageRating);
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message })
             console.log(err);
         }
     }
@@ -40,6 +42,7 @@ const Settings = () => {
             const res = await AxiosServices.request('/nurse/get-policies', 'GET');
             if (res?.status === 200) setPolicyData(res?.data);
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message })
             console.log(err);
         }
     }

@@ -147,7 +147,8 @@ const MyProfile = () => {
                     // setSelectedDocs(res?.data?.profile?.document?.map((doc) => doc.split('/').slice(-1)));
                 }
             } catch (err) {
-                console.log(err)
+                console.log(err);
+                Toast.show({ type: 'error', text1: err?.response?.data?.message });
             } finally {
                 setIsLoading(false);
             }

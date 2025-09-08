@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import LoadingModal from '../../components/modals/loading';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
@@ -34,6 +35,7 @@ export default function Home() {
         if (res3?.status === 200) setSummeryData(res3?.data);
         if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
       } catch (err) {
+        Toast.show({ type: 'error', text1: err?.response?.data?.message })
         console.log(err);
       } finally {
         setDataLoading(false);

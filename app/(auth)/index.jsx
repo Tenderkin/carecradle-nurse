@@ -51,7 +51,7 @@ const Index = () => {
                 }
             } catch (err) {
                 console.log(err)
-                Toast.show({ type: 'info', text1: err?.response?.data?.message })
+                Toast.show({ type: 'error', text1: err?.response?.data?.message })
             } finally {
                 setIsLoading(false);
             }

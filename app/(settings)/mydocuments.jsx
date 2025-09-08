@@ -103,7 +103,7 @@ const Mydocuments = () => {
             }
         } catch (err) {
             console.log(err)
-            Toast.show({ type: 'error', text1: err })
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
         } finally {
             setIsLoading(false);
         }
