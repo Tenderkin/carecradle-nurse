@@ -23,9 +23,9 @@ export default function RootLayout() {
         router.replace('/(onboarding)/screens');
       } else {
         if (savedToken) {
-          router.replace("/(tabs)");
+          router.replace("/tracking");
         } else {
-          router.replace("/(auth)");
+          router.replace("/tracking");
         }
       }
 
