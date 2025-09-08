@@ -2,8 +2,8 @@ import * as Device from 'expo-device';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { Dimensions, Platform, Text, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
-import LocationIcon from '../../assets/SVGs/location';
+import MapView from 'react-native-maps';
+import MapViewDirections from 'react-native-maps-directions';
 
 const { width } = Dimensions.get('screen');
 
@@ -42,7 +42,17 @@ const Tracking = () => {
         );
     }
 
-    console.log(coordinates)
+    console.log(coordinates);
+
+    const origin = {
+        latitude: coordinates?.latitude,
+        longitude: coordinates?.longitude,
+    }
+
+    const destination = {
+        latitude: coordinates?.latitude + 0.01,
+        longitude: coordinates?.longitude + 0.01,
+    }
 
     return (
         <View className="flex-1">
@@ -56,7 +66,7 @@ const Tracking = () => {
                     }}
                     style={{ width: width, height: "100%" }}
                 >
-                    <Marker
+                    {/* <Marker
                         draggable
                         coordinate={{
                             latitude: coordinates?.latitude,
@@ -65,6 +75,20 @@ const Tracking = () => {
                     >
                         <LocationIcon size={24} color="#DE1616" />
                     </Marker>
+                    <Marker
+                        draggable
+                        coordinate={{
+                            latitude: coordinates?.latitude + 0.01,
+                            longitude: coordinates?.longitude + 0.01,
+                        }}
+                    >
+                        <LocationIcon size={24} color="#DE1616" />
+                    </Marker> */}
+                    <MapViewDirections
+                        origin={origin}
+                        destination={destination}
+                        apikey={"AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"}
+                    />
                 </MapView>
             )}
         </View>
