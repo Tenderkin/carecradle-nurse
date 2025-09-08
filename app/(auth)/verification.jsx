@@ -4,9 +4,10 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Keyboard, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import { verificationValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
@@ -53,6 +54,7 @@ const Verification = () => {
                     })
                 }
             } catch (err) {
+                Toast.show({ type: 'error', text1: err?.response?.data?.message });
                 console.log(err?.response?.data);
             } finally {
                 setIsLoading(false);
@@ -68,6 +70,7 @@ const Verification = () => {
                 console.log(res?.data?.otp);
             }
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log(err);
         }
     }
@@ -76,64 +79,79 @@ const Verification = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row" style={{ paddingTop: insets.top + 30 }}>
+                    <View className="flex-row mb-3" style={{ paddingTop: insets.top + 30 }}>
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="black" />
                         </TouchableOpacity>
                     </View>
                 )
             }} />
-            <View className="flex-1 mx-6 items-center gap-y-5">
-                <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-                <Text className="mt-12 text-4xl">OTP Verification</Text>
-                <OtpInput
-                    theme={{
-                        containerStyle: {
-                            justifyContent: 'center',
-                            gap: 12
-                        },
-                        pinCodeContainerStyle: {
-                            width: 50,
-                            height: 45,
-                            borderRadius: 5,
-                            borderWidth: 1,
-                            justifyContent: "center",
-                            alignItems: "center",
-                            borderColor: "#4D6C1F"
-                        },
-                        focusedPinCodeContainerStyle: {
-                            borderColor: "#4D6C1F",
-                        },
-
+            <KeyboardAvoidingView
+                className='mx-6'
+                keyboardVerticalOffset={insets.top}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={{ flex: 1 }}
+            >
+                <ScrollView
+                    contentContainerStyle={{
+                        paddingBottom: 70,
+                        rowGap: 20,
+                        alignItems: "center",
                     }}
-                    numberOfDigits={4}
-                    onTextChange={(text) => {
-                        setFieldValue('otp', text);
-                        if (values?.otp?.length === 3) Keyboard.dismiss();
-                    }}
-                    type="numeric"
-                />
-                {errors.otp && touched.otp && (
-                    <Text className="text-[#E31E25]">{errors.otp}</Text>
-                )}
-                <TouchableOpacity
-                    onPress={handleSubmit}
-                    style={{ paddingVertical: isLoading ? 0 : 12 }}
-                    disabled={isLoading}
-                    className="bg-[#5F47FF] w-full justify-center items-center overflow-hidden rounded-md"
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                 >
-                    {isLoading ? (
-                        <Image
-                            source={require('../../assets/gifs/baby-crawl.gif')}
-                            contentFit='contain'
-                            style={{ height: 48, width: width }}
-                        />
-                    ) : (
-                        <Text className="text-white text-lg font-medium">Submit</Text>
+                    <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
+                    <Text className="mt-12 text-4xl">OTP Verification</Text>
+                    <OtpInput
+                        theme={{
+                            containerStyle: {
+                                justifyContent: 'center',
+                                gap: 12
+                            },
+                            pinCodeContainerStyle: {
+                                width: 50,
+                                height: 45,
+                                borderRadius: 5,
+                                borderWidth: 1,
+                                justifyContent: "center",
+                                alignItems: "center",
+                                borderColor: "#4D6C1F"
+                            },
+                            focusedPinCodeContainerStyle: {
+                                borderColor: "#4D6C1F",
+                            },
+
+                        }}
+                        numberOfDigits={4}
+                        onTextChange={(text) => {
+                            setFieldValue('otp', text);
+                            if (values?.otp?.length === 3) Keyboard.dismiss();
+                        }}
+                        type="numeric"
+                    />
+                    {errors.otp && touched.otp && (
+                        <Text className="text-[#E31E25]">{errors.otp}</Text>
                     )}
-                </TouchableOpacity>
-                {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
-            </View>
+                    <TouchableOpacity
+                        onPress={handleSubmit}
+                        style={{ paddingVertical: isLoading ? 0 : 12 }}
+                        disabled={isLoading}
+                        className="bg-[#5F47FF] w-full justify-center items-center overflow-hidden rounded-md"
+                    >
+                        {isLoading ? (
+                            <Image
+                                source={require('../../assets/gifs/baby-crawl.gif')}
+                                contentFit='contain'
+                                style={{ height: 48, width: width }}
+                            />
+                        ) : (
+                            <Text className="text-white text-lg font-medium">Submit</Text>
+                        )}
+                    </TouchableOpacity>
+                    {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
+                </ScrollView>
+            </KeyboardAvoidingView>
         </>
     )
 }

@@ -26,11 +26,11 @@ export default function Home() {
       try {
         setDataLoading(true);
         const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
-        // const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
+        const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
         const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
         const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
         if (res1?.status === 200) setProfileData(res1?.data?.profile);
-        // if (res2?.status === 200) setRating(res2?.data?.averageRating);
+        if (res2?.status === 200) setRating(res2?.data?.averageRating);
         if (res3?.status === 200) setSummeryData(res3?.data);
         if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
       } catch (err) {

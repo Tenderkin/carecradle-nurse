@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "CarecradleNurseApp",
+    "name": "Cradlewell Nurse",
     "slug": "carecradlenurseapp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,12 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.aits.ccnurse",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"
+        }
+      }
     },
     "web": {
       "bundler": "metro",

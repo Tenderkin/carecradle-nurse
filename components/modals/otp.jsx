@@ -32,6 +32,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title }) => {
                     <View style={{ rowGap: 22, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
                         <Text className='text-center text-lg font-medium'>{title}</Text>
                         <OtpInput
+                            autoFocus={true}
                             theme={{
                                 containerStyle: {
                                     justifyContent: 'center',

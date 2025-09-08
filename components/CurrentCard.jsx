@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, Text, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { AxiosServices } from '../services/api';
 import LoadingModal from './modals/loading';
@@ -200,7 +200,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             }
         } catch (err) {
             console.log(err);
-            Toast.show({ type: 'error', text1:  err?.response?.data?.message });
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
         } finally {
             setIsLoading(false);
         }
@@ -231,10 +231,10 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             <AntDesign name="clockcircle" size={15} color="#4F4F4F" />
                             <Text className='text-sm text-[#4F4F4F]'>{data.timeSlot}</Text>
                         </View>
-                        <View className='flex-row items-center gap-x-3'>
+                        <Pressable onPress={() => router.navigate('/tracking')} className='flex-row items-center gap-x-3'>
                             <Entypo name="location-pin" style={{ marginLeft: -2 }} size={20} color="#4F4F4F" />
                             <Text className='text-sm text-[#4F4F4F]'>{data.address}</Text>
-                        </View>
+                        </Pressable>
                     </View>
                 </View>
                 <View className='gap-y-6'>

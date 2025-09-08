@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { useAuth } from './authcontext';
@@ -31,8 +32,11 @@ export const NotificationProvider = ({ children }) => {
 
             if (Platform.OS === 'android') {
                 const data = response?.notification?.request?.content?.data;
-                if (data) {
-                    //logic
+                if (data?.type === "slotReminder") {
+                    router.replace('/slots');
+                }
+                else {
+                    router.replace('/attendance');
                 }
             }
         });

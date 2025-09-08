@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RadioButton } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -147,53 +147,59 @@ const Reason = () => {
                     </View>
                 )
             }} />
-            <View className='mx-6 mt-4'>
-                {options[headerTxt].map((option, idx) => (
-                    <View key={idx} className='flex-row items-center gap-x-1'>
-                        <RadioButton color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} onPress={() => setChecked(option)} />
-                        <Text>{option}</Text>
-                    </View>
-                ))}
-                {checked === 'Other (please specify)' && (
-                    <View className='mx-3 mt-3'>
-                        <Text className='mb-3 text-[#252525] text-xl font-medium'>Please Specify Here *</Text>
-                        <View
-                            style={{
-                                backgroundColor: "#F6F6F6",
-                                borderRadius: 10,
-                                height: 152,
-                                padding: 10,
-                                justifyContent: "space-between",
-                            }}
-                        >
-                            <TextInput
-                                value={text}
-                                onChangeText={setText}
-                                multiline
-                                maxLength={500}
+            <KeyboardAvoidingView
+                keyboardVerticalOffset={10} // safer offset
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={{ flex: 1 }}
+            >
+                <ScrollView className='mx-6 mt-4' showsVerticalScrollIndicator={false}>
+                    {options[headerTxt].map((option, idx) => (
+                        <TouchableOpacity key={idx} onPress={() => setChecked(option)} className='flex-row items-center gap-x-1'>
+                            <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
+                            <Text>{option}</Text>
+                        </TouchableOpacity>
+                    ))}
+                    {checked === 'Other (please specify)' && (
+                        <View className='mx-3 mt-3'>
+                            <Text className='mb-3 text-[#252525] text-xl font-medium'>Please Specify Here *</Text>
+                            <View
                                 style={{
-                                    flex: 1,
-                                    textAlignVertical: "top", // keeps text starting at top
-                                    fontSize: 14,
-                                    color: "#000",
-                                }}
-                                placeholder="Type your reason..."
-                                placeholderTextColor="#999"
-                            />
-                            <Text
-                                style={{
-                                    alignSelf: "flex-end",
-                                    color: "#999",
-                                    fontSize: 12,
+                                    backgroundColor: "#F6F6F6",
+                                    borderRadius: 10,
+                                    height: 152,
+                                    padding: 10,
+                                    justifyContent: "space-between",
                                 }}
                             >
-                                {text.length}/500
-                            </Text>
+                                <TextInput
+                                    value={text}
+                                    onChangeText={setText}
+                                    multiline
+                                    maxLength={500}
+                                    style={{
+                                        flex: 1,
+                                        textAlignVertical: "top", // keeps text starting at top
+                                        fontSize: 14,
+                                        color: "#000",
+                                    }}
+                                    placeholder="Type your reason..."
+                                    placeholderTextColor="#999"
+                                />
+                                <Text
+                                    style={{
+                                        alignSelf: "flex-end",
+                                        color: "#999",
+                                        fontSize: 12,
+                                    }}
+                                >
+                                    {text.length}/500
+                                </Text>
+                            </View>
                         </View>
-                    </View>
-                )}
-                <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mt-72 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
-            </View>
+                    )}
+                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                </ScrollView>
+            </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
             <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => setModalVisible(false)} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>

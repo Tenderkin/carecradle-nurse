@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import CurrentCard from '../../components/CurrentCard';
 import LeaveCard from '../../components/LeaveCard';
@@ -48,6 +49,7 @@ const Attendance = () => {
     const fetchAttendance = async () => {
         try {
             setData([]);
+            setDataLoading(true);
             // console.log("Fetching attendance for:", optionSelected);
 
             if (optionSelected === 'Current Slots') {
@@ -69,6 +71,7 @@ const Attendance = () => {
                 }
             }
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log("Error fetching attendance:", err);
         } finally {
             setRefreshing(false);
@@ -261,8 +264,11 @@ const Attendance = () => {
             )}
 
             {/* Current Slots */}
-            {optionSelected === 'Current Slots' && (
-
+            {optionSelected === 'Current Slots' && dataLoading ? (
+                <View className='flex-1 justify-center items-center'>
+                    <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                </View>
+            ) : filteredData?.length > 0 ? (
                 <FlatList
                     key={optionSelected}
                     data={filteredData}
@@ -272,6 +278,8 @@ const Attendance = () => {
                     showsVerticalScrollIndicator={false}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
                 />
+            ) : optionSelected === 'Current Slots' && (
+                <Text className="text-center text-gray-500">No records found</Text>
             )}
 
             {optionSelected === 'Leaves' && (

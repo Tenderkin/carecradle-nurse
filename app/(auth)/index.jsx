@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Keyboard, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { loginValidationSchema } from '../../constants/validation';
@@ -61,64 +61,77 @@ const Index = () => {
     // console.log(token)
 
     return (
-        <SafeAreaView style={{ paddingTop: insets.top + 30 }} className="mx-6">
-            <View className="flex items-center">
-                <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-            </View>
-            <View className="flex mt-8">
-                <Text className="text-4xl text-start font-medium">Login</Text>
-                <View className="w-full my-10 gap-y-3">
-                    <Text className="text-[#252525] text-lg">
-                        Mobile number
-                    </Text>
-                    <View className="flex-row items-center rounded-md bg-white">
-                        <View className="px-2 py-4 border-r-[0.5px]">
-                            <Text className="text-[#252525] font-medium">+91</Text>
-                        </View>
-                        <TextInput
-                            maxLength={10}
-                            className="flex-1 px-4 py-4 text-gray-800"
-                            placeholder="Enter your number"
-                            keyboardType="phone-pad"
-                            value={values.phoneNumber}
-                            onChangeText={(text) => {
-                                setFieldValue('phoneNumber', text);
-                                if (values?.phoneNumber?.length === 9) Keyboard.dismiss();
-                            }}
-                        />
+        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1 }} className="mx-6">
+            <KeyboardAvoidingView
+                keyboardVerticalOffset={insets.top}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={{ flex: 1 }}
+            >
+                <ScrollView
+                    contentContainerStyle={{ paddingBottom: 10 }}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View className="flex items-center">
+                        <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     </View>
-                    {errors.phoneNumber && touched.phoneNumber && (
-                        <Text className="text-[#E31E25]">{errors.phoneNumber}</Text>
-                    )}
-                    <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
-                        <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
-                        <Text className="text-sm text-[#252525] font-medium">Accept Terms & Condition</Text>
-                    </Pressable>
-                </View>
-                <View className="gap-y-5">
-                    <TouchableOpacity
-                        onPress={handleSubmit}
-                        disabled={isLoading}
-                        style={{ paddingVertical: isLoading ? 0 : 12 }}
-                        className="bg-[#5F47FF] justify-center items-center overflow-hidden rounded-md"
-                    >
-                        {isLoading ? (
-                            <Image
-                                source={require('../../assets/gifs/baby-crawl.gif')}
-                                contentFit='contain'
-                                style={{ height: 48, width: width }}
-                            />
-                        ) : (
-                            <Text className="text-white text-lg font-medium">Send OTP</Text>
-                        )}
-                    </TouchableOpacity>
-                    {/* <Text className="text-center">or</Text>
+                    <View className="flex mt-8">
+                        <Text className="text-4xl text-start font-medium">Login</Text>
+                        <View className="w-full my-10 gap-y-3">
+                            <Text className="text-[#252525] text-lg">
+                                Mobile number
+                            </Text>
+                            <View className="flex-row items-center rounded-md bg-white">
+                                <View className="px-2 py-4 border-r-[0.5px]">
+                                    <Text className="text-[#252525] font-medium">+91</Text>
+                                </View>
+                                <TextInput
+                                    maxLength={10}
+                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    placeholder="Enter your number"
+                                    placeholderTextColor={'#888888'}
+                                    keyboardType="phone-pad"
+                                    value={values.phoneNumber}
+                                    onChangeText={(text) => {
+                                        setFieldValue('phoneNumber', text);
+                                        if (values?.phoneNumber?.length === 9) Keyboard.dismiss();
+                                    }}
+                                />
+                            </View>
+                            {errors.phoneNumber && touched.phoneNumber && (
+                                <Text className="text-[#E31E25]">{errors.phoneNumber}</Text>
+                            )}
+                            <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
+                                <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
+                                <Text className="text-sm text-[#252525] font-medium">Accept Terms & Condition</Text>
+                            </Pressable>
+                        </View>
+                        <View className="gap-y-5">
+                            <TouchableOpacity
+                                onPress={handleSubmit}
+                                disabled={isLoading}
+                                style={{ paddingVertical: isLoading ? 0 : 12 }}
+                                className="bg-[#5F47FF] justify-center items-center overflow-hidden rounded-md"
+                            >
+                                {isLoading ? (
+                                    <Image
+                                        source={require('../../assets/gifs/baby-crawl.gif')}
+                                        contentFit='contain'
+                                        style={{ height: 48, width: width }}
+                                    />
+                                ) : (
+                                    <Text className="text-white text-lg font-medium">Send OTP</Text>
+                                )}
+                            </TouchableOpacity>
+                            {/* <Text className="text-center">or</Text>
                     <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
                         <Image contentFit='contain' style={{ height: width * 0.075, width: width * 0.075, marginRight: 12 }} source={require('../../assets/images/google.png')} />
                         <Text className="text-lg font-medium">Continue with Google</Text>
                     </TouchableOpacity> */}
-                </View>
-            </View>
+                        </View>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     )
 }
