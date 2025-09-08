@@ -13,6 +13,10 @@
       "bundleIdentifier": "com.aits.ccnurse",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "config": {
+        "googleMapsApiKey": "process.env.GOOGLE_MAPS_API_KEY_IOS"
       }
     },
     "android": {
@@ -25,7 +29,7 @@
       "googleServicesFile": "./google-services.json",
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyC9OcC9fR44l7EN2rZAcyfMihus-mPu_dQ"
+          "apiKey": "process.env.GOOGLE_MAPS_API_KEY_ANDROID"
         }
       }
     },
