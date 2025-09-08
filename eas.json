@@ -16,6 +16,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "appleId": "info@cradlewell.in",
+        "ascAppId": "6752246263",
+        "appleTeamId": "SWKK33P7Q2"
+      }
+    }
   }
 }
