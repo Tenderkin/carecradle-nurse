@@ -11,8 +11,14 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.aits.ccnurse",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "This app requires camera access to take profile and document photos.",
+        "NSPhotoLibraryUsageDescription": "This app requires photo library access to upload and select images.",
+        "NSLocationWhenInUseUsageDescription": "This app needs location access to show nurse locations and directions.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "We use your location to provide continuous service updates.",
+        "NSMicrophoneUsageDescription": "This app may require microphone access for audio communication.",
+        "UIBackgroundModes": ["location", "fetch", "remote-notification"]
       },
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
