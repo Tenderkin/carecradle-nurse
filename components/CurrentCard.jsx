@@ -27,6 +27,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false);
     const [forceCheckInVisible, setForceCheckInVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [loading, setLoading] = useState(false);
 
     // const [checkedInDisable, setCheckedInDisable] = useState(false);
     // const [checkedOutDisable, setCheckedOutDisable] = useState(true);
@@ -44,7 +45,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             setOtp(otp);
             const res = await AxiosServices.request('/nurse/check-in', 'POST', formdata);
             if (res?.status === 200) {
-                console.log(res?.data);
+                setCheckInOtpModalVisible(false);
+                fetchAttendance();
                 return;
             }
             if (res?.status === 201) {
@@ -63,7 +65,9 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     const generateCheckOutOtp = async (subid, dateid) => {
         try {
-            console.log("while checloout", dateid, subid)
+            // console.log("while checloout", dateid, subid)
+            setDateId(dateid);
+            setSubId(subid);
             setIsLoading(true);
             const formdata = new FormData();
             formdata.append('dateId', dateid);
@@ -88,7 +92,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             const res2 = await AxiosServices.request('/nurse/check-out', 'POST', formdata);
             console.log(res2?.data)
             if (res2?.status === 200) {
-                console.log(res2?.data);
+                setCheckInOtpModalVisible(false);
+                fetchAttendance();
                 return;
             }
             if (res2?.status === 201) {
@@ -207,6 +212,23 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     }
 
+    const handleResend = async (dateid, subid) => {
+        try {
+            setLoading(true);
+            console.log('entered', dateid, subid);
+            const formdata = new FormData();
+            formdata.append("dateId", dateid);
+            formdata.append("subscriptionId", subid);
+            const res = await AxiosServices.request('/nurse/resend-checkout', 'POST', formdata);
+            // console.log(res?.data)
+            return res?.status;
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+        } finally {
+            setLoading(false);
+        }
+    }
+
     // const [startTime, endTime] = data.timeSlot.split(' - ')
 
     // const earlyStart = dayjs(startTime.trim(), "h:mmA").subtract(11, 'minute');
@@ -216,7 +238,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     // // console.log(earlyStart, start, end, today);
 
-    console.log(data);
+    // console.log(data);
 
     return (
         <>
@@ -312,13 +334,17 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 </View>
             </View>
             <OtpModal visible={checkInOtpVisible} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} />
-            <OtpModal visible={checkOutOtpVisible} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} />
+            <OtpModal visible={checkOutOtpVisible} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'}
+                handleResend={() => {
+                    handleResend(dateId, subId);
+                }} />
             <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
             <LoadingModal loadingModalVisible={isLoading} />
+            <LoadingModal loadingModalVisible={loading} />
         </>
     )
 }

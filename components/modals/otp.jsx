@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 
-const OtpModal = ({ visible, setModalVisible, onSubmit, title }) => {
+const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = undefined }) => {
     const [otp, setOtp] = useState('');
-    const [timer, setTimer] = useState(60);
+    const [timer, setTimer] = useState(5);
 
     useEffect(() => {
         if (timer === 0) return;
@@ -15,6 +15,15 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title }) => {
 
         return () => clearInterval(interval);
     }, [timer]);
+
+    const handleResendOtp = async () => {
+        try {
+            console.log(await handleResend());
+            if (handleResend() === 200) setTimer(60);
+        } catch {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+        }
+    }
 
     return (
         <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)}>
@@ -59,7 +68,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title }) => {
                         <TouchableOpacity onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
                             <Text className="text-white text-lg py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
-                        {timer > 0 ? <Text className="text-sm text-center font-light">0.{timer}s</Text> : <TouchableOpacity onPress={() => setTimer(60)}><Text className="text-sm text-center">RESEND</Text></TouchableOpacity>}
+                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-sm text-center font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm text-center">RESEND</Text></TouchableOpacity>)}
 
                     </View>
                 </TouchableWithoutFeedback>
