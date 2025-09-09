@@ -171,41 +171,56 @@ const MyProfile = () => {
     ]
 
     const pickImage = async () => {
-        let image = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaType,
-            quality: 1,
-            allowsMultipleSelection: false,
-            allowsEditing: true
-        });
+        try {
+            setIsLoading(true);
 
-        if (!image.canceled) {
-            const { uri, mimeType, fileName, fileSize } = image.assets[0];
-            if (fileSize > 5242880) return Toast.show({ type: 'error', text1: 'Image should be less than 5MB' })
-            const imageData = {
-                uri: uri,
-                type: mimeType,
-                name: fileName || `productImage_${Date.now()}_${index}.jpg`,
+            let image = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaType,
+                quality: 1,
+                allowsMultipleSelection: false,
+                allowsEditing: true
+            });
+
+            if (!image.canceled) {
+                const { uri, mimeType, fileName, fileSize } = image.assets[0];
+                if (fileSize > 5242880) return Toast.show({ type: 'error', text1: 'Image should be less than 5MB' })
+                const imageData = {
+                    uri: uri,
+                    type: mimeType,
+                    name: fileName || `productImage_${Date.now()}_${index}.jpg`,
+                }
+                // console.log("uploading image ", imageData);
+                setImage(imageData);
             }
-            // console.log("uploading image ", imageData);
-            setImage(imageData);
+        } catch (err) {
+            Toast.show({ type: 'error', text1: 'Something went wrong' });
+        } finally {
+            setIsLoading(false);
         }
     }
 
     const pickDocument = async () => {
-        let result = await DocumentPicker.getDocumentAsync({
-            multiple: true,
-            copyToCacheDirectory: true
-        });
+        try {
+            setIsLoading(true);
+            let result = await DocumentPicker.getDocumentAsync({
+                multiple: true,
+                copyToCacheDirectory: true
+            });
 
-        if (!result.canceled) {
-            const files = result.assets.map((file, index) => ({
-                uri: file.uri,
-                type: file.mimeType || "application/octet-stream", // fallback type
-                name: file.name || `doc_${Date.now()}_${index}.pdf`,
-            }));
+            if (!result.canceled) {
+                const files = result.assets.map((file, index) => ({
+                    uri: file.uri,
+                    type: file.mimeType || "application/octet-stream", // fallback type
+                    name: file.name || `doc_${Date.now()}_${index}.pdf`,
+                }));
 
-            // setFieldValue("document", files);
-            setSelectedDocs(files.map((file) => file));
+                // setFieldValue("document", files);
+                setSelectedDocs(files.map((file) => file));
+            }
+        } catch (err) {
+            Toast.show({ type: 'error', text1: 'Something went wrong' });
+        } finally {
+            setIsLoading(false);
         }
     };
 

@@ -79,7 +79,7 @@ const Verification = () => {
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row mb-3" style={{ paddingTop: insets.top + 30 }}>
+                    <View className="flex-row mb-3" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="black" />
                         </TouchableOpacity>
