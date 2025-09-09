@@ -53,6 +53,7 @@ const Mydocuments = () => {
 
     const handleSubmit = async () => {
         try {
+            setIsLoading(true)
             const formdata = new FormData();
             formdata.append("documentIndex", selected);
             const res = await AxiosServices.request("/nurse/delete-nurse-docs", "POST", formdata);
@@ -62,7 +63,10 @@ const Mydocuments = () => {
                 await fetchDocuments();
             }
         } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log(err);
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -140,7 +144,7 @@ const Mydocuments = () => {
                                     </View>
                                 </View>
                             </View>
-                            <TouchableOpacity onPress={() => {
+                            <TouchableOpacity disabled={isLoading} onPress={() => {
                                 setModalVisible(true);
                                 setSelected(idx);
                             }}>

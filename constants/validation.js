@@ -1,15 +1,26 @@
 import * as Yup from 'yup';
 
+const nameregex = /^[A-Z][a-zA-Z\s]*$/;
+
 export const loginValidationSchema = new Yup.object({
     phoneNumber: Yup
         .string()
-        .required('Phone number is required')
+        .test(
+            "valid-start",
+            "Phone number must start with 6, 7, 8, or 9",
+            (value) => {
+                if (!value) return false;
+                return /^[6-9]/.test(value);
+            }
+        )
+        .required("Phone number is required")
+        .matches(/^[0-9]{10}$/, "Phone number must be a 10-digit number"),
 });
 
 export const verificationValidationSchema = new Yup.object({
     otp: Yup
         .string()
-        .required('OTP is required')
+        .required("Full OTP is required")
 });
 
 export const profileValidationSchema = new Yup.object({
@@ -26,9 +37,31 @@ export const profileValidationSchema = new Yup.object({
         .required('Full name is required'),
     email: Yup
         .string()
-        .nullable(),
+        .max(75, "Email should not exceed 75 characters")
+        .matches(
+            /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.(com|org|net|edu|gov|mil|in|us|uk|au|ca|eu)$/,
+            "Invalid email format"
+        )
+        .test(
+            "must-contain-dot",
+            "Invalid email format.Missing '.' in domain.",
+            (value) => value && value.includes(".")
+        )
+        .test(
+            "no-invalid-start-end",
+            "Invalid email format",
+            (value) => value && !/^[^a-zA-Z0-9]|[^a-zA-Z0-9]$/.test(value)
+        )
+        .test(
+            "no-consecutive-dots",
+            "Email cannot contain consecutive dots.",
+            (value) => value && !/\.\./.test(value)
+        )
+        .email("Invalid email format")
+        .required("Email is required"),
     aadharNumber: Yup
         .string()
+        .matches(/^[0-9]{12}$/, "Aadhaar number must be a 12-digit number")
         .required('Enter your Aadhar number'),
     gender: Yup
         .string()
@@ -41,13 +74,13 @@ export const profileValidationSchema = new Yup.object({
         .required('Enter your qualification'),
     specialization: Yup
         .string()
-        .required('Specialized in?'),
+        .required('Enter your specialization'),
     experience: Yup
         .string()
-        .required('Your experience (only numbers)'),
+        .required('Enter your experience (only numbers)'),
     preferredWorkingHours: Yup
         .string()
-        .required('Select a shift'),
+        .required('Select your shift'),
     time: Yup
         .string()
         .required('Select your slot'),

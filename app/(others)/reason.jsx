@@ -255,7 +255,7 @@ const Reason = () => {
                             </View>
                         </View>
                     )}
-                    <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />

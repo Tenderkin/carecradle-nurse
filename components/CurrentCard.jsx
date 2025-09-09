@@ -7,7 +7,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { AxiosServices } from '../services/api';
 import LoadingModal from './modals/loading';
@@ -216,12 +216,20 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     // // console.log(earlyStart, start, end, today);
 
-    // console.log(data);
+    console.log(data);
 
     return (
         <>
             <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                <View style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
+                <TouchableOpacity onPress={() => router.navigate({
+                    pathname: '/tracking',
+                    params: {
+                        userName: data?.userName,
+                        phoneNumber: data?.phoneNumber,
+                        latitude: data?.latitude,
+                        longitude: data?.longitude
+                    }
+                })} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
                         <Text className='text-xl font-medium'>{data.userName}</Text>
                         <Text className='text-[#4F4F4F]'>Service - {data.packageName}</Text>
@@ -231,12 +239,12 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             <AntDesign name="clockcircle" size={15} color="#4F4F4F" />
                             <Text className='text-sm text-[#4F4F4F]'>{data.timeSlot}</Text>
                         </View>
-                        <Pressable onPress={() => router.navigate('/tracking')} className='flex-row items-center gap-x-3'>
+                        <View className='flex-row items-center gap-x-3'>
                             <Entypo name="location-pin" style={{ marginLeft: -2 }} size={20} color="#4F4F4F" />
                             <Text className='text-sm text-[#4F4F4F]'>{data.address}</Text>
-                        </Pressable>
+                        </View>
                     </View>
-                </View>
+                </TouchableOpacity>
                 <View className='gap-y-6'>
                     <View>
                         <View className='flex-row mb-2 justify-between'>

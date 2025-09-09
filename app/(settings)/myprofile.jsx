@@ -250,6 +250,9 @@ const MyProfile = () => {
                                     </TouchableOpacity>
                                 )}
                             <Text className="text-[#252525] text-lg">Upload your image here *</Text>
+                            {!(Object.keys(image).length > 0 || userImage) && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>Please select an image to upload</Text>
+                            )}
                         </View>
                         <View className="w-full gap-y-3">
                             <Text className="text-[#252525] text-lg">
@@ -302,6 +305,9 @@ const MyProfile = () => {
                                     onChangeText={(text) => setFieldValue('email', text)}
                                 />
                             </View>
+                            {errors?.email && touched?.email && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.email}</Text>
+                            )}
                         </View>
                         <View className="w-full gap-y-3">
                             <Text className="text-[#252525] text-lg">
@@ -318,6 +324,9 @@ const MyProfile = () => {
                                     keyboardType='numeric'
                                 />
                             </View>
+                            {errors?.aadharNumber && touched?.aadharNumber && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.aadharNumber}</Text>
+                            )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
@@ -359,6 +368,9 @@ const MyProfile = () => {
                                         setGenderFocus(false);
                                     }}
                                 />
+                                {errors?.gender && touched?.gender && (
+                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.gender}</Text>
+                                )}
                             </View>
                             <View className="flex-1 gap-y-3">
                                 <Text className="text-[#252525] text-lg">Date of Birth *</Text>
@@ -383,6 +395,9 @@ const MyProfile = () => {
                                     </Text>
                                     <SlotIcon size={14} color='#888888' />
                                 </TouchableOpacity>
+                                {errors?.dob && touched?.dob && (
+                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.dob}</Text>
+                                )}
                             </View>
                         </View>
                         {/* Dropdown-style inline calendar */}
@@ -419,6 +434,9 @@ const MyProfile = () => {
                                     onChangeText={(text) => setFieldValue('qualification', text)}
                                 />
                             </View>
+                            {errors?.qualification && touched?.qualification && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.qualification}</Text>
+                            )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
@@ -433,6 +451,9 @@ const MyProfile = () => {
                                         onChangeText={(text) => setFieldValue('specialization', text)}
                                     />
                                 </View>
+                                {errors?.specialization && touched?.specialization && (
+                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.specialization}</Text>
+                                )}
                             </View>
                             <View className="flex-1 gap-y-3">
                                 <Text className="text-[#252525] text-lg">
@@ -446,6 +467,9 @@ const MyProfile = () => {
                                         onChangeText={(text) => setFieldValue('experience', text)}
                                     />
                                 </View>
+                                {errors?.experience && touched?.experience && (
+                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.experience}</Text>
+                                )}
                             </View>
                         </View>
                         <View className="w-full gap-y-3">
@@ -487,6 +511,9 @@ const MyProfile = () => {
                                     // setSlotFocus(false);
                                 }}
                             />
+                            {errors?.preferredWorkingHours && touched?.preferredWorkingHours && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.preferredWorkingHours}</Text>
+                            )}
                         </View>
                         {values?.preferredWorkingHours && (
                             <View className='bg-white rounded-md p-4 gap-y-4'>
@@ -507,6 +534,9 @@ const MyProfile = () => {
                                     )}
 
                                 </View>
+                                {errors?.time && touched?.time && (
+                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.time}</Text>
+                                )}
                             </View>
                         )}
                         <View className="w-full gap-y-3">
@@ -521,6 +551,9 @@ const MyProfile = () => {
                                     onChangeText={(text) => setFieldValue('address', text)}
                                 />
                             </View>
+                            {errors?.address && touched?.address && (
+                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.address}</Text>
+                            )}
                         </View>
                         <View className="w-full gap-y-3">
                             <Text className="text-[#252525] text-lg">
@@ -538,14 +571,17 @@ const MyProfile = () => {
                                 <Text className='text-[#252525] font-medium flex-1'>{doc.name || doc}</Text>
                             </View>
                         ))}
+                        {selectedDocs?.length === 0 && (
+                            <Text className='text-sm ml-2 text-[#DE1616]'>Select at least one document</Text>
+                        )}
                     </View>
                     {fromWhere === 'verification' ? (
                         <View className='flex-row mx-6 gap-x-5 mt-8 mb-16'>
                             <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] text-lg py-3 text-center">Clear</Text></TouchableOpacity>
-                            <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                            <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
+                        <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
                     )}
                 </ScrollView >
             </KeyboardAvoidingView>

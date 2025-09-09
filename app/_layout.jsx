@@ -23,13 +23,11 @@ export default function RootLayout() {
         router.replace('/(onboarding)/screens');
       } else {
         if (savedToken) {
-          router.replace("/tracking");
+          router.replace("(tabs)");
         } else {
-          router.replace("/tracking");
+          router.replace("(auth)");
         }
       }
-
-
     };
 
     fetchToken();
