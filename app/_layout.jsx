@@ -15,7 +15,10 @@ import '../global.css';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    inter: require('../assets/fonts/Inter_18pt-Regular.ttf')
+    inter: require('../assets/fonts/Inter_18pt-Regular.ttf'),
+    fira: require('../assets/fonts/FiraCode-Regular.ttf'),
+    arvo: require('../assets/fonts/Arvo-Regular.ttf')
+
   })
   const insets = useSafeAreaInsets();
   const { width } = Dimensions.get('window');
