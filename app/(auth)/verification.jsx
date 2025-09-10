@@ -41,7 +41,7 @@ const Verification = () => {
                 formdata.append("otp", values.otp);
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
                 if (res?.status === 200) {
-                    console.log(res?.data);
+                    // console.log(res?.data?.otp);
                     if (res?.data?.isProfileSubmitted) {
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);

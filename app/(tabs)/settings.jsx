@@ -152,9 +152,11 @@ const Settings = () => {
                         </TouchableOpacity>
                     </View>
                 </View>
-                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg text-center py-3">Logout</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md">
+                    <Text className="text-white text-lg text-center py-3">Logout</Text>
+                </TouchableOpacity>
                 <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title='Are you sure want to logout?' description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-                <ModableModal visible={visible2} setModalVisible={setModalVisible2} onSubmit={handleLeave} title={'Are you sure you want to Apply Leave?'} btnOneTitle='Yes' btnTwoTitle='Cancel' />
+                {/* <ModableModal visible={visible2} setModalVisible={setModalVisible2} onSubmit={handleLeave} title={'Are you sure you want to Apply Leave?'} btnOneTitle='Yes' btnTwoTitle='Cancel' /> */}
             </View>
         </ImageBackground>
     )

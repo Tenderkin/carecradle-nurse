@@ -5,6 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import dayjs from "dayjs";
 import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
@@ -43,6 +44,9 @@ const MyProfile = () => {
     const [data, setData] = useState({});
     const [isLoading, setIsLoading] = useState(false);
 
+    const [imageError, setImageError] = useState(false);
+    const [documentError, setDocumentError] = useState(false);
+
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
         initialValues: {
@@ -55,7 +59,7 @@ const MyProfile = () => {
             specialization: data?.specialization || "",
             experience: data?.experience || "",
             preferredWorkingHours: data?.preferredWorkingHours || "",
-            time: data?.time && data?.time[0] || "",
+            time: data?.time || "",
             address: data?.address || "",
         },
         enableReinitialize: true,
@@ -66,8 +70,22 @@ const MyProfile = () => {
                 //     "values", values
                 // );
                 setIsLoading(true);
+                if (!(Object.keys(image).length > 0 || userImage)) {
+                    setImageError(true);
+                    return;
+                }
+                if (selectedDocs?.length === 0) {
+                    setDocumentError(true);
+                    return;
+                }
                 const formdata = new FormData();
-                formdata.append('image', image || userImage);
+                if (image?.uri) {
+                    formdata.append("image", {
+                        uri: image.uri,
+                        type: image.type,
+                        name: image.name,
+                    });
+                }
                 formdata.append('fullName', values.fullName);
                 formdata.append('email', values.email);
                 formdata.append('aadhaarNumber', values.aadharNumber);
@@ -152,7 +170,20 @@ const MyProfile = () => {
                     setData(res?.data?.profile);
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
-                    // setSelectedDocs(res?.data?.profile?.document?.map((doc) => doc.split('/').slice(-1)));
+                    if (res?.data?.profile?.document) {
+                        setSelectedDocs(
+                            res?.data?.profile?.document.map((doc, idx) => ({
+                                uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
+                                type: "application/pdf", // or detect from extension
+                                name: doc.split("/").pop() || `doc_${idx}.pdf`,
+                            }))
+                        );
+                    }
+
+                    if (res?.data?.profile?.time) {
+                        setSelectedSlot(res?.data?.profile?.time); // for UI highlighting
+                        // setFieldValue("time", profile.time); // sync with Formik
+                    }
                 }
             } catch (err) {
                 console.log(err);
@@ -164,7 +195,7 @@ const MyProfile = () => {
         fetchNurse();
     }, [])
 
-    // console.log(values.time);
+    // console.log(data);
 
     const genders = [
         { gender: 'Male', value: 'Male' },
@@ -223,6 +254,8 @@ const MyProfile = () => {
         } catch (err) {
             console.log("Image Picker Error:", err);
             Toast.show({ type: "error", text1: "Something went wrong" });
+        } finally {
+            setImageError(false);
         }
     };
 
@@ -230,21 +263,49 @@ const MyProfile = () => {
         try {
             let result = await DocumentPicker.getDocumentAsync({
                 multiple: true,
-                copyToCacheDirectory: true
+                copyToCacheDirectory: true,
             });
 
             if (!result.canceled) {
-                const files = result.assets.map((file, index) => ({
-                    uri: file.uri,
-                    type: file.mimeType || "application/octet-stream", // fallback type
-                    name: file.name || `doc_${Date.now()}_${index}.pdf`,
-                }));
+                const files = await Promise.all(
+                    result.assets.map(async (file, index) => {
+                        const { uri, name, mimeType } = file;
 
-                // setFieldValue("document", files);
-                setSelectedDocs(files.map((file) => file));
+                        // iOS: file size is often missing → fetch manually
+                        let size = file.size;
+                        if (!size) {
+                            const fileInfo = await FileSystem.getInfoAsync(uri);
+                            size = fileInfo.size;
+                        }
+
+                        // Restrict file size (e.g., 5MB like images)
+                        if (size > 10 * 1024 * 1024) {
+                            Toast.show({
+                                type: "error",
+                                text1: `${name || "Document"} should be less than 5MB`,
+                            });
+                            return null; // skip oversized files
+                        }
+
+                        return {
+                            uri,
+                            type: mimeType || "application/octet-stream",
+                            name: name || `doc_${Date.now()}_${index}.pdf`,
+                            size,
+                        };
+                    })
+                );
+
+                // Filter out skipped files (nulls from oversized check)
+                const validFiles = files.filter(Boolean);
+
+                setSelectedDocs(validFiles);
             }
         } catch (err) {
-            Toast.show({ type: 'error', text1: 'Something went wrong' });
+            console.log("Document Picker Error:", err);
+            Toast.show({ type: "error", text1: "Something went wrong" });
+        } finally {
+            setDocumentError(false);
         }
     };
 
@@ -289,7 +350,7 @@ const MyProfile = () => {
                                     </TouchableOpacity>
                                 )}
                             <Text className="text-[#252525] text-lg">Upload your image here *</Text>
-                            {!(Object.keys(image).length > 0 || userImage) && (
+                            {imageError && (
                                 <Text className='text-sm ml-2 text-[#DE1616]'>Please select an image to upload</Text>
                             )}
                         </View>
@@ -504,6 +565,7 @@ const MyProfile = () => {
                                         placeholder=""
                                         value={values.experience}
                                         onChangeText={(text) => setFieldValue('experience', text)}
+                                        keyboardType='number-pad'
                                     />
                                 </View>
                                 {errors?.experience && touched?.experience && (
@@ -610,7 +672,7 @@ const MyProfile = () => {
                                 <Text className='text-[#252525] font-medium flex-1'>{doc.name || doc}</Text>
                             </View>
                         ))}
-                        {selectedDocs?.length === 0 && (
+                        {documentError && (
                             <Text className='text-sm ml-2 text-[#DE1616]'>Select at least one document</Text>
                         )}
                     </View>
@@ -622,10 +684,10 @@ const MyProfile = () => {
                     ) : (
                         <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
                     )}
+                    <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
                 </ScrollView >
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
-            <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
         </>
     )
 }

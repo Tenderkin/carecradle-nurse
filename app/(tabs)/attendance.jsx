@@ -3,8 +3,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
+import DateTimePickerModal from "react-native-modal-datetime-picker";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -24,6 +25,9 @@ const Attendance = () => {
     const [searchText, setSearchText] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const { count } = useAuth();
+
+    const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+    const [selectedDate, setSelectedDate] = useState(null);
 
     const options = [
         { id: 1, name: 'Current Slots' },
@@ -102,15 +106,26 @@ const Attendance = () => {
                         slotDate.isBefore(today.add(1, 'day'))
                     );
                 }
-                // if (timeLabel === 'Filter') {
-                //     return item.date === searchText;
-                // }
+                if (timeLabel === "Filter") {
+                    console.log('entered')
+                    return (
+                        searchText &&
+                        dayjs(item.date).format("DD-MM-YYYY") === searchText
+                    );
+                }
                 return true;
             })
             .sort(
                 (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
             );
     }, [data, timeLabel, today]);
+
+    const handleConfirm = (date) => {
+        setSelectedDate(date);
+        setSearchText(dayjs(date).format("DD-MM-YYYY"));
+        setDatePickerVisibility(false);
+    };
+
 
     const renderPrevious = useCallback(({ item }) => <PreviousCard data={item} />, []);
     const renderCurrent = useCallback(({ item }) => <CurrentCard data={item} fetchAttendance={fetchAttendance} />, [fetchAttendance]);
@@ -170,7 +185,7 @@ const Attendance = () => {
             {/* Previous Slots */}
             {optionSelected === 'Previous Slots' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex flex-row items-center mb-6 justify-between gap-x-12 flex-wrap">
+                    <View className="flex flex-row items-center mb-6 justify-between gap-x-8 flex-wrap">
                         <Text className="text-lg text-[#252525] font-medium">
                             Attendance History
                         </Text>
@@ -228,18 +243,35 @@ const Attendance = () => {
                         />
                     </View>
                     {timeLabel === 'Filter' && (
-                        <View className='bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full'>
-                            <TextInput
-                                className='pl-8 text-[#4F4F4F]'
-                                placeholder='dd - mm - yyyy'
-                                placeholderTextColor="#4F4F4F"
-                                value={searchText}
-                                onChangeText={setSearchText}
-                                maxLength={10}
-                            />
-                            <TouchableOpacity className='bg-[#5F47FF] p-4 rounded-full'>
+                        <View className="bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full">
+                            <TouchableOpacity
+                                onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
+                                className="pl-8 flex-1"
+                            >
+                                <Text className="text-[#4F4F4F]">
+                                    {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                className="bg-[#5F47FF] p-4 rounded-full"
+                                onPress={() => {
+                                    if (selectedDate) {
+                                        // run filter logic with searchText
+                                        console.log("Filter for:", searchText);
+                                        fetchAttendance();
+                                    } else {
+                                        Toast.show({ type: "info", text1: "Please select a date first" });
+                                    }
+                                }}
+                            >
                                 <MaterialIcons name="search" size={15} color="white" />
                             </TouchableOpacity>
+                            <DateTimePickerModal
+                                isVisible={isDatePickerVisible}
+                                mode="date"
+                                onConfirm={handleConfirm}
+                                onCancel={() => setDatePickerVisibility(false)}
+                            />
                         </View>
                     )}
                     {dataLoading ? (
@@ -254,7 +286,7 @@ const Attendance = () => {
                             renderItem={renderPrevious}
                             contentContainerStyle={{ paddingBottom: 10 }}
                             showsVerticalScrollIndicator={false}
-                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
                         <Text className="text-center text-gray-500">No records found</Text>
@@ -276,7 +308,7 @@ const Attendance = () => {
                     renderItem={renderCurrent}
                     contentContainerStyle={{ paddingBottom: 10, rowGap: 12 }}
                     showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                 />
             ) : optionSelected === 'Current Slots' && (
                 <Text className="text-center text-gray-500">No records found</Text>
@@ -343,18 +375,35 @@ const Attendance = () => {
                     </View>
 
                     {timeLabel === 'Filter' && (
-                        <View className='bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full'>
-                            <TextInput
-                                className='pl-8 text-[#4F4F4F]'
-                                placeholder='dd - mm - yyyy'
-                                placeholderTextColor="#4F4F4F"
-                                value={searchText}
-                                onChangeText={setSearchText}
-                                maxLength={10}
-                            />
-                            <TouchableOpacity className='bg-[#5F47FF] p-4 rounded-full'>
+                        <View className="bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full">
+                            <TouchableOpacity
+                                onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
+                                className="pl-8 flex-1"
+                            >
+                                <Text className="text-[#4F4F4F]">
+                                    {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                className="bg-[#5F47FF] p-4 rounded-full"
+                                onPress={() => {
+                                    if (selectedDate) {
+                                        // run filter logic with searchText
+                                        console.log("Filter for:", searchText);
+                                        fetchAttendance();
+                                    } else {
+                                        Toast.show({ type: "info", text1: "Please select a date first" });
+                                    }
+                                }}
+                            >
                                 <MaterialIcons name="search" size={15} color="white" />
                             </TouchableOpacity>
+                            <DateTimePickerModal
+                                isVisible={isDatePickerVisible}
+                                mode="date"
+                                onConfirm={handleConfirm}
+                                onCancel={() => setDatePickerVisibility(false)}
+                            />
                         </View>
                     )}
                     {dataLoading ? (
@@ -369,7 +418,7 @@ const Attendance = () => {
                             renderItem={renderLeaves}
                             contentContainerStyle={{ paddingBottom: 10 }}
                             showsVerticalScrollIndicator={false}
-                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
                         <Text className="text-center text-gray-500">No records found</Text>

@@ -2,9 +2,10 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as FileSystem from 'expo-file-system';
 import { router, Stack } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import SlotIcon from '../../assets/SVGs/slot';
@@ -101,7 +102,14 @@ const Mydocuments = () => {
                 }
                 else Toast.show({ type: 'info', text1: 'Please select a directory to save' });
             }
-            if (Platform.OS === 'ios') Alert.alert('Arriving soon')
+            if (Platform.OS === "ios") {
+                if (!(await Sharing.isAvailableAsync())) {
+                    Toast.show({ type: 'error', text1: "Sharing is not available on this device" });
+                    return;
+                }
+
+                await Sharing.shareAsync(uri);
+            }
         } catch (err) {
             console.log(err)
             Toast.show({ type: 'error', text1: err?.response?.data?.message });

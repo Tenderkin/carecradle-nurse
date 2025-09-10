@@ -45,7 +45,7 @@ const Index = () => {
                 formdata.append("fcmTokenType", Platform.OS === 'ios' ? 'ios' : 'android');
                 const res = await AxiosServices.request('/nurse/login', 'POST', formdata);
                 if (res?.status === 200) {
-                    console.log(res?.data);
+                    console.log(res?.data?.otp);
                     await nurseLogin(res?.data?.token, values.phoneNumber);
                     router.navigate('/verification');
                 }
