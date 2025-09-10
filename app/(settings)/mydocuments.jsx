@@ -4,7 +4,7 @@ import * as FileSystem from 'expo-file-system';
 import { router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import SlotIcon from '../../assets/SVGs/slot';
@@ -73,18 +73,14 @@ const Mydocuments = () => {
 
     const handleView = async (url) => {
         try {
-            setIsLoading(true);
             await WebBrowser.openBrowserAsync(`${process.env.EXPO_PUBLIC_URL}${url}`);
         } catch (err) {
             Toast.show({ type: 'error', text1: err })
-        } finally {
-            setIsLoading(false);
         }
     }
 
     const handleDownload = async (url) => {
         try {
-            setIsLoading(true);
             const fileName = url.split('/').pop();
             const fileUri = FileSystem.documentDirectory + fileName;
             const { uri } = await FileSystem.downloadAsync(`${process.env.EXPO_PUBLIC_URL}${url}`, fileUri);
@@ -105,11 +101,10 @@ const Mydocuments = () => {
                 }
                 else Toast.show({ type: 'info', text1: 'Please select a directory to save' });
             }
+            if (Platform.OS === 'ios') Alert.alert('Arriving soon')
         } catch (err) {
             console.log(err)
             Toast.show({ type: 'error', text1: err?.response?.data?.message });
-        } finally {
-            setIsLoading(false);
         }
     }
     // console.log(selected);

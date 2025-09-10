@@ -1,14 +1,17 @@
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import dayjs from 'dayjs';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import img from "../../assets/images/no_schedule.png";
 import { useAuth } from '../../context/authcontext';
 
 const Notifications = () => {
     const insets = useSafeAreaInsets();
     const { notifcationData } = useAuth();
+    const { width } = Dimensions.get('window');
 
 
     // console.log("notifcationData",notifcationData)
@@ -24,8 +27,8 @@ const Notifications = () => {
                     <Text className='text-[#252525] text-xl font-medium'>Notifications</Text>
                 </View>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50 }}>
-                {notifcationData?.length > 0 && notifcationData?.map((item, idx) => (
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50, flex: 1 }}>
+                {notifcationData?.length > 0 ? notifcationData?.map((item, idx) => (
                     <View key={idx} className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
                         <View className='items-center bg-[#5F47FF] rounded-full p-3'>
                             <FontAwesome5 name="user-alt" size={8} color="#FFFFFF" />
@@ -45,7 +48,12 @@ const Notifications = () => {
                             </View>
                         </View>
                     </View>
-                ))}
+                )) : (
+                    <View className="flex-1 justify-center items-center">
+                        <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
+                        <Text className='text-[#252525] text-center text-lg font-medium my-5'>You don't have any Notifications at the moment, We'll notify you when something new arrives.</Text>
+                    </View>
+                )}
             </ScrollView>
         </View>
     )

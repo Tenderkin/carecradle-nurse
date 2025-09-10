@@ -25,9 +25,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     const [lateCheckInVisible, setLateCheckInModalVisible] = useState(false);
     const [lateCheckOutVisible, setLateCheckOutModalVisible] = useState(false);
     const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false);
-    const [forceCheckInVisible, setForceCheckInVisible] = useState(false);
+    // const [forceCheckInVisible, setForceCheckInVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [loading, setLoading] = useState(false);
 
     // const [checkedInDisable, setCheckedInDisable] = useState(false);
     // const [checkedOutDisable, setCheckedOutDisable] = useState(true);
@@ -214,18 +213,18 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     const handleResend = async (dateid, subid) => {
         try {
-            setLoading(true);
-            console.log('entered', dateid, subid);
+            setIsLoading(true);
+            // console.log('entered', dateid, subid);
             const formdata = new FormData();
             formdata.append("dateId", dateid);
             formdata.append("subscriptionId", subid);
             const res = await AxiosServices.request('/nurse/resend-checkout', 'POST', formdata);
-            // console.log(res?.data)
-            return res?.status;
+            if (res?.status === 200) Toast.show({ type: 'success', text1: 'OTP sent successfully' })
+            if (res?.status === 200) console.log(res?.data);
         } catch (err) {
             Toast.show({ type: 'error', text1: err?.response?.data?.message });
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     }
 
@@ -344,7 +343,6 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
             <LoadingModal loadingModalVisible={isLoading} />
-            <LoadingModal loadingModalVisible={loading} />
         </>
     )
 }

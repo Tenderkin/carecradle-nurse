@@ -3,7 +3,7 @@ import { Dimensions, Modal, Pressable, TouchableWithoutFeedback, View } from 're
 import { CircleSnail } from 'react-native-progress';
 
 const LoadingModal = ({ loadingModalVisible }) => {
-    const { width } = Dimensions.get('window');
+    const { width } = Dimensions.get('screen');
     return (
         <Modal transparent animationType="fade" visible={loadingModalVisible}>
             {/* Backdrop that closes the modal */}
@@ -21,7 +21,7 @@ const LoadingModal = ({ loadingModalVisible }) => {
                             }} contentFit='contain' source={require('../../assets/images/cradle.png')} />
                         </View>
                         {/* <ActivityIndicator style={{ height: 10 }} className='absolute' color={'#5F47FF'} size={116} /> */}
-                        <CircleSnail className='absolute' thickness={5} size={width * 0.24} color={'#5F47FF'} />
+                        <CircleSnail className='absolute' thickness={5} size={width * 0.25} color={'#5F47FF'} />
                     </View>
                 </TouchableWithoutFeedback>
             </Pressable>

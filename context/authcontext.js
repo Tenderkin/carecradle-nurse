@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const loadToken = async () => {
             const savedToken = await AsyncStorage.getItem('token');
-            // console.log(savedToken);
+            console.log(savedToken);
             const savedPhoneNumber = await AsyncStorage.getItem('userPhoneNumber');
             setPhoneNumber(savedPhoneNumber);
             if (savedToken) {
@@ -28,14 +28,7 @@ export const AuthProvider = ({ children }) => {
         };
         loadToken();
     }, [])
-    useEffect(() => {
-        if (!token) {
-            return;
-        }
-        else {
-            getNotifications();
-        }
-    }, [token]);
+
 
     const getNotifications = async () => {
         try {
@@ -46,15 +39,18 @@ export const AuthProvider = ({ children }) => {
                 setNotificationData(res?.data?.notifications)
             }
         } catch (err) {
+            console.log("jaggu",err?.response?.data?.message)
             Toast.show({ type: 'error', text1: err?.response?.data?.message })
         }
     }
     const nurseLogin = async (newToken, phoneNumber) => {
+        console.log(newToken)
         await AsyncStorage.setItem("non-verified-token", newToken);
         await AsyncStorage.setItem('userPhoneNumber', phoneNumber);
     }
 
     const nurseVerify = async (newToken) => {
+        console.log("veerori",newToken)
         await AsyncStorage.setItem("token", newToken);
         await AsyncStorage.removeItem('non-verified-token');
         setToken(newToken);

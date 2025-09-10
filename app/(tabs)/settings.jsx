@@ -20,11 +20,13 @@ const Settings = () => {
     const [visible2, setModalVisible2] = useState(false);
     const { nurseLogout, count } = useAuth();
     const [policyData, setPolicyData] = useState({});
+    const [helpData, setHelpData] = useState({});
     const [rating, setRating] = useState(0);
 
     useEffect(() => {
         getRating();
         getPolicies();
+        getHelpAndSupport();
     }, [])
 
     const getRating = async () => {
@@ -41,6 +43,16 @@ const Settings = () => {
         try {
             const res = await AxiosServices.request('/nurse/get-policies', 'GET');
             if (res?.status === 200) setPolicyData(res?.data);
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message })
+            console.log(err);
+        }
+    }
+
+    const getHelpAndSupport = async () => {
+        try {
+            const res = await AxiosServices.request('/nurse/get-settings', 'GET');
+            if (res?.status === 200) setHelpData(res?.data);
         } catch (err) {
             Toast.show({ type: 'error', text1: err?.response?.data?.message })
             console.log(err);
@@ -125,7 +137,13 @@ const Settings = () => {
                             </View>
                             <Feather name="chevron-right" size={24} color="black" />
                         </TouchableOpacity>
-                        <TouchableOpacity onPress={() => router.navigate('/contact')} className='flex-row pb-4 items-center justify-between'>
+                        <TouchableOpacity onPress={() => router.navigate({
+                            pathname: '/contact',
+                            params: {
+                                phoneNumber: helpData?.contactSupport,
+                                email: helpData?.emailSupport
+                            }
+                        })} className='flex-row pb-4 items-center justify-between'>
                             <View className='flex-row'>
                                 <MaterialIcons name="help" size={24} color="black" />
                                 <Text className='text-[#252525] ml-4 text-lg font-medium'>Help & Support</Text>

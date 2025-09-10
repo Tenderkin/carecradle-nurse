@@ -48,11 +48,8 @@ const Reason = () => {
     ];
 
     const lateCheckOutOptions = [
-        "Extended meeting",
-        "Project deadline / overtime work",
-        "Client call or visit",
-        "Team collaboration after hours",
-        "System or technical issue",
+        "Extended working hours",
+        "Over-time work",
         "Waiting for transport",
         "Personal reason",
         "Forgot to check out",
@@ -108,8 +105,8 @@ const Reason = () => {
 
     const otherOptions = {
         'Early Check In': earlyCheckInOtherOptions,
-        // 'Late Check In': lateCheckInOptions,
-        // 'Late Check Out': lateCheckOutOptions,
+        'Late Check In': null,
+        'Late Check Out': null,
         'Early Check Out': earlyCheckOutOtherOptions,
         'Review': userFeedbackOtherOptions
     }
@@ -198,7 +195,7 @@ const Reason = () => {
                     {options[headerTxt].map((option, idx) => (
                         <TouchableOpacity key={idx} onPress={() => {
                             setChecked(option);
-                            setOtherOption(otherOptions[headerTxt][0]);
+                            setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
                             <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
                             <Text>{option}</Text>
@@ -206,7 +203,7 @@ const Reason = () => {
                     ))}
                     {checked === 'Other (please specify)' && (
                         <View className='flex-row flex-wrap my-2 gap-x-3 gap-y-2'>
-                            {otherOptions[headerTxt].map((option, idx) => (
+                            {otherOptions[headerTxt] !== null && otherOptions[headerTxt]?.map((option, idx) => (
                                 <TouchableOpacity onPress={() => {
                                     setOtherOption(option);
                                     setText('');

@@ -1,12 +1,13 @@
 import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const Contact = () => {
     const insets = useSafeAreaInsets();
+    const { phoneNumber, email } = useLocalSearchParams();
     return (
         <>
             <Stack.Screen options={{
@@ -22,16 +23,16 @@ const Contact = () => {
             <View className='mx-6 gap-y-6 mt-6'>
                 <View className='gap-y-2'>
                     <Text className='text-[#252525] text-lg font-medium'>Customer Support Call:</Text>
-                    <TouchableOpacity onPress={() => Linking.openURL(`tel:${9547120124}`)} className='flex-row gap-x-2 items-center'>
+                    <TouchableOpacity onPress={() => Linking.openURL(`tel:${phoneNumber}`)} className='flex-row gap-x-2 items-center'>
                         <MaterialIcons name="phone" size={24} color="#5F47FF" />
-                        <Text className='text-[#5F47FF] text-lg'>+91 9547120124</Text>
+                        <Text className='text-[#5F47FF] text-lg'>+91 {phoneNumber}</Text>
                     </TouchableOpacity>
                 </View>
                 <View className='gap-y-2'>
                     <Text className='text-[#252525] text-lg font-medium'>Email ID:</Text>
-                    <TouchableOpacity onPress={() => Linking.openURL('mailto:care@cradlegmail.com')} className='flex-row gap-x-2 items-center'>
+                    <TouchableOpacity onPress={() => Linking.openURL(`mailto:${email}`)} className='flex-row gap-x-2 items-center'>
                         <Ionicons name="mail" size={24} color="#5F47FF" />
-                        <Text className='text-[#5F47FF] text-lg'>care@cradle gmail.com</Text>
+                        <Text className='text-[#5F47FF] text-lg'>{email}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

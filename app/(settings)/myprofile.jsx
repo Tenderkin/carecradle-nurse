@@ -2,6 +2,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import dayjs from "dayjs";
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -36,11 +37,12 @@ const MyProfile = () => {
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [date, setDate] = useState(null);
     const [selectedDocs, setSelectedDocs] = useState([]);
-    const { phoneNumber } = useAuth();
+    const { phoneNumber, nurseVerify } = useAuth();
     const [image, setImage] = useState({});
     const [userImage, setUserImage] = useState('');
     const [data, setData] = useState({});
     const [isLoading, setIsLoading] = useState(false);
+
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
         initialValues: {
@@ -103,7 +105,13 @@ const MyProfile = () => {
 
                 const res = await AxiosServices.request(`/nurse/${path}`, fromWhere ? 'POST' : 'PATCH', formdata);
                 if (res?.status === 200) {
-                    if (fromWhere === 'verification') setModalVisible(true);
+                    if (fromWhere === 'verification') {
+
+                        setModalVisible(true);
+                        const token = await AsyncStorage.getItem('non-verified-token');
+                        if (token) await nurseVerify(token);
+
+                    }
                     else router.navigate({
                         pathname: '/success',
                         params: {
@@ -172,36 +180,54 @@ const MyProfile = () => {
 
     const pickImage = async () => {
         try {
-            setIsLoading(true);
-
-            let image = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaType,
+            let result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 quality: 1,
+                allowsEditing: true,
                 allowsMultipleSelection: false,
-                allowsEditing: true
             });
 
-            if (!image.canceled) {
-                const { uri, mimeType, fileName, fileSize } = image.assets[0];
-                if (fileSize > 5242880) return Toast.show({ type: 'error', text1: 'Image should be less than 5MB' })
-                const imageData = {
-                    uri: uri,
-                    type: mimeType,
-                    name: fileName || `productImage_${Date.now()}_${index}.jpg`,
+            if (!result.canceled) {
+                const asset = result.assets[0];
+                const { uri } = asset;
+
+                // iOS: fileName and mimeType are often missing
+                const fileName =
+                    asset.fileName || uri.split("/").pop() || `image_${Date.now()}.jpg`;
+                const type =
+                    asset.mimeType ||
+                    (fileName.endsWith(".png") ? "image/png" : "image/jpeg");
+
+                // iOS: fileSize is not provided → get it manually
+                let fileSize = asset.fileSize;
+                if (!fileSize) {
+                    const fileInfo = await FileSystem.getInfoAsync(uri);
+                    fileSize = fileInfo.size;
                 }
-                // console.log("uploading image ", imageData);
+
+                if (fileSize > 5 * 1024 * 1024) {
+                    return Toast.show({
+                        type: "error",
+                        text1: "Image should be less than 5MB",
+                    });
+                }
+
+                const imageData = {
+                    uri,
+                    type,
+                    name: fileName,
+                };
+
                 setImage(imageData);
             }
         } catch (err) {
-            Toast.show({ type: 'error', text1: 'Something went wrong' });
-        } finally {
-            setIsLoading(false);
+            console.log("Image Picker Error:", err);
+            Toast.show({ type: "error", text1: "Something went wrong" });
         }
-    }
+    };
 
     const pickDocument = async () => {
         try {
-            setIsLoading(true);
             let result = await DocumentPicker.getDocumentAsync({
                 multiple: true,
                 copyToCacheDirectory: true
@@ -219,8 +245,6 @@ const MyProfile = () => {
             }
         } catch (err) {
             Toast.show({ type: 'error', text1: 'Something went wrong' });
-        } finally {
-            setIsLoading(false);
         }
     };
 
@@ -309,7 +333,7 @@ const MyProfile = () => {
                         </View>
                         <View className="w-full gap-y-3">
                             <Text className="text-[#252525] text-lg">
-                                Email ID (optional)
+                                Email ID *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
@@ -358,15 +382,15 @@ const MyProfile = () => {
                                     }}
                                     placeholderStyle={{
                                         color: '#252525',           // placeholder text color
-                                        fontSize: 14,
+                                        fontSize: Platform.OS === 'ios' ? 12 : 14,
                                     }}
                                     selectedTextStyle={{
                                         color: '#252525',           // selected value color
-                                        fontSize: 14,
+                                        fontSize: Platform.OS === 'ios' ? 12 : 14,
                                     }}
                                     itemTextStyle={{
                                         color: '#252525',           // dropdown options color
-                                        fontSize: 14,
+                                        fontSize: Platform.OS === 'ios' ? 12 : 14,
                                     }}
                                     containerStyle={{
                                         marginTop: 8,
@@ -405,7 +429,7 @@ const MyProfile = () => {
                                         alignItems: "center",
                                     }}
                                 >
-                                    <Text style={{ color: "#252525", fontSize: 14 }}>
+                                    <Text style={{ color: "#252525", fontSize: Platform.OS === 'ios' ? 12 : 14 }}>
                                         {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                     </Text>
                                     <SlotIcon size={14} color='#888888' />
@@ -540,7 +564,7 @@ const MyProfile = () => {
                                             setSelectedSlot(slot);
                                         }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
                                             <TimeIcon color={selectedSlot === slot ? '#5F47FF' : '#888888'} />
-                                            <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs'>{slot}</Text>
+                                            <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className={`${Platform.OS === 'ios' ? 'text-[8px]' : 'text-xs'}`}>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (
                                         <View className='flex-1 justify-center items-center'>

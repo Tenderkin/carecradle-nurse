@@ -19,6 +19,7 @@ export default function RootLayout() {
       const savedToken = await AsyncStorage.getItem("token");
       const onBoarding = await AsyncStorage.getItem('onboarding');
       console.log('onboarding:', onBoarding);
+      console.log('saved token', savedToken);
       if (onBoarding === null) {
         router.replace('/(onboarding)/screens');
       } else {

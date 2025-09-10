@@ -6,6 +6,7 @@ import { Dimensions, Image, Platform, RefreshControl, ScrollView, Text, Touchabl
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import img from "../../assets/images/no_schedule.png";
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import TimeIcon from '../../assets/SVGs/time';
 import LoadingModal from '../../components/modals/loading';
@@ -58,7 +59,7 @@ const Slots = () => {
             }
             if (res4?.status === 200) setReminders(res4?.data?.reminders);
         } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message })
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
             console.log(err)
         } finally {
             setDataLoading(false);
@@ -101,7 +102,8 @@ const Slots = () => {
             const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
             if (res?.status === 200) console.log(res?.data);
         } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             console.log(err);
         }
     }
@@ -109,7 +111,7 @@ const Slots = () => {
     // console.log(filteredData);
 
     return (
-        <View className='mx-6 gap-y-6' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
+        <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
             <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center">
                     <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
@@ -233,29 +235,34 @@ const Slots = () => {
                 </View>
             )}
 
-            {filteredData.length > 0 && timeLabel === 'Today' ? (
-                <ScrollView
-                    contentContainerStyle={{ paddingBottom: 30 }}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
-                    showsVerticalScrollIndicator={false}>
-                    <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                        <Text className='text-lg text-[#252525] font-medium mb-3'>Your Today's Schedule</Text>
+            {filteredData.length === 0 ?
+                <View className="flex-1 justify-center items-center">
+                    <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
+                    <Text className='text-[#252525] text-lg font-medium my-5'>No Slots Available</Text>
+                </View>
+                : filteredData.length > 0 && timeLabel === 'Today' ? (
+                    <ScrollView
+                        contentContainerStyle={{ paddingBottom: 30 }}
+                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                        showsVerticalScrollIndicator={false}>
+                        <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
+                            <Text className='text-lg text-[#252525] font-medium mb-3'>Your Today's Schedule</Text>
+                            {filteredData.map((item, idx) => (
+                                <SlotCard key={idx} item={item} onSubmit={handleSickLeaveSubmit} />
+                            ))}
+                        </View>
+                    </ScrollView>
+                ) : (
+                    <ScrollView
+                        contentContainerStyle={{ paddingBottom: 30 }}
+                        showsVerticalScrollIndicator={false}
+                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                    >
                         {filteredData.map((item, idx) => (
-                            <SlotCard key={idx} item={item} onSubmit={handleSickLeaveSubmit} />
+                            <SlotCard key={idx} item={item} />
                         ))}
-                    </View>
-                </ScrollView>
-            ) : (
-                <ScrollView
-                    contentContainerStyle={{ paddingBottom: 30 }}
-                    showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
-                >
-                    {filteredData.map((item, idx) => (
-                        <SlotCard key={idx} item={item} />
-                    ))}
-                </ScrollView>
-            )}
+                    </ScrollView>
+                )}
             <LoadingModal loadingModalVisible={dataLoading} />
         </View>
     )

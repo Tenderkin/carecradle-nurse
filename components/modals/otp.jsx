@@ -16,15 +16,6 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
         return () => clearInterval(interval);
     }, [timer]);
 
-    const handleResendOtp = async () => {
-        try {
-            console.log(await handleResend());
-            if (handleResend() === 200) setTimer(60);
-        } catch {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message });
-        }
-    }
-
     return (
         <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)}>
             {/* Backdrop that closes the modal */}
@@ -68,7 +59,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                         <TouchableOpacity onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
                             <Text className="text-white text-lg py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
-                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-sm text-center font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm text-center">RESEND</Text></TouchableOpacity>)}
+                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-sm text-center font-light">0.{timer}s</Text> : <TouchableOpacity onPress={() => { handleResend(); setTimer(60); }}><Text className="text-sm text-center">RESEND</Text></TouchableOpacity>)}
 
                     </View>
                 </TouchableWithoutFeedback>

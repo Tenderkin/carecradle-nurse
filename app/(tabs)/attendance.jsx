@@ -187,11 +187,11 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: 14,
+                                fontSize: 12,
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: 14,
+                                fontSize: 12,
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center'
@@ -219,7 +219,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -301,11 +301,11 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: 14,
+                                fontSize: 12,
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: 14,
+                                fontSize: 12,
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center'
@@ -333,7 +333,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
