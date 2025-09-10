@@ -21,7 +21,7 @@ const LoadingModal = ({ loadingModalVisible }) => {
                             }} contentFit='contain' source={require('../../assets/images/cradle.png')} />
                         </View>
                         {/* <ActivityIndicator style={{ height: 10 }} className='absolute' color={'#5F47FF'} size={116} /> */}
-                        <CircleSnail className='absolute' thickness={5} size={width * 0.25} color={'#5F47FF'} />
+                        <CircleSnail className='absolute' thickness={5} size={width * 0.245} color={'#5F47FF'} />
                     </View>
                 </TouchableWithoutFeedback>
             </Pressable>

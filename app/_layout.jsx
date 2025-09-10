@@ -1,16 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFonts } from 'expo-font';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { ActivityIndicator, Dimensions } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { AuthProvider } from '../context/authcontext';
 import { NotificationProvider } from '../context/notificationcontext';
 import '../global.css';
 
 export default function RootLayout() {
-  const [loading, setLoading] = useState(false);
-  const [initialRoute, setInitialRoute] = useState(null);
+  const [loaded] = useFonts({
+    inter: require('../assets/fonts/Inter_18pt-Regular.ttf')
+  })
+  const insets = useSafeAreaInsets();
+  const { width } = Dimensions.get('window');
 
   useEffect(() => {
     const fetchToken = async () => {
@@ -34,7 +42,17 @@ export default function RootLayout() {
     fetchToken();
   }, []);
 
-  if (loading) return null;
+  if (!loaded) {
+    return (
+      <LinearGradient colors={["#6388FF", "#5F47FF"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Image style={{ height: width * 0.5, width: width * 0.5 }} contentFit="cover" source={require('../assets/images/cradle.png')} />
+        <ActivityIndicator className='my-3' size={'large'} color={'#FFFFFF'} />
+      </LinearGradient>
+    )
+  };
   // console.log(token)
 
   return (
@@ -42,7 +60,7 @@ export default function RootLayout() {
       <AuthProvider>
         <NotificationProvider>
           <PaperProvider>
-            <Stack initialRouteName={initialRoute} screenOptions={{ headerShown: false }}>
+            <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name='(onboarding)' />
               <Stack.Screen name='(auth)' />
               <Stack.Screen name="(tabs)" />
