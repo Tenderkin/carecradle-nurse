@@ -38,6 +38,6 @@ yarn-error.*
 
 app-example
 
-
+# Expo prebuild native folders
 /android
 /ios
