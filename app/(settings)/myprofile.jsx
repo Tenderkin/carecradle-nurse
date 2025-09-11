@@ -121,7 +121,7 @@ const MyProfile = () => {
                 let path = 'edit-nurse-profile';
                 if (fromWhere === 'verification') path = 'create-nurse-profile';
 
-                const res = await AxiosServices.request(`/nurse/${path}`, fromWhere ? 'POST' : 'PATCH', formdata);
+                const res = await AxiosServices.request(`/nurse/${path}`, fromWhere ? 'POST' : 'PUT', formdata);
                 if (res?.status === 200) {
                     if (fromWhere === 'verification') {
 
