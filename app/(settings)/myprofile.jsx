@@ -117,11 +117,11 @@ const MyProfile = () => {
                 // console.log("address:", typeof values.address);
                 // console.log("document:", typeof values.document);
 
-                // console.log(userImage);
                 let path = 'edit-nurse-profile';
                 if (fromWhere === 'verification') path = 'create-nurse-profile';
+                console.log(fromWhere, path);
 
-                const res = await AxiosServices.request(`/nurse/${path}`, fromWhere ? 'POST' : 'PUT', formdata);
+                const res = await AxiosServices.request(`/nurse/${path}`, fromWhere !== undefined ? 'POST' : 'PUT', formdata);
                 if (res?.status === 200) {
                     if (fromWhere === 'verification') {
 
@@ -167,7 +167,7 @@ const MyProfile = () => {
                 setIsLoading(true);
                 const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
                 if (res?.status === 200) {
-                    console.log("time slot in profile", res?.data?.profile?.time)
+                    // console.log("time slot in profile", res?.data?.profile?.time)
                     setData(res?.data?.profile);
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
