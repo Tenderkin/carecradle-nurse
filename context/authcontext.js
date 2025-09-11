@@ -11,7 +11,7 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [phoneNumber, setPhoneNumber] = useState('');
     const [count, setCount] = useState(0);
-    const [notifcationData, setNotificationData] = useState([])
+    const [notifcationData, setNotificationData] = useState([]);
 
 
     useEffect(() => {
@@ -19,10 +19,10 @@ export const AuthProvider = ({ children }) => {
             const savedToken = await AsyncStorage.getItem('token');
             // console.log(savedToken);
             const savedPhoneNumber = await AsyncStorage.getItem('userPhoneNumber');
-            setPhoneNumber(savedPhoneNumber);
             if (savedToken) {
+                setPhoneNumber(savedPhoneNumber);
                 setToken(savedToken)
-                await getNotifications()
+                await getNotifications();
             }
             setLoading(false);
         };
@@ -39,18 +39,19 @@ export const AuthProvider = ({ children }) => {
                 setNotificationData(res?.data?.notifications)
             }
         } catch (err) {
-            console.log("jaggu",err?.response?.data?.message)
-            Toast.show({ type: 'error', text1: err?.response?.data?.message })
+            console.log("jaggu", err?.response?.data?.message)
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
         }
     }
     const nurseLogin = async (newToken, phoneNumber) => {
         console.log(newToken)
         await AsyncStorage.setItem("non-verified-token", newToken);
         await AsyncStorage.setItem('userPhoneNumber', phoneNumber);
+        setPhoneNumber(phoneNumber);
     }
 
     const nurseVerify = async (newToken) => {
-        console.log("veerori",newToken)
+        // console.log("veerori", newToken)
         await AsyncStorage.setItem("token", newToken);
         await AsyncStorage.removeItem('non-verified-token');
         setToken(newToken);
@@ -60,6 +61,7 @@ export const AuthProvider = ({ children }) => {
         await AsyncStorage.removeItem("token");
         await AsyncStorage.removeItem('userPhoneNumber');
         setToken("");
+        setPhoneNumber("");
     }
 
     return (

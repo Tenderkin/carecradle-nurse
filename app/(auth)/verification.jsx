@@ -54,7 +54,7 @@ const Verification = () => {
                     })
                 }
             } catch (err) {
-                Toast.show({ type: 'error', text1: err?.response?.data?.message });
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
                 console.log(err?.response?.data);
             } finally {
                 setIsLoading(false);
@@ -102,7 +102,7 @@ const Verification = () => {
                     showsVerticalScrollIndicator={false}
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-                    <Text className="mt-12 text-4xl">OTP Verification</Text>
+                    <Text className="mt-12 font-inter text-4xl">OTP Verification</Text>
                     <OtpInput
                         theme={{
                             containerStyle: {
@@ -126,8 +126,8 @@ const Verification = () => {
                         numberOfDigits={4}
                         onTextChange={(text) => {
                             setFieldValue('otp', text);
-                            if (values?.otp?.length === 3) Keyboard.dismiss();
                         }}
+                        onFilled={() => Keyboard.dismiss()}
                         type="numeric"
                     />
                     {errors.otp && touched.otp && (
@@ -146,7 +146,7 @@ const Verification = () => {
                                 style={{ height: 48, width: width }}
                             />
                         ) : (
-                            <Text className="text-white text-lg font-medium">Submit</Text>
+                            <Text className="text-white text-lg font-inter-medium">Submit</Text>
                         )}
                     </TouchableOpacity>
                     {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}

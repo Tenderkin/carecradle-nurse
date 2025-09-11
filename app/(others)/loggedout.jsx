@@ -8,10 +8,10 @@ const Loggedout = () => {
         <>
             <View className='flex-1 justify-center'>
                 <View className='mx-6 justify-center items-center'>
-                    <Text className='text-[#252525] font-medium'>We are going to miss you!</Text>
+                    <Text className='text-[#252525] font-inter-medium'>We are going to miss you!</Text>
                     <Image contentFit='contain' style={{ height: width, width: width }} source={require('../../assets/images/no_schedule.png')} />
                 </View>
-                <TouchableOpacity onPress={() => router.replace('/(auth)')} className="bg-[#5F47FF] mx-6 mt-20 rounded-md"><Text className=" text-white text-lg text-center py-3">Go to Login Screen</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => router.replace('/(auth)')} className="bg-[#5F47FF] mx-6 mt-20 rounded-md"><Text className=" text-white font-inter text-lg text-center py-3">Go to Login Screen</Text></TouchableOpacity>
             </View>
         </>
     )

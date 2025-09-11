@@ -8,7 +8,7 @@ const Notification = ({ count }) => {
             {/* Small Badge */}
             {count !== 0 && (
                 <Text
-                    className="absolute text-center bg-white rounded-full text-xs font-bold text-black"
+                    className="absolute text-center font-inter-bold bg-white rounded-full text-xs text-black"
                     style={{ paddingHorizontal: 3, paddingVertical: 0, zIndex: 10, top: 0, right: 0 }}
                 >
                     {count}

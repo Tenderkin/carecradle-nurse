@@ -1,0 +1,34 @@
+import { Modal, Text, View } from 'react-native';
+import WifiOffIcon from '../../assets/SVGs/wifioff';
+import { useNetwork } from '../../context/networkcontext';
+
+const NetworkModal = () => {
+    const { isConnected } = useNetwork();
+    // console.log(isConnected)
+    return (
+        <Modal
+            animationType="fade"
+            transparent={true}
+            visible={isConnected === false}
+        // onRequestClose={handleRetry}
+        >
+            <View
+                className="flex-1 bg-black/50 justify-center px-6 items-center p-4"
+                style={{ backgroundColor: "rgba(0,0,0,0.4)" }}
+            >
+                <View className="bg-white rounded-2xl p-6 items-center">
+                    <WifiOffIcon />
+
+                    <Text className="text-xl font-inter-bold text-gray-800 mt-4 text-center">
+                        No Internet Connection
+                    </Text>
+
+                    <Text className="text-gray-600 font-inter text-center mt-2 mb-6">
+                        Please check your internet connection and try again.
+                    </Text>
+                </View>
+            </View>
+        </Modal>
+    )
+}
+export default NetworkModal

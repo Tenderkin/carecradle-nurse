@@ -7,6 +7,9 @@ module.exports = {
     extend: {
       fontFamily: {
         inter: ["inter"],
+        "inter-medium": ["interMedium"],
+        "inter-semibold": ["interSemiBold"],
+        "inter-bold": ["interBold"],
         fira: ["fira"],
         arvo: ["arvo"]
       }

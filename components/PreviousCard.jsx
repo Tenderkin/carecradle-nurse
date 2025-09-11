@@ -12,36 +12,36 @@ const PreviousCard = ({ data }) => {
             {data.isCheckInCompleted && data.isCheckoutCompleted ? (
                 <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
                     <TickIcon />
-                    <Text style={{ color: '#189849' }} className='text-sm font-medium'>Completed</Text>
+                    <Text style={{ color: '#189849' }} className='text-sm font-inter-medium'>Completed</Text>
                 </View>
             ) : (
                 <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
                     <WrongIcon />
-                    <Text style={{ color: '#DE1616' }} className='text-sm font-medium'>Missed</Text>
+                    <Text style={{ color: '#DE1616' }} className='text-sm font-inter-medium'>Missed</Text>
                 </View>
             )}
             <View className='gap-y-3'>
                 <View className='flex-row items-center gap-x-3'>
                     <SlotIcon size={15} color='#4F4F4F' />
-                    <Text className='text-sm text-[#4F4F4F]'>Date: {dayjs(data.date).format('DD-MM-YYYY')}</Text>
+                    <Text className='text-sm font-inter text-[#4F4F4F]'>Date: {dayjs(data.date).format('DD-MM-YYYY')}</Text>
                 </View>
                 <View className='flex-row items-center gap-x-3'>
                     <AntDesign name="clockcircle" size={15} color="#4F4F4F" />
-                    <Text className='text-sm text-[#4F4F4F]'>Slot Time: {data.timeSlot}</Text>
+                    <Text className='text-sm font-inter text-[#4F4F4F]'>Slot Time: {data.timeSlot}</Text>
                 </View>
             </View>
             <View className='my-4 flex-row justify-between'>
                 <View>
-                    <Text className='text-[#252525] text-sm'>Check In</Text>
-                    <Text className='text-xl font-semibold'>{data.checkInTime}</Text>
+                    <Text className='text-[#252525] font-inter text-sm'>Check In</Text>
+                    <Text className='text-xl font-inter-semibold'>{data.checkInTime}</Text>
                 </View>
                 <View>
                     <Text className='text-[#252525] text-sm'>Check Out</Text>
-                    <Text className='text-xl font-semibold'>{data.checkOutTime}</Text>
+                    <Text className='text-xl font-inter-semibold'>{data.checkOutTime}</Text>
                 </View>
                 <View>
                     <Text className='text-[#252525] text-sm'>Total Hours</Text>
-                    <Text className='text-xl font-semibold'>{data.timeServed}</Text>
+                    <Text className='text-xl font-inter-semibold'>{data.timeServed}</Text>
                 </View>
             </View>
         </View>

@@ -114,16 +114,16 @@ const Tracking = () => {
 
                 {/* Floating User Details Card */}
                 <View className="absolute bottom-12 bg-white px-6 py-4 left-4 right-4 rounded-2xl shadow-lg">
-                    <Text className='text-lg font-medium mb-2'>User Details</Text>
+                    <Text className='text-lg font-inter-medium mb-2'>User Details</Text>
                     <View className='flex-row gap-x-3 rounded-xl items-start bg-[#5F47FF] py-4 px-8'>
                         <UserIcon color="#FFFFFF" />
                         <View className='gap-y-5 flex-1'>
                             <View>
-                                <Text className='text-white text-lg font-medium'>{userName}</Text>
-                                <Text className='text-white text-sm'>Lorem ipsum dolor sit amet consectetur.</Text>
+                                <Text className='text-white text-lg font-inter-medium'>{userName}</Text>
+                                <Text className='text-white font-inter text-sm'>Lorem ipsum dolor sit amet consectetur.</Text>
                             </View>
                             <View className='flex-row gap-x-4 justify-between items-center'>
-                                <Text className='bg-white text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
+                                <Text className='bg-white font-inter text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
                                 <TouchableOpacity onPress={() => Linking.openURL(`tel:${phoneNumber}`)}>
                                     <MaterialIcons name="phone" size={20} color="#FFFFFF" />
                                 </TouchableOpacity>

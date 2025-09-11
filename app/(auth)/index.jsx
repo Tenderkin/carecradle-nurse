@@ -51,7 +51,7 @@ const Index = () => {
                 }
             } catch (err) {
                 console.log(err)
-                Toast.show({ type: 'error', text1: err?.response?.data?.message })
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
             } finally {
                 setIsLoading(false);
             }
@@ -76,34 +76,34 @@ const Index = () => {
                         <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     </View>
                     <View className="flex mt-8">
-                        <Text className="text-4xl text-start font-medium">Login</Text>
+                        <Text className="text-4xl text-start font-inter-medium">Login</Text>
                         <View className="w-full my-10 gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Mobile number
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <View className="px-2 py-4 border-r-[0.5px]">
-                                    <Text className="text-[#252525] font-medium">+91</Text>
+                                    <Text className="text-[#252525] font-inter-medium">+91</Text>
                                 </View>
                                 <TextInput
                                     maxLength={10}
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder="Enter your number"
                                     placeholderTextColor={'#888888'}
                                     keyboardType="phone-pad"
                                     value={values.phoneNumber}
                                     onChangeText={(text) => {
                                         setFieldValue('phoneNumber', text);
-                                        if (values?.phoneNumber?.length === 9) Keyboard.dismiss();
+                                        if (text.length === 10) Keyboard.dismiss();
                                     }}
                                 />
                             </View>
                             {errors.phoneNumber && touched.phoneNumber && (
-                                <Text className="text-[#E31E25]">{errors.phoneNumber}</Text>
+                                <Text className="font-inter text-[#E31E25]">{errors.phoneNumber}</Text>
                             )}
                             <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
                                 <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
-                                <Text className="text-sm text-[#252525] font-medium">Accept Terms & Condition</Text>
+                                <Text className="text-sm text-[#252525] font-inter-medium">Accept Terms & Condition</Text>
                             </Pressable>
                         </View>
                         <View className="gap-y-5">
@@ -120,13 +120,13 @@ const Index = () => {
                                         style={{ height: 48, width: width }}
                                     />
                                 ) : (
-                                    <Text className="text-white text-lg font-medium">Send OTP</Text>
+                                    <Text className="text-white text-lg font-inter-medium">Send OTP</Text>
                                 )}
                             </TouchableOpacity>
                             {/* <Text className="text-center">or</Text>
                     <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
                         <Image contentFit='contain' style={{ height: width * 0.075, width: width * 0.075, marginRight: 12 }} source={require('../../assets/images/google.png')} />
-                        <Text className="text-lg font-medium">Continue with Google</Text>
+                        <Text className="text-lg font-inter-medium">Continue with Google</Text>
                     </TouchableOpacity> */}
                         </View>
                     </View>

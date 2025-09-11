@@ -10,12 +10,16 @@ import 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import { AuthProvider } from '../context/authcontext';
+import { NetworkProvider } from '../context/networkcontext';
 import { NotificationProvider } from '../context/notificationcontext';
 import '../global.css';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
     inter: require('../assets/fonts/Inter_18pt-Regular.ttf'),
+    interMedium: require('../assets/fonts/Inter_18pt-Medium.ttf'),
+    interSemiBold: require('../assets/fonts/Inter_18pt-SemiBold.ttf'),
+    interBold: require('../assets/fonts/Inter_18pt-Bold.ttf'),
     fira: require('../assets/fonts/FiraCode-Regular.ttf'),
     arvo: require('../assets/fonts/Arvo-Regular.ttf')
 
@@ -30,7 +34,7 @@ export default function RootLayout() {
       const savedToken = await AsyncStorage.getItem("token");
       const onBoarding = await AsyncStorage.getItem('onboarding');
       console.log('onboarding:', onBoarding);
-      console.log('saved token', savedToken);
+      // console.log('saved token', savedToken);
       if (onBoarding === null) {
         router.replace('/(onboarding)/screens');
       } else {
@@ -60,21 +64,23 @@ export default function RootLayout() {
 
   return (
     <>
-      <AuthProvider>
-        <NotificationProvider>
-          <PaperProvider>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name='(onboarding)' />
-              <Stack.Screen name='(auth)' />
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name='(settings)' />
-              <Stack.Screen name='(others)' />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-          </PaperProvider>
-        </NotificationProvider>
-      </AuthProvider>
-      <Toast position="bottom" />
+      <NetworkProvider>
+        <AuthProvider>
+          <NotificationProvider>
+            <PaperProvider>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name='(onboarding)' />
+                <Stack.Screen name='(auth)' />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name='(settings)' />
+                <Stack.Screen name='(others)' />
+                <Stack.Screen name="+not-found" />
+              </Stack>
+            </PaperProvider>
+          </NotificationProvider>
+        </AuthProvider>
+        <Toast position="bottom" />
+      </NetworkProvider>
     </>
   );
 }

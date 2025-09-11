@@ -35,7 +35,7 @@ export default function Home() {
         if (res3?.status === 200) setSummeryData(res3?.data);
         if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
       } catch (err) {
-        Toast.show({ type: 'error', text1: err?.response?.data?.message })
+        Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
         console.log(err);
       } finally {
         setDataLoading(false);
@@ -78,21 +78,21 @@ export default function Home() {
 
           {/* Welcome */}
           <View className="gap-y-1">
-            <Text className="text-[#5F47FF] text-2xl font-bold">
+            <Text className="text-[#5F47FF] text-2xl font-inter-bold">
               Welcome, {profileData.fullName}!
             </Text>
-            <Text className="text-[#252525] w-[90%]">
-              Thank you for being a part of our caregiving family.
+            <Text className="text-[#252525] font-inter">
+              Thank you for being a part of our caregiving{'\n'} family.
             </Text>
           </View>
 
           {/* Summary Card */}
           <View className="flex-row h-44 bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
             <View className="justify-between">
-              <Text className="text-[#252525] font-medium text-lg">Summery Card</Text>
+              <Text className="text-[#252525] font-inter-medium">Summery Card</Text>
               <View>
-                <Text className="text-[#252525] text-lg">Today Slot</Text>
-                <Text className="text-3xl font-semibold">
+                <Text className="text-[#252525] font-inter">Today Slot</Text>
+                <Text className="text-4xl font-inter-semibold">
                   {summeryData?.todaySlotCount < 9
                     ? `0${summeryData.todaySlotCount}`
                     : summeryData.todaySlotCount}
@@ -103,8 +103,8 @@ export default function Home() {
               style={{ width: width * 0.3 }}
               className="bg-[#5E36F5] rounded-lg justify-between py-2 px-4"
             >
-              <Text className="text-white">Attendance hours in this week.</Text>
-              <Text className="text-white text-lg font-medium">
+              <Text className="text-white font-inter">Attendance hours in this week.</Text>
+              <Text className="text-white text-lg font-inter-medium">
                 {summeryData?.attendanceHoursThisWeek}
               </Text>
             </View>
@@ -113,7 +113,7 @@ export default function Home() {
           {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
             <View className="flex-row justify-between items-center">
-              <Text className="text-[#252525] font-medium">Your Schedule</Text>
+              <Text className="text-[#252525] font-inter-medium">Your Schedule</Text>
               {todaySlots?.length > 0 && (
                 <TouchableOpacity onPress={() => router.navigate('/slots')}>
                   <Feather name="chevron-right" size={20} color="black" />
@@ -134,7 +134,7 @@ export default function Home() {
                   style={{ height: width * 0.3, width: width * 0.3 }}
                   source={require('../../assets/images/no_schedule.png')}
                 />
-                <Text className="font-light">No Schedules for Now</Text>
+                <Text className="font-inter text-sm">No Schedules for Now</Text>
               </View>
             )}
           </View>

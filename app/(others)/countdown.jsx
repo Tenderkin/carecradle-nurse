@@ -27,7 +27,7 @@ const Countdown = () => {
                         return;
                     }
                 } catch (err) {
-                    Toast.show({ type: 'error', text1: err?.response?.data?.message });
+                    Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
                     console.log(err);
                 }
             };
@@ -37,11 +37,11 @@ const Countdown = () => {
     return (
         <View className='flex-1 justify-center'>
             <View className='flex-1 justify-center mt-12 items-center'>
-                <Text className='text-3xl text-center tracking-[3px]'>SOS Call Triggered</Text>
-                <Text className='text-[30vw] text-[#DE1616] text-center font-semibold'>{timer}</Text>
+                <Text className='text-3xl font-inter text-center tracking-[3px]'>SOS Call Triggered</Text>
+                <Text className='text-[30vw] text-[#DE1616] text-center font-inter-semibold'>{timer}</Text>
             </View>
             <TouchableOpacity onPress={() => router.back()} className='bg-[#DE1616] mb-12 p-3 mx-5 rounded-md'>
-                <Text className='text-white font-medium text-center'>Cancel</Text>
+                <Text className='text-white font-inter-medium text-center'>Cancel</Text>
             </TouchableOpacity>
         </View>
     )

@@ -75,7 +75,7 @@ const Attendance = () => {
                 }
             }
         } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             console.log("Error fetching attendance:", err);
         } finally {
             setRefreshing(false);
@@ -145,7 +145,7 @@ const Attendance = () => {
                     >
                         <Feather name="chevron-left" size={24} color="black" />
                     </TouchableOpacity>
-                    <Text className="text-[#252525] text-xl font-medium">Attendance</Text>
+                    <Text className="text-[#252525] text-xl font-inter-medium">Attendance</Text>
                 </View>
                 <Notification count={count} />
             </View>
@@ -172,8 +172,8 @@ const Attendance = () => {
                         <Text
                             className={
                                 optionSelected === option.name
-                                    ? 'text-white text-center'
-                                    : 'text-center'
+                                    ? 'text-white font-inter text-center'
+                                    : 'text-center font-inter'
                             }
                         >
                             {option.name}
@@ -186,7 +186,7 @@ const Attendance = () => {
             {optionSelected === 'Previous Slots' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
                     <View className="flex flex-row items-center mb-6 justify-between gap-x-8 flex-wrap">
-                        <Text className="text-lg text-[#252525] font-medium">
+                        <Text className="text-lg text-[#252525] font-inter-medium">
                             Attendance History
                         </Text>
                         <Dropdown
@@ -203,14 +203,15 @@ const Attendance = () => {
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
                                 fontSize: 12,
+                                fontFamily: 'interMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
                                 fontSize: 12,
                                 fontWeight: 500,
                                 marginLeft: 12,
-                                textAlign: 'center'
-
+                                textAlign: 'center',
+                                fontFamily: 'interMedium'
                             }}
                             itemContainerStyle={{
                                 margin: 4
@@ -234,7 +235,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-inter-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -248,7 +249,7 @@ const Attendance = () => {
                                 onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
                                 className="pl-8 flex-1"
                             >
-                                <Text className="text-[#4F4F4F]">
+                                <Text className="text-[#4F4F4F] font-inter">
                                     {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
                                 </Text>
                             </TouchableOpacity>
@@ -289,7 +290,7 @@ const Attendance = () => {
                             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
-                        <Text className="text-center text-gray-500">No records found</Text>
+                        <Text className="text-center font-inter text-gray-500">No records found</Text>
                     )}
 
                 </View>
@@ -311,13 +312,13 @@ const Attendance = () => {
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                 />
             ) : optionSelected === 'Current Slots' && (
-                <Text className="text-center text-gray-500">No records found</Text>
+                <Text className="text-center font-inter text-gray-500">No records found</Text>
             )}
 
             {optionSelected === 'Leaves' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
                     <View className="flex-row items-center mb-6 justify-between gap-x-20">
-                        <Text className="text-lg text-[#252525] font-medium">
+                        <Text className="text-lg font-inter-medium text-[#252525]">
                             Leaves History
                         </Text>
                         <Dropdown
@@ -334,14 +335,15 @@ const Attendance = () => {
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
                                 fontSize: 12,
+                                fontFamily: 'interMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
                                 fontSize: 12,
                                 fontWeight: 500,
                                 marginLeft: 12,
-                                textAlign: 'center'
-
+                                textAlign: 'center',
+                                fontFamily: 'interMedium'
                             }}
                             itemContainerStyle={{
                                 margin: 4
@@ -365,7 +367,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-medium text-center py-3">
+                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-inter-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -380,7 +382,7 @@ const Attendance = () => {
                                 onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
                                 className="pl-8 flex-1"
                             >
-                                <Text className="text-[#4F4F4F]">
+                                <Text className="text-[#4F4F4F] font-inter">
                                     {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
                                 </Text>
                             </TouchableOpacity>
@@ -421,7 +423,7 @@ const Attendance = () => {
                             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
-                        <Text className="text-center text-gray-500">No records found</Text>
+                        <Text className="text-center font-inter text-gray-500">No records found</Text>
                     )}
 
                 </View>

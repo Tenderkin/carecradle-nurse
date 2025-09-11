@@ -10,7 +10,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -154,6 +154,7 @@ const MyProfile = () => {
                     if (res?.status === 200) setSlots(res?.data?.timeSlots);
                 }
             } catch (err) {
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
                 console.log(err);
             }
         }
@@ -187,7 +188,7 @@ const MyProfile = () => {
                 }
             } catch (err) {
                 console.log(err);
-                Toast.show({ type: 'error', text1: err?.response?.data?.message });
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             } finally {
                 setIsLoading(false);
             }
@@ -319,7 +320,7 @@ const MyProfile = () => {
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="#5F47FF" />
                         </TouchableOpacity>
-                        <Text className='text-[#252525] text-xl font-medium'>Profile</Text>
+                        <Text className='text-[#252525] text-xl font-inter-medium'>Profile</Text>
                     </View>
                 )
             }} />
@@ -330,7 +331,7 @@ const MyProfile = () => {
             >
                 <ScrollView className='mx-6 mt-4 pt-4' showsVerticalScrollIndicator={false}>
                     <View className='p-5 gap-y-3 bg-[#ECEEFF] rounded-xl'>
-                        <Text className='text-xl font-bold'>Personal Information</Text>
+                        <Text className='text-xl font-inter-bold'>Personal Information</Text>
                         <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
                             {Object.keys(image).length > 0 ? (
                                 <TouchableOpacity onPress={pickImage}>
@@ -349,18 +350,18 @@ const MyProfile = () => {
                                         <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                                     </TouchableOpacity>
                                 )}
-                            <Text className="text-[#252525] text-lg">Upload your image here *</Text>
+                            <Text className="text-[#252525] font-inter text-lg">Upload your image here *</Text>
                             {imageError && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>Please select an image to upload</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>Please select an image to upload</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Full Name *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder="Enter your name"
                                     placeholderTextColor={'#888888'}
                                     value={values.fullName}
@@ -368,37 +369,37 @@ const MyProfile = () => {
                                 />
                             </View>
                             {errors?.fullName && touched?.fullName && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.fullName}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.fullName}</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Mobile number
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <View className="px-2 py-4 border-r-[0.5px]">
-                                    <Text className="text-[#252525] font-medium">+91</Text>
+                                    <Text className="text-[#252525] font-inter-medium">+91</Text>
                                 </View>
                                 <TextInput
                                     editable={false}
                                     maxLength={10}
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder={`${phoneNumber}`}
                                     placeholderTextColor={'#888888'}
                                     keyboardType="phone-pad"
                                 />
                             </View>
-                            <Text className="text-[#252525] text-sm">
+                            <Text className="text-[#252525] font-inter text-sm">
                                 *Non-editable
                             </Text>
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Email ID *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder="Enter your email"
                                     placeholderTextColor={'#888888'}
                                     value={values.email}
@@ -406,31 +407,34 @@ const MyProfile = () => {
                                 />
                             </View>
                             {errors?.email && touched?.email && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.email}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.email}</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Aadhaar Number *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
                                     maxLength={12}
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder="XXXX XXXX XXXX"
                                     placeholderTextColor={'#888888'}
                                     value={values.aadharNumber}
-                                    onChangeText={(text) => setFieldValue('aadharNumber', text)}
+                                    onChangeText={(text) => {
+                                        setFieldValue('aadharNumber', text);
+                                        if (text.length === 12) Keyboard.dismiss();
+                                    }}
                                     keyboardType='numeric'
                                 />
                             </View>
                             {errors?.aadharNumber && touched?.aadharNumber && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.aadharNumber}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.aadharNumber}</Text>
                             )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
-                                <Text className="text-[#252525] text-lg">
+                                <Text className="text-[#252525] font-inter text-lg">
                                     Gender *
                                 </Text>
                                 <Dropdown
@@ -444,14 +448,17 @@ const MyProfile = () => {
                                     placeholderStyle={{
                                         color: '#252525',           // placeholder text color
                                         fontSize: Platform.OS === 'ios' ? 12 : 14,
+                                        fontFamily: 'interMedium'
                                     }}
                                     selectedTextStyle={{
                                         color: '#252525',           // selected value color
                                         fontSize: Platform.OS === 'ios' ? 12 : 14,
+                                        fontFamily: 'interMedium'
                                     }}
                                     itemTextStyle={{
                                         color: '#252525',           // dropdown options color
                                         fontSize: Platform.OS === 'ios' ? 12 : 14,
+                                        fontFamily: 'interMedium'
                                     }}
                                     containerStyle={{
                                         marginTop: 8,
@@ -469,11 +476,11 @@ const MyProfile = () => {
                                     }}
                                 />
                                 {errors?.gender && touched?.gender && (
-                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.gender}</Text>
+                                    <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.gender}</Text>
                                 )}
                             </View>
                             <View className="flex-1 gap-y-3">
-                                <Text className="text-[#252525] text-lg">Date of Birth *</Text>
+                                <Text className="text-[#252525] font-inter text-lg">Date of Birth *</Text>
 
                                 {/* Input-like box */}
                                 <TouchableOpacity
@@ -490,13 +497,13 @@ const MyProfile = () => {
                                         alignItems: "center",
                                     }}
                                 >
-                                    <Text style={{ color: "#252525", fontSize: Platform.OS === 'ios' ? 12 : 14 }}>
+                                    <Text style={{ color: "#252525", fontSize: Platform.OS === 'ios' ? 12 : 14, fontFamily: 'interMedium' }}>
                                         {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                     </Text>
                                     <SlotIcon size={14} color='#888888' />
                                 </TouchableOpacity>
                                 {errors?.dob && touched?.dob && (
-                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.dob}</Text>
+                                    <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.dob}</Text>
                                 )}
                             </View>
                         </View>
@@ -520,14 +527,14 @@ const MyProfile = () => {
                         )}
                     </View>
                     <View className='p-5 mt-8 gap-y-3 bg-[#ECEEFF] rounded-xl'>
-                        <Text className='text-xl font-bold'>Professional Information</Text>
+                        <Text className='text-xl font-inter-bold'>Professional Information</Text>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Qualififcation *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder=""
                                     placeholderTextColor={'#888888'}
                                     value={values.qualification}
@@ -535,46 +542,49 @@ const MyProfile = () => {
                                 />
                             </View>
                             {errors?.qualification && touched?.qualification && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.qualification}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors?.qualification}</Text>
                             )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
-                                <Text className="text-[#252525] text-lg">
+                                <Text className="text-[#252525] font-inter text-lg">
                                     Specialization *
                                 </Text>
                                 <View className="flex-row items-center rounded-md bg-white">
                                     <TextInput
-                                        className="flex-1 px-4 py-4 text-gray-800"
+                                        className="flex-1 px-4 py-4 font-inter text-gray-800"
                                         placeholder=""
                                         value={values.specialization}
                                         onChangeText={(text) => setFieldValue('specialization', text)}
                                     />
                                 </View>
                                 {errors?.specialization && touched?.specialization && (
-                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.specialization}</Text>
+                                    <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.specialization}</Text>
                                 )}
                             </View>
                             <View className="flex-1 gap-y-3">
-                                <Text className="text-[#252525] text-lg">
+                                <Text className="text-[#252525] font-inter text-lg">
                                     Experience *
                                 </Text>
                                 <View className="flex-row items-center rounded-md bg-white">
                                     <TextInput
-                                        className="flex-1 px-4 py-4 text-gray-800"
+                                        className="flex-1 px-4 py-4 font-inter text-gray-800"
                                         placeholder=""
                                         value={values.experience}
-                                        onChangeText={(text) => setFieldValue('experience', text)}
+                                        onChangeText={(text) => {
+                                            setFieldValue('experience', text)
+                                            if (text.length === 2) Keyboard.dismiss();
+                                        }}
                                         keyboardType='number-pad'
                                     />
                                 </View>
                                 {errors?.experience && touched?.experience && (
-                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.experience}</Text>
+                                    <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors?.experience}</Text>
                                 )}
                             </View>
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Preferred Working Hours *
                             </Text>
                             <Dropdown
@@ -588,14 +598,17 @@ const MyProfile = () => {
                                 placeholderStyle={{
                                     color: '#252525',           // placeholder text color
                                     fontSize: 14,
+                                    fontFamily: 'interMedium'
                                 }}
                                 selectedTextStyle={{
                                     color: '#252525',           // selected value color
                                     fontSize: 14,
+                                    fontFamily: 'interMedium'
                                 }}
                                 itemTextStyle={{
                                     color: '#252525',           // dropdown options color
                                     fontSize: 14,
+                                    fontFamily: 'interMedium'
                                 }}
                                 containerStyle={{
                                     marginTop: 8,
@@ -613,12 +626,12 @@ const MyProfile = () => {
                                 }}
                             />
                             {errors?.preferredWorkingHours && touched?.preferredWorkingHours && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors?.preferredWorkingHours}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors?.preferredWorkingHours}</Text>
                             )}
                         </View>
                         {values?.preferredWorkingHours && (
                             <View className='bg-white rounded-md p-4 gap-y-4'>
-                                <Text className="text-[#252525] font-medium text-lg">Select Time Slot</Text>
+                                <Text className="text-[#252525] font-inter-medium text-lg">Select Time Slot</Text>
                                 <View className='gap-y-3 justify-between flex-row flex-wrap'>
                                     {slots?.length > 0 ? slots?.map((slot, idx) => (
                                         <TouchableOpacity onPress={() => {
@@ -626,7 +639,7 @@ const MyProfile = () => {
                                             setSelectedSlot(slot);
                                         }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
                                             <TimeIcon color={selectedSlot === slot ? '#5F47FF' : '#888888'} />
-                                            <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className={`${Platform.OS === 'ios' ? 'text-[8px]' : 'text-xs'}`}>{slot}</Text>
+                                            <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className={`${Platform.OS === 'ios' ? 'text-[8px] font-inter' : 'text-xs font-inter'}`}>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (
                                         <View className='flex-1 justify-center items-center'>
@@ -636,53 +649,53 @@ const MyProfile = () => {
 
                                 </View>
                                 {errors?.time && touched?.time && (
-                                    <Text className='text-sm ml-2 text-[#DE1616]'>{errors.time}</Text>
+                                    <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.time}</Text>
                                 )}
                             </View>
                         )}
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Address *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 text-gray-800"
+                                    className="flex-1 px-4 py-4 font-inter text-gray-800"
                                     placeholder=""
                                     value={values.address}
                                     onChangeText={(text) => setFieldValue('address', text)}
                                 />
                             </View>
                             {errors?.address && touched?.address && (
-                                <Text className='text-sm ml-2 text-[#DE1616]'>{errors.address}</Text>
+                                <Text className='text-sm ml-2 font-inter text-[#DE1616]'>{errors.address}</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text className="text-[#252525] text-lg">
+                            <Text className="text-[#252525] font-inter text-lg">
                                 Document *
                             </Text>
                             <TouchableOpacity onPress={pickDocument} className='bg-white flex-row gap-x-3 justify-center py-12 border border-dashed rounded-md items-center w-full'>
                                 <MaterialCommunityIcons name="upload" size={20} color="#252525" />
-                                <Text className="text-[#252525] text-lg">Upload here </Text>
+                                <Text className="text-[#252525] font-inter text-lg">Upload here </Text>
                             </TouchableOpacity>
-                            <Text className='text-[#4F4F4F] text-sm'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
+                            <Text className='text-[#4F4F4F] font-inter text-sm'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
                         </View>
                         {selectedDocs?.length > 0 && selectedDocs.map((doc, idx) => (
                             <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
                                 <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
-                                <Text className='text-[#252525] font-medium flex-1'>{doc.name || doc}</Text>
+                                <Text className='text-[#252525] font-inter-medium flex-1'>{doc.name || doc}</Text>
                             </View>
                         ))}
                         {documentError && (
-                            <Text className='text-sm ml-2 text-[#DE1616]'>Select at least one document</Text>
+                            <Text className='text-sm ml-2 font-inter text-[#DE1616]'>Select at least one document</Text>
                         )}
                     </View>
                     {fromWhere === 'verification' ? (
                         <View className='flex-row mx-6 gap-x-5 mt-8 mb-16'>
-                            <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] text-lg py-3 text-center">Clear</Text></TouchableOpacity>
-                            <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                            <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text className="text-[#5F47FF] font-inter text-lg py-3 text-center">Clear</Text></TouchableOpacity>
+                            <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text className="text-white font-inter text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white text-lg py-3 text-center">Update</Text></TouchableOpacity>
+                        <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text className="text-white font-inter text-lg py-3 text-center">Update</Text></TouchableOpacity>
                     )}
                     <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
                 </ScrollView >

@@ -31,6 +31,7 @@ const Mydocuments = () => {
             if (res?.status === 200) setDocuments(res?.data?.document);
         } catch (err) {
             console.log(err);
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
         } finally {
             setIsLoading(false);
         }
@@ -64,7 +65,7 @@ const Mydocuments = () => {
                 await fetchDocuments();
             }
         } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message });
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             console.log(err);
         } finally {
             setIsLoading(false);
@@ -126,7 +127,7 @@ const Mydocuments = () => {
                             <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="#5F47FF" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-medium'>My Documents</Text>
+                            <Text className='text-[#252525] text-xl font-inter-medium'>My Documents</Text>
                         </View>
                     </View>
                 )
@@ -142,8 +143,8 @@ const Mydocuments = () => {
                                 <View className='flex justify-between gap-y-1'>
                                     <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
                                     <View className='flex-row gap-x-5'>
-                                        <Text onPress={() => handleView(doc)} className='text-[#252525] underline'>View</Text>
-                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] underline'>Download</Text>
+                                        <Text onPress={() => handleView(doc)} className='text-[#252525] font-inter underline'>View</Text>
+                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] font-inter underline'>Download</Text>
                                     </View>
                                 </View>
                             </View>

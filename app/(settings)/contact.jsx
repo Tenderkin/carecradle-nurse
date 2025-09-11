@@ -16,23 +16,23 @@ const Contact = () => {
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="black" />
                         </TouchableOpacity>
-                        <Text className='text-[#252525] text-xl font-medium'>Help & Support</Text>
+                        <Text className='text-[#252525] text-xl font-inter-medium'>Help & Support</Text>
                     </View>
                 )
             }} />
             <View className='mx-6 gap-y-6 mt-6'>
                 <View className='gap-y-2'>
-                    <Text className='text-[#252525] text-lg font-medium'>Customer Support Call:</Text>
+                    <Text className='text-[#252525] text-lg font-inter-medium'>Customer Support Call:</Text>
                     <TouchableOpacity onPress={() => Linking.openURL(`tel:${phoneNumber}`)} className='flex-row gap-x-2 items-center'>
                         <MaterialIcons name="phone" size={24} color="#5F47FF" />
-                        <Text className='text-[#5F47FF] text-lg'>+91 {phoneNumber}</Text>
+                        <Text className='text-[#5F47FF] font-inter text-lg'>+91 {phoneNumber}</Text>
                     </TouchableOpacity>
                 </View>
                 <View className='gap-y-2'>
-                    <Text className='text-[#252525] text-lg font-medium'>Email ID:</Text>
+                    <Text className='text-[#252525] text-lg font-inter-medium'>Email ID:</Text>
                     <TouchableOpacity onPress={() => Linking.openURL(`mailto:${email}`)} className='flex-row gap-x-2 items-center'>
                         <Ionicons name="mail" size={24} color="#5F47FF" />
-                        <Text className='text-[#5F47FF] text-lg'>{email}</Text>
+                        <Text className='text-[#5F47FF] font-inter text-lg'>{email}</Text>
                     </TouchableOpacity>
                 </View>
             </View>

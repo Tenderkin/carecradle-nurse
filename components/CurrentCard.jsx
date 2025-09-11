@@ -252,17 +252,17 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     }
                 })} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
-                        <Text className='text-xl font-medium'>{data.userName}</Text>
-                        <Text className='text-[#4F4F4F]'>Service - {data.packageName}</Text>
+                        <Text className='text-xl font-inter-medium'>{data.userName}</Text>
+                        <Text className='text-[#4F4F4F] font-inter'>Service - {data.packageName}</Text>
                     </View>
                     <View className='gap-y-2'>
                         <View className='flex-row items-center gap-x-3'>
                             <AntDesign name="clockcircle" size={15} color="#4F4F4F" />
-                            <Text className='text-sm text-[#4F4F4F]'>{data.timeSlot}</Text>
+                            <Text className='text-sm font-inter text-[#4F4F4F]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-center gap-x-3'>
                             <Entypo name="location-pin" style={{ marginLeft: -2 }} size={20} color="#4F4F4F" />
-                            <Text className='text-sm text-[#4F4F4F]'>{data.address}</Text>
+                            <Text className='text-sm font-inter text-[#4F4F4F]'>{data.address}</Text>
                         </View>
                     </View>
                 </TouchableOpacity>
@@ -271,11 +271,11 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                         <View className='flex-row mb-2 justify-between'>
                             {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
                                 <View className='flex-row items-center gap-x-1'>
-                                    <Text className='font-medium'>You checked out at</Text>
-                                    <Text style={{ color: '#5E36F5' }} className='font-medium'>{data?.checkOutTime} </Text>
+                                    <Text className='font-inter-medium'>You checked out at</Text>
+                                    <Text style={{ color: '#5E36F5' }} className='font-inter-medium'>{data?.checkOutTime} </Text>
                                 </View>
                             ) : (
-                                <Text className='text-[#252525] font-medium'>Start Your Shift</Text>
+                                <Text className='text-[#252525] font-inter-medium'>Start Your Shift</Text>
                             )}
                             {!data?.isReviewSubmitted && (
                                 <TouchableOpacity disabled={!(data?.isCheckInCompleted && data?.isCheckoutCompleted)} onPress={() => router.navigate({
@@ -286,12 +286,12 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                                         dateId: data?.dateId
                                     }
                                 })}>
-                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF' }} className=' font-medium'>Add Review</Text>
+                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF' }} className='font-inter-medium'>Add Review</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
                         {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
-                            <Text className='text-sm text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
+                            <Text className='text-sm font-inter text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
                         )}
                     </View>
 
@@ -301,7 +301,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             setDateId(data?.dateId);
                             generateCheckOutOtp(data?.subscriptionId, data?.dateId);
                         }} className=" flex-1  rounded-md" style={{ backgroundColor: !data?.isCheckInCompleted || data?.isCheckoutCompleted ? '#d3d3d3' : '#5F47FF' }}>
-                            <Text className="text-white text-lg py-3 text-center">Check Out</Text>
+                            <Text className="text-white font-inter text-lg py-3 text-center">Check Out</Text>
                         </TouchableOpacity>
                         <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => {
                             setSubId(data?.subscriptionId);
@@ -309,7 +309,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             setCheckInOtpModalVisible(true)
                         }
                         } style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
-                            <Text className="text-white text-lg py-3 text-center">Check In</Text>
+                            <Text className="text-white font-inter text-lg py-3 text-center">Check In</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -323,12 +323,12 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             // disabled={data?.isForceCheckin}
                             // style={{ borderColor: data?.isForceCheckin ? '#d3d3d3' : '#5F47FF' }}
                             className="bg-white border border-[#5F47FF] flex-1 rounded-md">
-                            <Text className="text-[#5F47FF] text-lg py-3 text-center">{data?.isForceCheckin ? 'Force Check Out' : 'Force Check In'}</Text>
+                            <Text className="text-[#5F47FF] font-inter text-lg py-3 text-center">{data?.isForceCheckin ? 'Force Check Out' : 'Force Check In'}</Text>
                         </TouchableOpacity>
                     )}
                     <View className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
                         <MaterialIcons name="camera-alt" size={14} color="black" />
-                        <Text className='text-sm text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
+                        <Text className='text-sm font-inter text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
                     </View>
                 </View>
             </View>

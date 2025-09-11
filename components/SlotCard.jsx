@@ -29,37 +29,37 @@ const SlotCard = ({ item, onSubmit }) => {
             <View className='gap-y-4 w-full'>
                 <View>
                     <View className='flex-row justify-between'>
-                        <Text className='text-xl font-medium'>{item.userName}</Text>
+                        <Text className='text-xl font-inter-medium'>{item.userName}</Text>
                         {upcoming(item) ? (
-                            <Text className='bg-[#5F47FF] text-white font-semibold text-xs px-3 py-2 rounded-full'>Upcoming</Text>
+                            <Text className='bg-[#5F47FF] text-white font-inter-semibold text-xs px-3 py-2 rounded-full'>Upcoming</Text>
                         ) : today(item) ? (
-                            <Text className='bg-[#5F47FF] text-white font-semibold text-xs px-3 py-2 rounded-full'>{item.timeSlot}</Text>
+                            <Text className='bg-[#5F47FF] text-white font-inter-semibold text-xs px-3 py-2 rounded-full'>{item.timeSlot}</Text>
                         ) : (
                             <View className='flex-row items-center px-3'>
                                 <Entypo name="dot-single" size={24} color="#189849" />
-                                <Text className='text-[#189849] text-sm font-medium'>Completed</Text>
+                                <Text className='text-[#189849] text-sm font-inter-medium'>Completed</Text>
                             </View>
                         )}
                     </View>
-                    <Text className='text-[#4F4F4F]'>Service - {item.packageName}</Text>
+                    <Text className='text-[#4F4F4F] font-inter'>Service - {item.packageName}</Text>
                 </View>
                 <View className='gap-y-2'>
                     {!today(item) && (
                         <>
                             <View className='flex-row items-center gap-x-3'>
                                 <AntDesign name="clockcircle" size={18} color="#4F4F4F" />
-                                <Text className='text-sm text-[#4F4F4F]'>{item.timeSlot}</Text>
+                                <Text className='text-sm font-inter text-[#4F4F4F]'>{item.timeSlot}</Text>
                             </View>
                             <View className='flex-row items-center gap-x-3'>
                                 <SlotIcon size={18} color='#4F4F4F' />
-                                <Text className='text-sm text-[#4F4F4F]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
+                                <Text className='text-sm font-inter text-[#4F4F4F]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
                             </View>
                         </>
                     )}
                     <View className='flex-row items-center justify-between'>
                         <View className='flex-row items-center gap-x-[5px]'>
                             <Entypo name="location-pin" style={{ marginLeft: -2 }} size={24} color="#4F4F4F" />
-                            <Text className='text-sm text-[#4F4F4F]'>{item.address}</Text>
+                            <Text className='text-sm font-inter text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>
@@ -72,11 +72,11 @@ const SlotCard = ({ item, onSubmit }) => {
                     <TouchableOpacity onPress={() => router.navigate({
                         pathname: "/reason",
                         params: { headerTxt: 'Casual Leave Reason', subscriptionId: item?.subscriptionId, dateId: item?.dateId }
-                    })} className="bg-[#5F47FF] rounded-md"><Text className="text-white py-3 text-center">Apply For Leave</Text></TouchableOpacity>
+                    })} className="bg-[#5F47FF] rounded-md"><Text className="text-white font-inter py-3 text-center">Apply For Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status === 'null' ? (
-                    <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 text-center">Apply For Sick Leave</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 font-inter text-center">Apply For Sick Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status !== 'null' && (
-                    <View className="rounded-md"><Text className="text-white py-3 text-center">{item?.status}</Text></View>
+                    <View className="rounded-md"><Text className="text-white font-inter py-3 text-center">{item?.status}</Text></View>
 
                 )}
             </View>

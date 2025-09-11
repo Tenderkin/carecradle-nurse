@@ -44,15 +44,15 @@ const LeaveRequest = () => {
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-medium'>Leave Request</Text>
+                            <Text className='text-[#252525] text-xl font-inter-medium'>Leave Request</Text>
                         </View>
                     </View>
                 )
             }} />
             <View className='mx-6 gap-y-6 my-6'>
-                <Text className='text-lg'>*You can take leave up to 3 days.</Text>
+                <Text className='text-lg font-inter'>*You can take leave up to 3 days.</Text>
                 <View className='gap-y-4'>
-                    <Text className='font-medium'>Select upto 3 dates</Text>
+                    <Text className='font-inter-medium'>Select upto 3 dates</Text>
                     <View className='flex-row items-center gap-x-5'>
                         <View className="flex-1">
                             <TouchableOpacity
@@ -69,14 +69,14 @@ const LeaveRequest = () => {
                                     alignItems: "center",
                                 }}
                             >
-                                <Text style={{ color: "#252525", fontSize: 14 }}>
+                                <Text style={{ color: "#252525", fontSize: 14, fontFamily: 'interMedium' }}>
                                     {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                 </Text>
                                 <SlotIcon size={14} color='#888888' />
                             </TouchableOpacity>
                         </View>
                         <TouchableOpacity onPress={handleDateAdd} style={{ width: width * 0.175 }} className='bg-[#5F47FF] rounded-md'>
-                            <Text className='text-center text-white font-medium py-[15px]'>Add</Text>
+                            <Text className='text-center text-white font-inter-medium py-[15px]'>Add</Text>
                         </TouchableOpacity>
                     </View>
                     {open && (
@@ -98,18 +98,18 @@ const LeaveRequest = () => {
                     )}
                     {dates?.length > 0 && dates.map((item, idx) => (
                         <View key={idx} className='flex-row justify-between items-center bg-[#ECEEFF] py-3 px-8 rounded-md'>
-                            <Text className='text-lg font-medium'>{item}</Text>
+                            <Text className='text-lg font-inter-medium'>{item}</Text>
                             <TouchableOpacity onPress={() => handleDateRemove(item)}>
                                 <WrongIcon size={14} />
                             </TouchableOpacity>
                         </View>
                     ))}
                     {error && (
-                        <Text className='text-sm text-[#DE1616]'>Only upto 3 days !</Text>
+                        <Text className='text-sm font-inter text-[#DE1616]'>Only upto 3 days !</Text>
                     )}
                 </View>
                 <View>
-                    <Text className='mb-3 text-[#252525] text-lg font-medium'>Please Specify Here *</Text>
+                    <Text className='mb-3 text-[#252525] text-lg font-inter-medium'>Please Specify Here *</Text>
                     <View
                         style={{
                             backgroundColor: "#FFFFFF",
@@ -130,13 +130,14 @@ const LeaveRequest = () => {
                                 textAlignVertical: "top", // keeps text starting at top
                                 fontSize: 12,
                                 color: "#000",
+                                fontFamily: 'interMedium'
                             }}
                             placeholder="Please provide a reason for pausing the service..."
                             placeholderTextColor="#888888"
                         />
                     </View>
                 </View>
-                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white font-inter text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
             </View>
             <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleRequestSubmit} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>
