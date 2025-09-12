@@ -30,7 +30,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                 {/* Catch taps inside modal to prevent closing */}
                 <TouchableWithoutFeedback>
                     <View style={{ rowGap: 22, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
-                        <Text className='text-center text-lg font-inter-medium'>{title}</Text>
+                        <Text className='text-center text-lg font-nunito-medium'>{title}</Text>
                         <OtpInputBox
                             autoFocus
                             digits={4}
@@ -40,9 +40,9 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                         />
 
                         <TouchableOpacity onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
-                            <Text className="text-white font-inter text-lg py-3 text-center">Confirm</Text>
+                            <Text className="text-white font-nunito text-lg py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
-                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-xs text-center font-inter">0.{timer}s</Text> : <TouchableOpacity onPress={() => { handleResend(); setTimer(60); }}><Text className="text-xs font-inter text-center">RESEND</Text></TouchableOpacity>)}
+                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-xs text-center font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={() => { handleResend(); setTimer(60); }}><Text className="text-xs font-nunito text-center">RESEND</Text></TouchableOpacity>)}
 
                     </View>
                 </TouchableWithoutFeedback>

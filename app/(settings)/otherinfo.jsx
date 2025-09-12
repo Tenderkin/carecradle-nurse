@@ -32,7 +32,7 @@ const OtherInfo = () => {
                                     color="black"
                                 />
                             </TouchableOpacity>
-                            <Text className="text-[#252525] text-xl font-inter-medium">
+                            <Text className="text-[#252525] text-xl font-nunito-medium">
                                 {headerTxt}
                             </Text>
                         </View>

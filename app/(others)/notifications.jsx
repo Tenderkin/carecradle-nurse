@@ -24,7 +24,7 @@ const Notifications = () => {
                     <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                         <Feather name="chevron-left" size={24} color="black" />
                     </TouchableOpacity>
-                    <Text className='text-[#252525] text-xl font-inter-medium'>Notifications</Text>
+                    <Text className='text-[#252525] text-xl font-nunito-medium'>Notifications</Text>
                 </View>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50, flex: notifcationData?.length === 0 && 1 }}>
@@ -34,10 +34,10 @@ const Notifications = () => {
                             <FontAwesome5 name="user-alt" size={8} color="#FFFFFF" />
                         </View>
                         <View className='flex justify-between flex-1'>
-                            <Text className='text-[#252525] font-inter-semibold'>{item?.title}</Text>
-                            <Text className='text-[#252525] text-sm font-inter-medium mb-2'>{item?.body}</Text>
+                            <Text className='text-[#252525] font-nunito-semibold'>{item?.title}</Text>
+                            <Text className='text-[#252525] text-sm font-nunito-medium mb-2'>{item?.body}</Text>
                             <View className='flex-row gap-x-2'>
-                                <Text className='text-[#252525] font-inter text-sm'>
+                                <Text className='text-[#252525] font-nunito text-sm'>
                                     {dayjs().diff(dayjs(item?.createdAt), 'minute') < 5
                                         ? 'Just now'
                                         : dayjs(item?.createdAt).format('h:mm a')}
@@ -51,7 +51,7 @@ const Notifications = () => {
                 )) : (
                     <View className="flex-1 justify-center items-center">
                         <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
-                        <Text className='text-[#252525] text-center text-lg font-inter-medium my-5'>You don't have any Notifications at the moment, We'll notify you when something new arrives.</Text>
+                        <Text className='text-[#252525] text-center text-lg font-nunito-medium my-5'>You don't have any Notifications at the moment, We'll notify you when something new arrives.</Text>
                     </View>
                 )}
             </ScrollView>

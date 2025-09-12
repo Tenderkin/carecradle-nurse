@@ -181,7 +181,7 @@ const Reason = () => {
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-inter-medium'>{headerTxt || ''}</Text>
+                            <Text className='text-[#252525] text-xl font-nunito-medium'>{headerTxt || ''}</Text>
                         </View>
                     </View>
                 )
@@ -198,7 +198,7 @@ const Reason = () => {
                             setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
                             <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
-                            <Text className='font-inter'>{option}</Text>
+                            <Text className='font-nunito'>{option}</Text>
                         </TouchableOpacity>
                     ))}
                     {checked === 'Other (please specify)' && (
@@ -208,14 +208,14 @@ const Reason = () => {
                                     setOtherOption(option);
                                     setText('');
                                 }} key={idx} style={otherOption === option ? { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#ECEEFF' } : { backgroundColor: '#ECEEFF' }} className='bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                    <Text style={otherOption === option ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs font-inter px-2'>{option}</Text>
+                                    <Text style={otherOption === option ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs font-nunito px-2'>{option}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
                     )}
                     {checked === 'Other (please specify)' && (
                         <View className='mx-3 mt-3'>
-                            <Text className='mb-3 text-[#252525] text-xl font-inter-medium'>Please Specify Here *</Text>
+                            <Text className='mb-3 text-[#252525] text-xl font-nunito-medium'>Please Specify Here *</Text>
                             <View
                                 style={{
                                     backgroundColor: "#F6F6F6",
@@ -245,7 +245,7 @@ const Reason = () => {
                                         alignSelf: "flex-end",
                                         color: "#999",
                                         fontSize: 12,
-                                        fontFamily: 'interMedium'
+                                        fontFamily: 'nunitoMedium'
                                     }}
                                 >
                                     {text.length}/500
@@ -253,7 +253,7 @@ const Reason = () => {
                             </View>
                         </View>
                     )}
-                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white font-inter text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white font-nunito text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />

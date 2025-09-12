@@ -46,7 +46,7 @@ const OtpInputBox = ({
                     maxLength={1}
                     keyboardType="numeric"
                     style={{ width: 42, height: 42 }}
-                    className={`text-center text-lg font-inter rounded-lg border 
+                    className={`text-center text-lg font-nunito rounded-lg border 
             ${error ? "border-red-500 text-red-500" : "border-[#4D6C1F] text-black"}`}
                 />
             ))}

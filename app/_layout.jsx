@@ -15,10 +15,10 @@ import '../global.css';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    inter: require('../assets/fonts/Inter_18pt-Regular.ttf'),
-    interMedium: require('../assets/fonts/Inter_18pt-Medium.ttf'),
-    interSemiBold: require('../assets/fonts/Inter_18pt-SemiBold.ttf'),
-    interBold: require('../assets/fonts/Inter_18pt-Bold.ttf'),
+    nunito: require('../assets/fonts/Nunito-Regular.ttf'),
+    nunitoMedium: require('../assets/fonts/Nunito-Medium.ttf'),
+    nunitoSemiBold: require('../assets/fonts/Nunito-SemiBold.ttf'),
+    nunitoBold: require('../assets/fonts/Nunito-Bold.ttf'),
     fira: require('../assets/fonts/FiraCode-Regular.ttf'),
     arvo: require('../assets/fonts/Arvo-Regular.ttf')
 

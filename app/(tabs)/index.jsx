@@ -61,15 +61,23 @@ export default function Home() {
           {/* Header */}
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-x-3">
-              <Image
-                contentFit="contain"
-                style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
-                source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }}
-              />
+              {!profileData?.image ? (
+                <Image
+                  contentFit="contain"
+                  style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
+                  source={require('../../assets/images/cradle.png')}
+                />
+              ) : (
+                <Image
+                  contentFit="contain"
+                  style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
+                  source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }}
+                />
+              )}
               {rating !== 0 && (
                 <View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                   <AntDesign name="star" size={12} color="black" />
-                  <Text className="text-sm mt-[2px]">{rating}</Text>
+                  <Text className="text-sm font-nunito mt-[2px]">{rating}</Text>
                 </View>
               )}
             </View>
@@ -78,10 +86,10 @@ export default function Home() {
 
           {/* Welcome */}
           <View className="gap-y-1">
-            <Text className="text-[#5F47FF] text-2xl font-inter-bold">
+            <Text className="text-[#5F47FF] text-2xl font-nunito-bold">
               Welcome, {profileData.fullName}!
             </Text>
-            <Text className="text-[#252525] font-inter">
+            <Text className="text-[#252525] font-nunito">
               Thank you for being a part of our caregiving{'\n'} family.
             </Text>
           </View>
@@ -89,10 +97,10 @@ export default function Home() {
           {/* Summary Card */}
           <View className="flex-row h-44 bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
             <View className="justify-between">
-              <Text className="text-[#252525] font-inter-medium">Summery Card</Text>
+              <Text className="text-[#252525] font-nunito-medium">Summery Card</Text>
               <View>
-                <Text className="text-[#252525] font-inter">Today Slot</Text>
-                <Text className="text-4xl font-inter-semibold">
+                <Text className="text-[#252525] font-nunito">Today Slot</Text>
+                <Text className="text-4xl font-nunito-semibold">
                   {summeryData?.todaySlotCount < 9
                     ? `0${summeryData.todaySlotCount}`
                     : summeryData.todaySlotCount}
@@ -103,8 +111,8 @@ export default function Home() {
               style={{ width: width * 0.3 }}
               className="bg-[#5E36F5] rounded-lg justify-between py-2 px-4"
             >
-              <Text className="text-white font-inter">Attendance hours in this week.</Text>
-              <Text className="text-white text-lg font-inter-medium">
+              <Text className="text-white font-nunito">Attendance hours in this week.</Text>
+              <Text className="text-white text-lg font-nunito-medium">
                 {summeryData?.attendanceHoursThisWeek}
               </Text>
             </View>
@@ -113,7 +121,7 @@ export default function Home() {
           {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
             <View className="flex-row justify-between items-center">
-              <Text className="text-[#252525] font-inter-medium">Your Schedule</Text>
+              <Text className="text-[#252525] font-nunito-medium">Your Schedule</Text>
               {todaySlots?.length > 0 && (
                 <TouchableOpacity onPress={() => router.navigate('/slots')}>
                   <Feather name="chevron-right" size={20} color="black" />
@@ -134,7 +142,7 @@ export default function Home() {
                   style={{ height: width * 0.3, width: width * 0.3 }}
                   source={require('../../assets/images/no_schedule.png')}
                 />
-                <Text className="font-inter text-sm">No Schedules for Now</Text>
+                <Text className="font-nunito text-sm">No Schedules for Now</Text>
               </View>
             )}
           </View>

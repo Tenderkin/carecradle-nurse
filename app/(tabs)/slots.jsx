@@ -125,7 +125,7 @@ const Slots = () => {
                     <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                         <Feather name="chevron-left" size={24} color="black" />
                     </TouchableOpacity>
-                    <Text className='text-[#252525] text-xl font-inter-medium'>Slots</Text>
+                    <Text className='text-[#252525] text-xl font-nunito-medium'>Slots</Text>
                 </View>
                 <Notification count={count} />
             </View>
@@ -142,14 +142,14 @@ const Slots = () => {
                     placeholderStyle={{
                         color: '#252525',           // placeholder text color
                         fontSize: 14,
-                        fontFamily: 'interMedium'
+                        fontFamily: 'nunitoMedium'
                     }}
                     selectedTextStyle={{
                         color: '#252525',           // selected value color
                         fontSize: 14,
                         marginLeft: 12,
                         textAlign: 'center',
-                        fontFamily: 'interMedium'
+                        fontFamily: 'nunitoMedium'
                     }}
                     itemContainerStyle={{
                         margin: 4
@@ -172,7 +172,7 @@ const Slots = () => {
                     renderItem={(item) => (
                         <>
                             {item.label !== slotLabel && (
-                                <Text className="bg-[#ECEEFF] flex-1 rounded-full font-inter-medium text-center py-3">
+                                <Text className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                     {item.label}
                                 </Text>
                             )}
@@ -194,14 +194,14 @@ const Slots = () => {
                     placeholderStyle={{
                         color: '#252525',           // placeholder text color
                         fontSize: 14,
-                        fontFamily: 'interMedium'
+                        fontFamily: 'nunitoMedium'
                     }}
                     selectedTextStyle={{
                         color: '#252525',           // selected value color
                         fontSize: 14,
                         marginLeft: 12,
                         textAlign: 'center',
-                        fontFamily: 'interMedium'
+                        fontFamily: 'nunitoMedium'
                     }}
                     itemContainerStyle={{
                         margin: 4
@@ -225,7 +225,7 @@ const Slots = () => {
                     renderItem={(item) => (
                         <>
                             {item.label !== timeLabel && (
-                                <Text className="bg-[#ECEEFF] flex-1 rounded-full font-inter-medium text-center py-3">
+                                <Text className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                     {item.label}
                                 </Text>
                             )}
@@ -238,8 +238,8 @@ const Slots = () => {
                     <TimeIcon color='#5F47FF' />
                     <Image style={{ height: width * 0.25, height: width * 0.25, resizeMode: 'contain' }} className='absolute left-16' source={require('../../assets/images/reminderBg.png')} />
                     <View className='-mt-1 px-4'>
-                        <Text className='text-lg font-inter-medium'>Reminder</Text>
-                        <Text className='text-sm font-inter'>{reminders[0]?.message}</Text>
+                        <Text className='text-lg font-nunito-medium'>Reminder</Text>
+                        <Text className='text-sm font-nunito'>{reminders[0]?.message}</Text>
                     </View>
                 </View>
             )}
@@ -247,7 +247,7 @@ const Slots = () => {
             {filteredData.length === 0 ?
                 <View className="flex-1 justify-center items-center">
                     <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
-                    <Text className='text-[#252525] text-lg font-inter-medium my-5'>No Slots Available</Text>
+                    <Text className='text-[#252525] text-lg font-nunito-medium my-5'>No Slots Available</Text>
                 </View>
                 : filteredData.length > 0 && timeLabel === 'Today' ? (
                     <ScrollView
@@ -255,7 +255,7 @@ const Slots = () => {
                         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
                         showsVerticalScrollIndicator={false}>
                         <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                            <Text className='text-lg text-[#252525] font-inter-medium mb-3'>Your Today's Schedule</Text>
+                            <Text className='text-lg text-[#252525] font-nunito-medium mb-3'>Your Today's Schedule</Text>
                             {filteredData.map((item, idx) => (
                                 <SlotCard key={idx} item={item} onSubmit={handleSickLeaveSubmit} />
                             ))}

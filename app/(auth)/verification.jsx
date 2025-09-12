@@ -103,7 +103,7 @@ const Verification = () => {
                     showsVerticalScrollIndicator={false}
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-                    <Text className="mt-12 font-inter text-4xl">OTP Verification</Text>
+                    <Text className="mt-12 font-nunito text-4xl">OTP Verification</Text>
                     <OtpInputBox
                         digits={4}
                         value={values.otp}
@@ -129,7 +129,7 @@ const Verification = () => {
                                 style={{ height: 48, width: width }}
                             />
                         ) : (
-                            <Text className="text-white text-lg font-inter-medium">Submit</Text>
+                            <Text className="text-white text-lg font-nunito-medium">Submit</Text>
                         )}
                     </TouchableOpacity>
                     {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}

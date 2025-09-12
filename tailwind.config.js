@@ -6,10 +6,10 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        inter: ["inter"],
-        "inter-medium": ["interMedium"],
-        "inter-semibold": ["interSemiBold"],
-        "inter-bold": ["interBold"],
+        nunito: ["nunito"],
+        "nunito-medium": ["nunitoMedium"],
+        "nunito-semibold": ["nunitoSemiBold"],
+        "nunito-bold": ["nunitoBold"],
         fira: ["fira"],
         arvo: ["arvo"]
       }

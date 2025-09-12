@@ -84,25 +84,25 @@ const Settings = () => {
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-inter-medium'>Settings</Text>
+                            <Text className='text-[#252525] text-xl font-nunito-medium'>Settings</Text>
                         </View>
                         <Notification count={count} />
                     </View>
                     <View className='gap-y-5'>
-                        <Text className='text-[#252525] text-lg font-inter-medium'>Personal Information</Text>
+                        <Text className='text-[#252525] text-lg font-nunito-medium'>Personal Information</Text>
                         <View className='flex-row gap-x-6'>
                             <TouchableOpacity onPress={() => router.navigate('/myprofile')} style={{ height: width * 0.25 }} className='flex relative bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
-                                <Text className='text-[#252525] font-inter-medium'>My{'\n'}Profile Details</Text>
+                                <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Profile Details</Text>
                                 <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
                                 {rating !== 0 && (
                                     <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                                         <AntDesign name="star" size={12} color="black" />
-                                        <Text className="text-sm font-inter mt-[2px]">{rating}</Text>
+                                        <Text className="text-sm font-nunito mt-[2px]">{rating}</Text>
                                     </View>
                                 )}
                             </TouchableOpacity>
                             <TouchableOpacity onPress={() => router.navigate('/mydocuments')} style={{ height: width * 0.25 }} className='flex bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
-                                <Text className='text-[#252525] font-inter-medium'>My{'\n'}Documents</Text>
+                                <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Documents</Text>
                                 <DocsIcon />
                             </TouchableOpacity>
                         </View>
@@ -113,7 +113,7 @@ const Settings = () => {
                     </View> */}
                     </View>
                     <View className='p-5 bg-white gap-y-5 rounded-xl'>
-                        <Text className='text-[#252525] text-xl font-inter-medium'>Other Information</Text>
+                        <Text className='text-[#252525] text-xl font-nunito-medium'>Other Information</Text>
                         <View className='p-4 bg-[#ECEEFF] gap-y-5 rounded-xl'>
                             <TouchableOpacity onPress={() => router.navigate({
                                 pathname: '/otherinfo',
@@ -124,7 +124,7 @@ const Settings = () => {
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="info" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-inter-medium'>Terms & Conditions</Text>
+                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Terms & Conditions</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
@@ -137,7 +137,7 @@ const Settings = () => {
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="privacy-tip" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-inter-medium'>Privacy & Policy</Text>
+                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Privacy & Policy</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
@@ -150,14 +150,14 @@ const Settings = () => {
                             })} className='flex-row pb-4 items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="help" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-inter-medium'>Help & Support</Text>
+                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Help & Support</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
                         </View>
                     </View>
                     <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md">
-                        <Text className="text-white font-inter text-lg text-center py-3">Logout</Text>
+                        <Text className="text-white font-nunito text-lg text-center py-3">Logout</Text>
                     </TouchableOpacity>
                 </View>
                 <View className="items-center my-8 justify-center">

@@ -129,7 +129,7 @@ const Mydocuments = () => {
                             <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="#5F47FF" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-inter-medium'>My Documents</Text>
+                            <Text className='text-[#252525] text-xl font-nunito-medium'>My Documents</Text>
                         </View>
                     </View>
                 )
@@ -145,8 +145,8 @@ const Mydocuments = () => {
                                 <View className='flex justify-between gap-y-1'>
                                     <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
                                     <View className='flex-row gap-x-5'>
-                                        <Text onPress={() => handleView(doc)} className='text-[#252525] font-inter underline'>View</Text>
-                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] font-inter underline'>Download</Text>
+                                        <Text onPress={() => handleView(doc)} className='text-[#252525] font-nunito underline'>View</Text>
+                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] font-nunito underline'>Download</Text>
                                     </View>
                                 </View>
                             </View>
@@ -160,7 +160,7 @@ const Mydocuments = () => {
                     )) : (
                         <View className="flex-1 justify-center items-center">
                             <Image source={require('../../assets/images/no_schedule.png')} style={{ width: width * 0.5, height: width * 0.5 }} />
-                            <Text className='text-[#252525] text-lg font-inter-medium my-5'>No Documents were uploaded.</Text>
+                            <Text className='text-[#252525] text-lg font-nunito-medium my-5'>No Documents were uploaded.</Text>
                         </View>
                     )}
                 </ScrollView>

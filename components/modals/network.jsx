@@ -19,11 +19,11 @@ const NetworkModal = () => {
                 <View className="bg-white rounded-2xl p-6 items-center">
                     <WifiOffIcon />
 
-                    <Text className="text-xl font-inter-bold text-gray-800 mt-4 text-center">
+                    <Text className="text-xl font-nunito-bold text-gray-800 mt-4 text-center">
                         No Internet Connection
                     </Text>
 
-                    <Text className="text-gray-600 font-inter text-center mt-2 mb-6">
+                    <Text className="text-gray-600 font-nunito text-center mt-2 mb-6">
                         Please check your internet connection and try again.
                     </Text>
                 </View>
