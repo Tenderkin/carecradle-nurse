@@ -24,7 +24,6 @@ const title = {
 export default function CustomTabBar({ state, descriptors, navigation }) {
     const { width } = Dimensions.get("screen")
     const [sosVisible, setSosModalVisible] = useState(false);
-    const [sosSentVisible, setSosSentVisible] = useState(false);
 
     const handleOk = () => {
         setSosModalVisible(false);
@@ -38,7 +37,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                     <Text className='text-xl font-medium text-white'>SOS</Text>
                 </TouchableOpacity>
                 <ImageBackground imageStyle={{ resizeMode: 'contain', width: width }} source={require('../assets/images/navbar.png')}>
-                    <View style={{ columnGap: 30, paddingHorizontal: 25, paddingBottom: 12, paddingTop: 10 }} className="flex-row">
+                    <View style={{ columnGap: 40, paddingHorizontal: 25, paddingBottom: 10, paddingTop: 10 }} className="flex-row">
                         {state.routes.map((route, index) => {
                             const isFocused = state.index === index;
                             const Icon = icons[route.name];
@@ -70,7 +69,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                                         },
                                     ]}
                                     >
-                                        <Icon size={18} color={isFocused ? "#5F47FF" : "#888888"} />
+                                        <Icon size={20} color={isFocused ? "#5F47FF" : "#888888"} />
                                     </View>
                                     {isFocused && <Text style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
                                 </TouchableOpacity>

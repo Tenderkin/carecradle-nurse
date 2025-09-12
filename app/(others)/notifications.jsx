@@ -27,7 +27,7 @@ const Notifications = () => {
                     <Text className='text-[#252525] text-xl font-inter-medium'>Notifications</Text>
                 </View>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50, flex: 1 }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50, flex: notifcationData?.length === 0 && 1 }}>
                 {notifcationData?.length > 0 ? notifcationData?.map((item, idx) => (
                     <View key={idx} className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
                         <View className='items-center bg-[#5F47FF] rounded-full p-3'>

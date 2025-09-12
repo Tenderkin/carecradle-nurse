@@ -4,10 +4,10 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-entry';
+import { Alert, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import OtpInputBox from '../../components/OtpInputBox';
 import { verificationValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
@@ -67,6 +67,7 @@ const Verification = () => {
             setTimer(60);
             const res = await AxiosServices.request('/nurse/resend-otp', 'POST');
             if (res?.status === 200) {
+                Alert.alert(`OTP is ${res?.data?.otp}`)
                 console.log(res?.data?.otp);
             }
         } catch (err) {
@@ -103,36 +104,18 @@ const Verification = () => {
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     <Text className="mt-12 font-inter text-4xl">OTP Verification</Text>
-                    <OtpInput
-                        theme={{
-                            containerStyle: {
-                                justifyContent: 'center',
-                                gap: 12
-                            },
-                            pinCodeContainerStyle: {
-                                width: 50,
-                                height: 45,
-                                borderRadius: 5,
-                                borderWidth: 1,
-                                justifyContent: "center",
-                                alignItems: "center",
-                                borderColor: "#4D6C1F"
-                            },
-                            focusedPinCodeContainerStyle: {
-                                borderColor: "#4D6C1F",
-                            },
-
-                        }}
-                        numberOfDigits={4}
-                        onTextChange={(text) => {
-                            setFieldValue('otp', text);
-                        }}
-                        onFilled={() => Keyboard.dismiss()}
-                        type="numeric"
+                    <OtpInputBox
+                        digits={4}
+                        value={values.otp}
+                        onChange={(text) => setFieldValue("otp", text)}
+                        onFilled={() => console.log("OTP complete:", values.otp)}
+                        error={errors.otp && touched.otp}
                     />
+
                     {errors.otp && touched.otp && (
-                        <Text className="text-[#E31E25]">{errors.otp}</Text>
+                        <Text className="text-red-500">{errors.otp}</Text>
                     )}
+
                     <TouchableOpacity
                         onPress={handleSubmit}
                         style={{ paddingVertical: isLoading ? 0 : 12 }}

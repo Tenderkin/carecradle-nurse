@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
-import { OtpInput } from 'react-native-otp-entry';
+import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import OtpInputBox from '../OtpInputBox';
 
 const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = undefined }) => {
     const [otp, setOtp] = useState('');
@@ -31,32 +31,14 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                 <TouchableWithoutFeedback>
                     <View style={{ rowGap: 22, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
                         <Text className='text-center text-lg font-inter-medium'>{title}</Text>
-                        <OtpInput
-                            autoFocus={true}
-                            theme={{
-                                containerStyle: {
-                                    justifyContent: 'center',
-                                    gap: 12
-                                },
-                                pinCodeContainerStyle: {
-                                    width: 50,
-                                    height: 45,
-                                    borderRadius: 5,
-                                    borderWidth: 1,
-                                    justifyContent: "center",
-                                    alignItems: "center",
-                                    borderColor: "#4D6C1F"
-                                },
-                                focusedPinCodeContainerStyle: {
-                                    borderColor: "#4D6C1F",
-                                },
-
-                            }}
-                            numberOfDigits={4}
-                            onTextChange={(text) => setOtp(text)}
-                            type="numeric"
-                            onFilled={() => Keyboard.dismiss()}
+                        <OtpInputBox
+                            autoFocus
+                            digits={4}
+                            value={otp}
+                            onChange={(text) => setOtp(text)}
+                            onFilled={(code) => console.log("Filled OTP:", code)}
                         />
+
                         <TouchableOpacity onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
                             <Text className="text-white font-inter text-lg py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
