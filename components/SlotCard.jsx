@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { router } from 'expo-router';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import LocationIcon from '../assets/SVGs/location';
 import SlotIcon from '../assets/SVGs/slot';
 
 dayjs.extend(customParseFormat);
@@ -56,10 +57,10 @@ const SlotCard = ({ item, onSubmit }) => {
                             </View>
                         </>
                     )}
-                    <View className='flex-row items-center justify-between'>
-                        <View className='flex-row items-center gap-x-[5px]'>
-                            <Entypo name="location-pin" style={{ marginLeft: -2 }} size={24} color="#4F4F4F" />
-                            <Text className='text-sm font-inter text-[#4F4F4F]'>{item.address}</Text>
+                    <View className='flex-row items-start justify-between'>
+                        <View className='flex-row flex-1 items-start gap-x-1'>
+                            <LocationIcon size={16} color='#252525' />
+                            <Text style={{ marginTop: -1 }} className='text-sm flex-1 font-inter text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>

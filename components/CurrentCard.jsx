@@ -1,5 +1,4 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
-import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -9,6 +8,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import Toast from 'react-native-toast-message';
+import LocationIcon from '../assets/SVGs/location';
 import { AxiosServices } from '../services/api';
 import LoadingModal from './modals/loading';
 import ModableModal from './modals/modable';
@@ -253,16 +253,16 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 })} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
                         <Text className='text-xl font-inter-medium'>{data.userName}</Text>
-                        <Text className='text-[#4F4F4F] font-inter'>Service - {data.packageName}</Text>
+                        <Text className='text-[#252525] font-inter'>Service - {data.packageName}</Text>
                     </View>
                     <View className='gap-y-2'>
                         <View className='flex-row items-center gap-x-3'>
-                            <AntDesign name="clockcircle" size={15} color="#4F4F4F" />
-                            <Text className='text-sm font-inter text-[#4F4F4F]'>{data.timeSlot}</Text>
+                            <AntDesign name="clockcircle" size={15} color="#252525" />
+                            <Text className='text-sm font-inter text-[#252525]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-center gap-x-3'>
-                            <Entypo name="location-pin" style={{ marginLeft: -2 }} size={20} color="#4F4F4F" />
-                            <Text className='text-sm font-inter text-[#4F4F4F]'>{data.address}</Text>
+                            <LocationIcon size={16} color='#252525' />
+                            <Text className='text-sm font-inter text-[#252525]'>{data.address}</Text>
                         </View>
                     </View>
                 </TouchableOpacity>

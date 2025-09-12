@@ -34,7 +34,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
         <>
             <View className="relative">
                 <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25' }}>
-                    <Text className='text-xl font-medium text-white'>SOS</Text>
+                    <Text className='text-xl font-inter-medium text-white'>SOS</Text>
                 </TouchableOpacity>
                 <ImageBackground imageStyle={{ resizeMode: 'contain', width: width }} source={require('../assets/images/navbar.png')}>
                     <View style={{ columnGap: 40, paddingHorizontal: 25, paddingBottom: 10, paddingTop: 10 }} className="flex-row">
@@ -71,7 +71,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                                     >
                                         <Icon size={20} color={isFocused ? "#5F47FF" : "#888888"} />
                                     </View>
-                                    {isFocused && <Text style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
+                                    {isFocused && <Text className="font-inter-medium" style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
                                 </TouchableOpacity>
                             );
                         })}

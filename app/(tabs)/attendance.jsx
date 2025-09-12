@@ -301,7 +301,7 @@ const Attendance = () => {
                 <View className='flex-1 justify-center items-center'>
                     <ActivityIndicator size={'large'} color={'#5F47FF'} />
                 </View>
-            ) : filteredData?.length > 0 ? (
+            ) : optionSelected === 'Current Slots' && filteredData?.length > 0 ? (
                 <FlatList
                     key={optionSelected}
                     data={filteredData}

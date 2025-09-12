@@ -77,20 +77,28 @@ const Slots = () => {
     }, [slotLabel]);
 
     const filteredData = useMemo(() => {
-        const today = dayjs();
+        try {
+            const today = dayjs();
+            setDataLoading(true);
+            return data.filter((item) => {
+                const slotDate = dayjs(item.date);
 
-        return data.filter((item) => {
-            const slotDate = dayjs(item.date);
-
-            if (timeLabel === "Today") {
-                return slotDate.isSame(today, "day");
-            } else if (timeLabel === "Weekly") {
-                return slotDate.isAfter(today.subtract(7, "day")) && slotDate.isBefore(today.add(1, "day"));
-            } else if (timeLabel === "Monthly") {
-                return slotDate.isAfter(today.subtract(30, "day")) && slotDate.isBefore(today.add(1, "day"));
-            }
-            return true;
-        }).sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()); // sort latest first
+                if (timeLabel === "Today") {
+                    return slotDate.isSame(today, "day");
+                } else if (timeLabel === "Weekly") {
+                    if (slotLabel === 'Upcoming' || slotLabel === 'All Slots') return slotDate.isAfter(today.subtract(1, "day")) && slotDate.isBefore(today.add(7, "day"));
+                    return slotDate.isAfter(today.subtract(7, "day")) && slotDate.isBefore(today.add(1, "day"));
+                } else if (timeLabel === "Monthly") {
+                    if (slotLabel === 'Upcoming' || slotLabel === 'All Slots') return slotDate.isAfter(today.subtract(1, "day")) && slotDate.isBefore(today.add(30, "day"));
+                    return slotDate.isAfter(today.subtract(30, "day")) && slotDate.isBefore(today.add(1, "day"));
+                }
+                return true;
+            }).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()); // sort latest first
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err || 'Error filtering data' })
+        } finally {
+            setDataLoading(false);
+        }
     }, [data, timeLabel]);
 
     const handleSickLeaveSubmit = async (item) => {
@@ -108,7 +116,7 @@ const Slots = () => {
         }
     }
 
-    // console.log(filteredData);
+    // console.log(data.map(item => dayjs(item.date).format('DD-MM-YYYY')));
 
     return (
         <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>

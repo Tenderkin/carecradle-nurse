@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const loadToken = async () => {
             const savedToken = await AsyncStorage.getItem('token');
-            // console.log(savedToken);
+            console.log(savedToken);
             const savedPhoneNumber = await AsyncStorage.getItem('userPhoneNumber');
             if (savedToken) {
                 setPhoneNumber(savedPhoneNumber);

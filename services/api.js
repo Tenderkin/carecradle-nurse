@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import { router } from "expo-router";
 import Toast from "react-native-toast-message";
 
 const BASE_URL = process.env.EXPO_PUBLIC_URL;
@@ -61,6 +62,10 @@ export const AxiosServices = {
             return response;
         } catch (error) {
             console.log("api error", error)
+            if (error?.response?.data?.message === 'Nurse not found' && error?.response?.status === 404) {
+                await AsyncStorage.removeItem("token");
+                router.replace('/(auth)');
+            }
             if (
                 (error.response?.status === 403 &&
                     error.response?.data?.message === "Invalid session token") ||

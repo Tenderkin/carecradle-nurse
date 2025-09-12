@@ -172,13 +172,13 @@ const MyProfile = () => {
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
                     if (res?.data?.profile?.document) {
-                        setSelectedDocs(
-                            res?.data?.profile?.document.map((doc, idx) => ({
-                                uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
-                                type: "application/pdf", // or detect from extension
-                                name: doc.split("/").pop() || `doc_${idx}.pdf`,
-                            }))
-                        );
+                        // setSelectedDocs(
+                        //     res?.data?.profile?.document.map((doc, idx) => ({
+                        //         uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
+                        //         type: "application/pdf", // or detect from extension
+                        //         name: doc.split("/").pop() || `doc_${idx}.pdf`,
+                        //     }))
+                        // );
                     }
 
                     if (res?.data?.profile?.time) {
@@ -311,7 +311,7 @@ const MyProfile = () => {
     };
 
 
-    // console.log(values.time);
+    // console.log(data);
     return (
         <>
             <Stack.Screen options={{
@@ -638,7 +638,7 @@ const MyProfile = () => {
                                             setFieldValue('time', slot);
                                             setSelectedSlot(slot);
                                         }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                            <TimeIcon color={selectedSlot === slot ? '#5F47FF' : '#888888'} />
+                                            <TimeIcon size={18} color={selectedSlot === slot ? '#5F47FF' : '#252525'} />
                                             <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className={`${Platform.OS === 'ios' ? 'text-[8px] font-inter' : 'text-xs font-inter'}`}>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (

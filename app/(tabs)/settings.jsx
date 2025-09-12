@@ -121,7 +121,7 @@ const Settings = () => {
                                     headerTxt: 'Terms & Conditions',
                                     content: policyData?.termsAndConditions
                                 }
-                            })} className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                            })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="info" size={24} color="black" />
                                     <Text className='text-[#252525] ml-4 text-lg font-inter-medium'>Terms & Conditions</Text>
@@ -134,7 +134,7 @@ const Settings = () => {
                                     headerTxt: 'Privacy Policies',
                                     content: policyData?.privacyPolicy
                                 }
-                            })} className='flex-row pb-4 border-b border-b-[#D1D1D1] border-dashed items-center justify-between'>
+                            })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="privacy-tip" size={24} color="black" />
                                     <Text className='text-[#252525] ml-4 text-lg font-inter-medium'>Privacy & Policy</Text>
