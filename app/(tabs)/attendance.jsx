@@ -1,8 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
@@ -41,9 +41,9 @@ const Attendance = () => {
         { label: 'Filter', value: 'Filter' },
     ];
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         fetchAttendance();
-    }, [optionSelected]);
+    }, [optionSelected]));
 
     const onRefresh = useCallback(() => {
         setRefreshing(true);

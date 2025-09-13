@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Dimensions, Image, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -72,9 +72,9 @@ const Slots = () => {
         slotFetch();
     }, [timeLabel, slotLabel]);
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         slotFetch();
-    }, [slotLabel]);
+    }, [slotLabel]));
 
     const filteredData = useMemo(() => {
         try {
@@ -108,9 +108,11 @@ const Slots = () => {
             formdata.append('subscriptionId', item.subscriptionId);
             formdata.append('dateId', item.dateId);
             const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
-            if (res?.status === 200) console.log(res?.data);
+            if (res?.status === 200) {
+                Toast.show({ type: 'error', text2: res?.data?.message || "Network Error" });
+                console.log(res?.data);
+            }
         } catch (err) {
-
             Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             console.log(err);
         }

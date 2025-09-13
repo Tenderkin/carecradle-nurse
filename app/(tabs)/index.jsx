@@ -1,8 +1,8 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -22,7 +22,7 @@ export default function Home() {
   const [todaySlots, setTodaySlots] = useState([]);
   const { count } = useAuth();
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const profileFetch = async () => {
       try {
         setDataLoading(true);
@@ -42,7 +42,24 @@ export default function Home() {
       }
     };
     profileFetch();
-  }, []);
+  }, []));
+
+  const handleSickLeaveSubmit = async (item) => {
+    try {
+      const formdata = new FormData();
+      // console.log(item)
+      formdata.append('subscriptionId', item.subscriptionId);
+      formdata.append('dateId', item.dateId);
+      const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
+      if (res?.status === 200) {
+        Toast.show({ type: 'error', text2: res?.data?.message || "Network Error" });
+        console.log(res?.data);
+      }
+    } catch (err) {
+      Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+      console.log(err);
+    }
+  }
 
   return (
     <View className="flex-1 relative">
@@ -132,7 +149,7 @@ export default function Home() {
             {todaySlots?.length > 0 ? (
               <View className="w-full items-center mt-5 gap-y-2">
                 {todaySlots?.map((slot, idx) => (
-                  <SlotCard key={idx} item={slot} />
+                  <SlotCard key={idx} item={slot} onSubmit={handleSickLeaveSubmit} />
                 ))}
               </View>
             ) : (

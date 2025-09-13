@@ -3,8 +3,8 @@ import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Constants from "expo-constants";
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Dimensions, ImageBackground, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -25,10 +25,10 @@ const Settings = () => {
 
     const version = Constants.expoConfig.version ?? "1.1.1";
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         getRating();
         getHelpAndSupport();
-    }, [])
+    }, []));
 
     const getRating = async () => {
         try {
