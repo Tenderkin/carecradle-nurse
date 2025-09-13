@@ -1,12 +1,34 @@
 import Feather from "@expo/vector-icons/Feather";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Platform, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 import { WebView } from "react-native-webview";
+import { AxiosServices } from "../../services/api";
 
 const OtherInfo = () => {
     const insets = useSafeAreaInsets();
-    const { headerTxt, content } = useLocalSearchParams();
+    const { headerTxt } = useLocalSearchParams();
+    const [policyData, setPolicyData] = useState({});
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        getPolicies();
+    }, [])
+
+    const getPolicies = async () => {
+        try {
+            setIsLoading(true);
+            const res = await AxiosServices.request('/nurse/get-policies', 'GET');
+            if (res?.status === 200) setPolicyData(res?.data);
+        } catch (err) {
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
+            console.log(err);
+        } finally {
+            setIsLoading(false);
+        }
+    }
 
     return (
         <>
@@ -39,10 +61,15 @@ const OtherInfo = () => {
                     ),
                 }}
             />
-            <WebView
-                originWhitelist={["*"]}
-                source={{
-                    html: `
+            {isLoading ? (
+                <View className='flex-1 justify-center items-center'>
+                    <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                </View>
+            ) : (
+                <WebView
+                    originWhitelist={["*"]}
+                    source={{
+                        html: `
                         <html>
                             <head>
                                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,12 +77,13 @@ const OtherInfo = () => {
                                     body { font-size: 16px; color: #333; line-height: 1.6; padding: 16px; }
                                 </style>
                             </head>
-                            <body>${content}</body>
+                            <body>${headerTxt === 'Terms & Conditions' && !isLoading ? policyData?.termsAndConditions : policyData?.privacyPolicy}</body>
                         </html>
                     `,
-                }}
-                className="flex-1 m-3"
-            />
+                    }}
+                    className="flex-1 m-3"
+                />
+            )}
         </>
     );
 };

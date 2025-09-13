@@ -173,13 +173,13 @@ const MyProfile = () => {
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
                     if (res?.data?.profile?.document) {
-                        // setSelectedDocs(
-                        //     res?.data?.profile?.document.map((doc, idx) => ({
-                        //         uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
-                        //         type: "application/pdf", // or detect from extension
-                        //         name: doc.split("/").pop() || `doc_${idx}.pdf`,
-                        //     }))
-                        // );
+                        setSelectedDocs(
+                            res?.data?.profile?.document.map((doc, idx) => ({
+                                uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
+                                type: "application/pdf", // or detect from extension
+                                name: doc.split("/").pop() || `doc_${idx}.pdf`,
+                            }))
+                        );
                     }
 
                     if (res?.data?.profile?.time) {

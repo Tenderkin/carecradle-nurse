@@ -20,7 +20,6 @@ const Settings = () => {
     const [visible, setModalVisible] = useState(false);
     const [visible2, setModalVisible2] = useState(false);
     const { nurseLogout, count } = useAuth();
-    const [policyData, setPolicyData] = useState({});
     const [helpData, setHelpData] = useState({});
     const [rating, setRating] = useState(0);
 
@@ -28,7 +27,6 @@ const Settings = () => {
 
     useEffect(() => {
         getRating();
-        getPolicies();
         getHelpAndSupport();
     }, [])
 
@@ -42,15 +40,6 @@ const Settings = () => {
         }
     }
 
-    const getPolicies = async () => {
-        try {
-            const res = await AxiosServices.request('/nurse/get-policies', 'GET');
-            if (res?.status === 200) setPolicyData(res?.data);
-        } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
-            console.log(err);
-        }
-    }
 
     const getHelpAndSupport = async () => {
         try {
@@ -119,7 +108,6 @@ const Settings = () => {
                                 pathname: '/otherinfo',
                                 params: {
                                     headerTxt: 'Terms & Conditions',
-                                    content: policyData?.termsAndConditions
                                 }
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
@@ -132,7 +120,6 @@ const Settings = () => {
                                 pathname: '/otherinfo',
                                 params: {
                                     headerTxt: 'Privacy Policies',
-                                    content: policyData?.privacyPolicy
                                 }
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>

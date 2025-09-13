@@ -15,6 +15,7 @@ export const NotificationProvider = ({ children }) => {
     const notificationListener = useRef();
     const responseListener = useRef();
     const { getNotifications } = useAuth();
+    const { token } = useAuth();
 
 
     useEffect(() => {
@@ -22,7 +23,7 @@ export const NotificationProvider = ({ children }) => {
             console.log("🔔 Notification Received: ", notification);
             console.log("badge for testing", notification.request.content.badge);
         });
-        getNotifications()
+        if (token) getNotifications();
         responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
             console.log(
                 "🔔 Notification Response: ",

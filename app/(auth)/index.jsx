@@ -104,7 +104,15 @@ const Index = () => {
                             )}
                             <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
                                 <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
-                                <Text className="text-sm text-[#252525] font-nunito-medium">Accept Terms & Condition</Text>
+                                <View className='flex-row'>
+                                    <Text className="text-sm text-[#252525] font-nunito-medium">Accept</Text>
+                                    <Text onPress={() => router.navigate({
+                                        pathname: '/otherinfo',
+                                        params: {
+                                            headerTxt: 'Terms & Conditions'
+                                        }
+                                    })} className='text-sm text-[#5F47FF] font-nunito-medium'> Terms & Conditions</Text>
+                                </View>
                             </Pressable>
                         </View>
                         <View className="gap-y-5">
