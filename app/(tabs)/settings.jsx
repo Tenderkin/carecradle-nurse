@@ -171,7 +171,7 @@ const Settings = () => {
                         <TouchableOpacity
                             onPress={() => Linking.openURL("https://analogueitsolutions.com/")}
                         >
-                            <Text className="text-sm font-arvo text-sky-400 underline pt-1 self-center">
+                            <Text className="text-sm font-arvo text-[#5F47FF] underline pt-1 self-center">
                                 &#169;Analogue IT Solutions
                             </Text>
                         </TouchableOpacity>
