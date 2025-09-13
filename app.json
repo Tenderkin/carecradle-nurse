@@ -29,7 +29,7 @@
       },
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
-        "googleMapsApiKey": "process.env.GOOGLE_MAPS_API_KEY_IOS"
+        "googleMapsApiKey": "AIzaSyA4U5lWSSkf7r44DJgJRcOL5LT6vbA_dnM"
       }
     },
     "android": {
@@ -42,7 +42,7 @@
       "googleServicesFile": "./google-services.json",
       "config": {
         "googleMaps": {
-          "apiKey": "process.env.GOOGLE_MAPS_API_KEY_ANDROID"
+          "apiKey": "AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"
         }
       }
     },
@@ -62,7 +62,7 @@
           "backgroundColor": "#ffffff"
         }
       ],
-       [
+      [
         "expo-location",
         {
           "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
@@ -74,13 +74,13 @@
           "iCloudContainerEnvironment": "Production"
         }
       ],
-       [
+      [
         "expo-image-picker",
         {
           "photosPermission": "The app accesses your photos to let you share them with your friends."
         }
       ],
-       [
+      [
         "expo-web-browser",
         {
           "experimentalLauncherActivity": true

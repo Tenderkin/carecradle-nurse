@@ -124,11 +124,12 @@ const MyProfile = () => {
                 const res = await AxiosServices.request(`/nurse/${path}`, fromWhere !== undefined ? 'POST' : 'PUT', formdata);
                 if (res?.status === 200) {
                     if (fromWhere === 'verification') {
-
-                        setModalVisible(true);
+                        console.log('came');
+                        setTimeout(() => {
+                            setModalVisible(true);
+                        }, 500)
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);
-
                     }
                     else router.navigate({
                         pathname: '/success',
@@ -311,7 +312,7 @@ const MyProfile = () => {
     };
 
 
-    // console.log(data);
+    console.log(errors);
     return (
         <>
             <Stack.Screen options={{

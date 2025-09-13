@@ -135,8 +135,8 @@ const Mydocuments = () => {
                 )
             }} />
             <View className='flex-1' >
-                <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 50, flex: documents?.length === 0 && 1 }}>
-                    {documents.length > 0 ? documents?.map((doc, idx) => (
+                <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 50, flex: (documents.includes(null) || documents?.length === 0) && 1 }}>
+                    {!documents.includes(null) && documents.length > 0 ? documents?.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-3'>
                             <View className='flex-row items-start gap-x-3 '>
                                 <View className='items-center bg-[#5F47FF] rounded-full p-3'>
