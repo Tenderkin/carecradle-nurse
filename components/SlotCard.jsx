@@ -77,7 +77,7 @@ const SlotCard = ({ item, onSubmit }) => {
                 ) : today(item) && item?.status === 'null' ? (
                     <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text className="text-white py-3 font-nunito text-center">Apply For Sick Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status !== 'null' && (
-                    <View className="rounded-md bg-[#d0cdff]"><Text className="text-white font-nunito py-3 text-center">{item?.status}</Text></View>
+                    <View style={{ backgroundColor: '#d0cdff', borderRadius: 6 }}><Text className="text-white font-nunito py-3 text-center">Leave Status: {item?.status}</Text></View>
                 )}
             </View>
         </View>
