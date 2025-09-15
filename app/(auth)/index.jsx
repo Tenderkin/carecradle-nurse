@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import ModableModal from '../../components/modals/modable';
 import { loginValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
@@ -18,6 +19,14 @@ const Index = () => {
     const insets = useSafeAreaInsets();
     const { token, nurseLogin } = useAuth();
     const [fcmToken, setFcmToken] = useState(null);
+
+    const [sosVisible, setSosModalVisible] = useState(false);
+
+    const handleOk = () => {
+        setSosModalVisible(false);
+        router.navigate('/countdown');
+    }
+    const isAndroid = Platform.OS === 'android';
 
     useEffect(() => {
         const getFcmToken = async () => {
@@ -62,7 +71,7 @@ const Index = () => {
     // console.log(token)
 
     return (
-        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1 }} className="mx-6">
+        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1, position: 'relative' }} className="mx-6">
             <KeyboardAvoidingView
                 keyboardVerticalOffset={insets.top}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -141,6 +150,10 @@ const Index = () => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+                <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
+            </TouchableOpacity>
+            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </SafeAreaView>
     )
 }

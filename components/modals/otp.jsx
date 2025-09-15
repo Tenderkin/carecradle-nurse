@@ -4,7 +4,7 @@ import OtpInputBox from '../OtpInputBox';
 
 const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = undefined }) => {
     const [otp, setOtp] = useState('');
-    const [timer, setTimer] = useState(5);
+    const [timer, setTimer] = useState(60);
 
     useEffect(() => {
         if (timer === 0) return;
@@ -16,6 +16,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
         return () => clearInterval(interval);
     }, [timer]);
 
+    // console.log(title);
     return (
         <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)}>
             {/* Backdrop that closes the modal */}

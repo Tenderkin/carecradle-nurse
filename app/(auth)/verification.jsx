@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import ModableModal from '../../components/modals/modable';
 import OtpInputBox from '../../components/OtpInputBox';
 import { verificationValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
@@ -18,6 +19,14 @@ const Verification = () => {
     const [timer, setTimer] = useState(60);
     const [isLoading, setIsLoading] = useState(false);
     const { nurseVerify } = useAuth();
+
+    const [sosVisible, setSosModalVisible] = useState(false);
+
+    const handleOk = () => {
+        setSosModalVisible(false);
+        router.navigate('/countdown');
+    }
+    const isAndroid = Platform.OS === 'android';
 
     useEffect(() => {
         if (timer === 0) return;
@@ -103,7 +112,10 @@ const Verification = () => {
                     showsVerticalScrollIndicator={false}
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-                    <Text className="mt-12 font-nunito text-4xl">OTP Verification</Text>
+                    <View className='flex-1 mt-6 items-center justify-center'>
+                        <Text className="font-nunito text-4xl">OTP Verification</Text>
+                        <Text className="font-nunito text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
+                    </View>
                     <OtpInputBox
                         digits={4}
                         value={values.otp}
@@ -120,7 +132,7 @@ const Verification = () => {
                         onPress={handleSubmit}
                         style={{ paddingVertical: isLoading ? 0 : 12 }}
                         disabled={isLoading}
-                        className="bg-[#5F47FF] w-full justify-center items-center overflow-hidden rounded-md"
+                        className="bg-[#5F47FF] w-full mt-14 justify-center items-center overflow-hidden rounded-md"
                     >
                         {isLoading ? (
                             <Image
@@ -135,6 +147,10 @@ const Verification = () => {
                     {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
                 </ScrollView>
             </KeyboardAvoidingView>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 mx-6 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+                <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
+            </TouchableOpacity>
+            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </>
     )
 }

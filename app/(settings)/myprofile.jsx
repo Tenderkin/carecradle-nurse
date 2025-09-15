@@ -321,7 +321,7 @@ const MyProfile = () => {
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="#5F47FF" />
                         </TouchableOpacity>
-                        <Text className='text-[#252525] text-xl font-nunito-medium'>Profile</Text>
+                        <Text className='text-[#252525] text-xl font-nunito-medium'>{fromWhere ? 'Profile' : 'My Profile Details'}</Text>
                     </View>
                 )
             }} />
@@ -658,16 +658,22 @@ const MyProfile = () => {
                             <Text className="text-[#252525] font-nunito text-lg">
                                 Address *
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+
+                            <View className="rounded-md bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                    placeholder=""
+                                    className="px-4 py-4 font-nunito text-gray-800"
+                                    placeholder="Enter full address"
                                     value={values.address}
                                     onChangeText={(text) => setFieldValue('address', text)}
+                                    multiline={true}               
+                                    numberOfLines={4}              
+                                    textAlignVertical="top"
                                 />
                             </View>
                             {errors?.address && touched?.address && (
-                                <Text className='text-sm ml-2 font-nunito text-[#DE1616]'>{errors.address}</Text>
+                                <Text className="text-sm ml-2 font-nunito text-[#DE1616]">
+                                    {errors.address}
+                                </Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
@@ -680,7 +686,7 @@ const MyProfile = () => {
                             </TouchableOpacity>
                             <Text className='text-[#4F4F4F] font-nunito text-sm'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
                         </View>
-                        {(selectedDocs?.length > 0 && !selectedDocs.includes(null) ) && selectedDocs.map((doc, idx) => (
+                        {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
                             <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
                                 <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
                                 <Text className='text-[#252525] font-nunito-medium flex-1'>{doc.name || doc}</Text>

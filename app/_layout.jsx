@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, Dimensions, Image } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
@@ -76,6 +77,7 @@ export default function RootLayout() {
                 <Stack.Screen name='(others)' />
                 <Stack.Screen name="+not-found" />
               </Stack>
+              <StatusBar style="dark" backgroundColor='white' />
             </NotificationProvider>
           </AuthProvider>
           <Toast position="bottom" />
