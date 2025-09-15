@@ -16,7 +16,7 @@ import { AxiosServices } from '../../services/api';
 
 const Settings = () => {
     const insets = useSafeAreaInsets();
-    const { width } = Dimensions.get('window');
+    const { width, height } = Dimensions.get('screen');
     const [visible, setModalVisible] = useState(false);
     const [visible2, setModalVisible2] = useState(false);
     const { nurseLogout, count } = useAuth();
@@ -80,7 +80,7 @@ const Settings = () => {
                     <View className='gap-y-5'>
                         <Text className='text-[#252525] text-lg font-nunito-medium'>Personal Information</Text>
                         <View className='flex-row gap-x-6'>
-                            <TouchableOpacity onPress={() => router.navigate('/myprofile')} style={{ height: width * 0.25 }} className='flex relative bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
+                            <TouchableOpacity onPress={() => router.navigate('/myprofile')} className='flex relative gap-y-3 bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                                 <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Profile Details</Text>
                                 <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
                                 {rating !== 0 && (
@@ -90,7 +90,7 @@ const Settings = () => {
                                     </View>
                                 )}
                             </TouchableOpacity>
-                            <TouchableOpacity onPress={() => router.navigate('/mydocuments')} style={{ height: width * 0.25 }} className='flex bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
+                            <TouchableOpacity onPress={() => router.navigate('/mydocuments')} className='flex bg-white gap-y-3 rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                                 <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Documents</Text>
                                 <DocsIcon />
                             </TouchableOpacity>

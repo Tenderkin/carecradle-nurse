@@ -262,7 +262,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                         </View>
                         <View className='flex-row items-center gap-x-3'>
                             <LocationIcon size={16} color='#252525' />
-                            <Text className='text-sm font-nunito text-[#252525]'>{data.address}</Text>
+                            <Text className='text-sm flex-1 font-nunito text-[#252525]'>{data.address}</Text>
                         </View>
                     </View>
                 </TouchableOpacity>
@@ -328,7 +328,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     )}
                     <View className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
                         <MaterialIcons name="camera-alt" size={14} color="black" />
-                        <Text className='text-sm font-nunito text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
+                        <Text className='text-sm flex-1 font-nunito text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
                     </View>
                 </View>
             </View>

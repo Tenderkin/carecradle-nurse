@@ -112,9 +112,9 @@ const Verification = () => {
                     showsVerticalScrollIndicator={false}
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
-                    <View className='flex-1 mt-6 items-center justify-center'>
-                        <Text className="font-nunito text-4xl">OTP Verification</Text>
-                        <Text className="font-nunito text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
+                    <View className='mt-6'>
+                        <Text className="font-nunito text-center text-4xl">OTP Verification</Text>
+                        <Text className="font-nunito text-center text-sm text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
                     </View>
                     <OtpInputBox
                         digits={4}

@@ -13,7 +13,7 @@ import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 export default function Home() {
-  const { width } = Dimensions.get('screen');
+  const { width, height } = Dimensions.get('screen');
   const insets = useSafeAreaInsets();
   const [profileData, setProfileData] = useState({});
   const [rating, setRating] = useState(0);
@@ -112,7 +112,7 @@ export default function Home() {
           </View>
 
           {/* Summary Card */}
-          <View className="flex-row h-44 bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
+          <View style={{ height: height * 0.2 }} className="flex-row bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
             <View className="justify-between">
               <Text className="text-[#252525] font-nunito-medium">Summery Card</Text>
               <View>
