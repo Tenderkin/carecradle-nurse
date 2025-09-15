@@ -33,11 +33,11 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     return (
         <>
             <View className="relative">
-                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25' }}>
+                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 rounded-full' style={{ top: isAndroid ? -42 : -47, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25' }}>
                     <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
                 </TouchableOpacity>
-                <ImageBackground imageStyle={{ resizeMode: 'contain', width: width }} source={require('../assets/images/navbar.png')}>
-                    <View style={{ columnGap: 40, paddingHorizontal: 25, paddingBottom: 8, paddingTop: 10 }} className="flex-row">
+                <ImageBackground imageStyle={{ resizeMode: 'stretch', width: width }} source={require('../assets/images/navbar.png')}>
+                    <View style={{ columnGap: 40, paddingHorizontal: 25, paddingTop: 10 }} className="flex-row">
                         {state.routes.map((route, index) => {
                             const isFocused = state.index === index;
                             const Icon = icons[route.name];
@@ -77,7 +77,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                         })}
                     </View>
                 </ImageBackground>
-                <View style={{ height: 20, paddingTop: 30 }} className="w-full bg-white" />
+                <View style={{ height: 30, paddingTop: 30 }} className="w-full bg-white" />
             </View>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
             {/* <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" /> */}
