@@ -112,7 +112,7 @@ export default function Home() {
           </View>
 
           {/* Summary Card */}
-          <View style={{ height: height * 0.2 }} className="flex-row bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
+          <View style={{ height: height * 0.175 }} className="flex-row bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
             <View className="justify-between">
               <Text className="text-[#252525] font-nunito-medium">Summery Card</Text>
               <View>
