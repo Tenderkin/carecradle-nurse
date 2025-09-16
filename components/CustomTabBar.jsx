@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Dimensions, ImageBackground, Platform, Text, TouchableOpacity, View } from "react-native";
+import { RFValue } from "react-native-responsive-fontsize";
 import HomeIcon from "../assets/SVGs/home";
 import SettingIcon from "../assets/SVGs/setting";
 import SlotIcon from "../assets/SVGs/slot";
@@ -25,6 +26,11 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     const { width } = Dimensions.get("screen")
     const [sosVisible, setSosModalVisible] = useState(false);
 
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
+
     const handleOk = () => {
         setSosModalVisible(false);
         router.navigate('/countdown');
@@ -34,10 +40,10 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
         <>
             <View className="relative">
                 <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 rounded-full' style={{ top: isAndroid ? -42 : -47, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25' }}>
-                    <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
+                    <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
                 </TouchableOpacity>
                 <ImageBackground imageStyle={{ resizeMode: 'stretch', width: width }} source={require('../assets/images/navbar.png')}>
-                    <View style={{ columnGap: 40, paddingHorizontal: 25, paddingTop: 10 }} className="flex-row">
+                    <View style={{ columnGap: 40, marginHorizontal: 25, paddingTop: 10 }} className="flex-row">
                         {state.routes.map((route, index) => {
                             const isFocused = state.index === index;
                             const Icon = icons[route.name];
@@ -71,7 +77,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                                     >
                                         <Icon size={22} color={isFocused ? "#5F47FF" : "#888888"} />
                                     </View>
-                                    {isFocused && <Text className="font-nunito-medium" style={{ marginLeft: 7, color: "#5F47FF" }}>{title[route.name]}</Text>}
+                                    {isFocused && <Text className="font-nunito-medium" style={{ marginLeft: 7, color: "#5F47FF", fontSize: normalizeFont(12) }}>{title[route.name]}</Text>}
                                 </TouchableOpacity>
                             );
                         })}

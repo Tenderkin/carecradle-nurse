@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import LoadingModal from '../../components/modals/loading';
@@ -21,6 +22,11 @@ export default function Home() {
   const [dataLoading, setDataLoading] = useState(false);
   const [todaySlots, setTodaySlots] = useState([]);
   const { count } = useAuth();
+
+  const normalizeFont = (size) => {
+    const deviceBased = RFValue(size);
+    return deviceBased * 0.9;
+  };
 
   useFocusEffect(useCallback(() => {
     const profileFetch = async () => {
@@ -94,7 +100,7 @@ export default function Home() {
               {rating !== 0 && (
                 <View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                   <AntDesign name="star" size={12} color="black" />
-                  <Text className="text-sm font-nunito mt-[2px]">{rating}</Text>
+                  <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito mt-[2px]">{rating}</Text>
                 </View>
               )}
             </View>
@@ -103,21 +109,21 @@ export default function Home() {
 
           {/* Welcome */}
           <View className="gap-y-1">
-            <Text className="text-[#5F47FF] text-2xl font-nunito-bold">
+            <Text style={{ fontSize: normalizeFont(18) }} className="text-[#5F47FF] flex-1 font-nunito-bold">
               Welcome, {profileData.fullName}!
             </Text>
-            <Text className="text-[#252525] font-nunito">
-              Thank you for being a part of our caregiving{'\n'} family.
+            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito">
+              Thank you for being a part of our caregiving family.
             </Text>
           </View>
 
           {/* Summary Card */}
           <View style={{ height: height * 0.175 }} className="flex-row bg-[#ECEEFF] rounded-xl py-3 px-6 justify-between shadow-black/100 shadow-2xl">
             <View className="justify-between">
-              <Text className="text-[#252525] font-nunito-medium">Summery Card</Text>
+              <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">Summery Card</Text>
               <View>
-                <Text className="text-[#252525] font-nunito">Today Slot</Text>
-                <Text className="text-4xl font-nunito-semibold">
+                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Today Slot</Text>
+                <Text style={{ fontSize: normalizeFont(28) }} className="font-nunito-semibold">
                   {summeryData?.todaySlotCount < 9
                     ? `0${summeryData.todaySlotCount}`
                     : summeryData.todaySlotCount}
@@ -128,8 +134,8 @@ export default function Home() {
               style={{ width: width * 0.3 }}
               className="bg-[#5E36F5] rounded-lg justify-between py-2 px-4"
             >
-              <Text className="text-white font-nunito">Attendance hours in this week.</Text>
-              <Text className="text-white text-lg font-nunito-medium">
+              <Text style={{ fontSize: normalizeFont(12) }} className="text-white flex-1 font-nunito">Attendance hours in this week.</Text>
+              <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium">
                 {summeryData?.attendanceHoursThisWeek}
               </Text>
             </View>
@@ -138,7 +144,7 @@ export default function Home() {
           {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
             <View className="flex-row justify-between items-center">
-              <Text className="text-[#252525] font-nunito-medium">Your Schedule</Text>
+              <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">Your Schedule</Text>
               {todaySlots?.length > 0 && (
                 <TouchableOpacity onPress={() => router.navigate('/slots')}>
                   <Feather name="chevron-right" size={20} color="black" />
@@ -159,7 +165,7 @@ export default function Home() {
                   style={{ height: width * 0.3, width: width * 0.3 }}
                   source={require('../../assets/images/no_schedule.png')}
                 />
-                <Text className="font-nunito text-sm">No Schedules for Now</Text>
+                <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito">No Schedules for Now</Text>
               </View>
             )}
           </View>

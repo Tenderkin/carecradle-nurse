@@ -1,15 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Text, TouchableOpacity } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 
 const Notification = ({ count }) => {
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
     return (
         <TouchableOpacity onPress={() => router.navigate('(others)/notifications')} className="relative">
             {/* Small Badge */}
             {count !== 0 && (
                 <Text
-                    className="absolute text-center font-nunito-bold bg-white rounded-full text-xs text-black"
-                    style={{ paddingHorizontal: 3, paddingVertical: 0, zIndex: 10, top: 0, right: 0 }}
+                    className="absolute text-center font-nunito-bold bg-white rounded-full text-black"
+                    style={{ paddingHorizontal: 3, paddingVertical: 0, zIndex: 10, top: 0, right: 0, fontSize: normalizeFont(8) }}
                 >
                     {count}
                 </Text>

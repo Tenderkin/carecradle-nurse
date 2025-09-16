@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import DateTimePickerModal from "react-native-modal-datetime-picker";
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
@@ -28,6 +29,11 @@ const Attendance = () => {
 
     const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
     const [selectedDate, setSelectedDate] = useState(null);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     const options = [
         { id: 1, name: 'Current Slots' },
@@ -145,25 +151,27 @@ const Attendance = () => {
                     >
                         <Feather name="chevron-left" size={24} color="black" />
                     </TouchableOpacity>
-                    <Text className="text-[#252525] text-xl font-nunito-medium">Attendance</Text>
+                    <Text style={{ fontSize: normalizeFont(16) }} className="text-[#252525] font-nunito-medium">Attendance</Text>
                 </View>
                 <Notification count={count} />
             </View>
 
             {/* Options Toggle */}
-            <View className="bg-white flex-row items-center rounded-xl px-4 py-3 justify-between">
+            <View className="bg-white flex-row items-center rounded-xl px-4 py-3">
                 {options.map((option) => (
                     <TouchableOpacity
                         onPress={() => {
-                            setData([]);
-                            setDataLoading(true);
+                            if (optionSelected !== option.name) {
+                                setDataLoading(true);
+                                setData([]);
+                            }
                             setSearchText('');
                             setTimeLabel('Weekly');
                             setOptionSelected(option.name);
                         }}
                         key={option.id}
                         className={
-                            `px-3
+                            `px-3 flex-1
                             ${optionSelected === option.name
                                 ? 'bg-[#5F47FF] py-3 rounded-full'
                                 : ''}`
@@ -172,9 +180,10 @@ const Attendance = () => {
                         <Text
                             className={
                                 optionSelected === option.name
-                                    ? 'text-white font-nunito text-center'
-                                    : 'text-center font-nunito'
+                                    ? 'text-white font-nunito-medium text-center'
+                                    : 'text-center font-nunito-medium'
                             }
+                            style={{ fontSize: normalizeFont(10) }}
                         >
                             {option.name}
                         </Text>
@@ -186,12 +195,11 @@ const Attendance = () => {
             {optionSelected === 'Previous Slots' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
                     <View className="flex flex-row items-center mb-6 justify-between gap-x-8 flex-wrap">
-                        <Text className="text-lg text-[#252525] font-nunito-medium">
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">
                             Attendance History
                         </Text>
                         <Dropdown
                             data={slotTimeOptions}
-
                             style={{
                                 flex: 1,
                                 borderRadius: 99,
@@ -202,12 +210,12 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: 12,
+                                fontSize: normalizeFont(12),
                                 fontFamily: 'nunitoMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: 12,
+                                fontSize: normalizeFont(12),
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center',
@@ -231,11 +239,12 @@ const Attendance = () => {
                             renderRightIcon={() => null}
                             onChange={(item) => {
                                 setTimeLabel(item.value);
+                                setSelectedDate('');
                             }}
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
+                                        <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -249,7 +258,7 @@ const Attendance = () => {
                                 onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
                                 className="pl-8 flex-1"
                             >
-                                <Text className="text-[#4F4F4F] font-nunito">
+                                <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
                                     {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
                                 </Text>
                             </TouchableOpacity>
@@ -290,7 +299,7 @@ const Attendance = () => {
                             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
-                        <Text className="text-center font-nunito text-gray-500">No records found</Text>
+                        <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
                     )}
 
                 </View>
@@ -312,13 +321,13 @@ const Attendance = () => {
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                 />
             ) : optionSelected === 'Current Slots' && (
-                <Text className="text-center font-nunito text-gray-500">No records found</Text>
+                <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
             )}
 
             {optionSelected === 'Leaves' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
                     <View className="flex-row items-center mb-6 justify-between gap-x-20">
-                        <Text className="text-lg font-nunito-medium text-[#252525]">
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-lg font-nunito-medium text-[#252525]">
                             Leaves History
                         </Text>
                         <Dropdown
@@ -334,12 +343,12 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: 12,
+                                fontSize: normalizeFont(12),
                                 fontFamily: 'nunitoMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: 12,
+                                fontSize: normalizeFont(12),
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center',
@@ -363,11 +372,12 @@ const Attendance = () => {
                             renderRightIcon={() => null}
                             onChange={(item) => {
                                 setTimeLabel(item.value);
+                                setSelectedDate('');
                             }}
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: 12 }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
+                                        <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -382,7 +392,7 @@ const Attendance = () => {
                                 onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
                                 className="pl-8 flex-1"
                             >
-                                <Text className="text-[#4F4F4F] font-nunito">
+                                <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
                                     {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
                                 </Text>
                             </TouchableOpacity>
@@ -423,7 +433,7 @@ const Attendance = () => {
                             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
                         />
                     ) : (
-                        <Text className="text-center font-nunito text-gray-500">No records found</Text>
+                        <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
                     )}
 
                 </View>

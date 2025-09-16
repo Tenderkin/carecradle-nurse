@@ -6,6 +6,7 @@ import Constants from "expo-constants";
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Dimensions, ImageBackground, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import DocsIcon from '../../assets/SVGs/docs';
@@ -24,6 +25,11 @@ const Settings = () => {
     const [rating, setRating] = useState(0);
 
     const version = Constants.expoConfig.version ?? "1.1.1";
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     useFocusEffect(useCallback(() => {
         getRating();
@@ -73,25 +79,25 @@ const Settings = () => {
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-nunito-medium'>Settings</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>Settings</Text>
                         </View>
                         <Notification count={count} />
                     </View>
                     <View className='gap-y-5'>
-                        <Text className='text-[#252525] text-lg font-nunito-medium'>Personal Information</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium'>Personal Information</Text>
                         <View className='flex-row gap-x-6'>
                             <TouchableOpacity onPress={() => router.navigate('/myprofile')} className='flex relative gap-y-3 bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
-                                <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Profile Details</Text>
+                                <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium'>My{'\n'}Profile Details</Text>
                                 <FontAwesome5 name="user-alt" size={14} color="#5F47FF" />
                                 {rating !== 0 && (
                                     <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                                         <AntDesign name="star" size={12} color="black" />
-                                        <Text className="text-sm font-nunito mt-[2px]">{rating}</Text>
+                                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito mt-[2px]">{rating}</Text>
                                     </View>
                                 )}
                             </TouchableOpacity>
                             <TouchableOpacity onPress={() => router.navigate('/mydocuments')} className='flex bg-white gap-y-3 rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
-                                <Text className='text-[#252525] font-nunito-medium'>My{'\n'}Documents</Text>
+                                <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium'>My{'\n'}Documents</Text>
                                 <DocsIcon />
                             </TouchableOpacity>
                         </View>
@@ -102,7 +108,7 @@ const Settings = () => {
                     </View> */}
                     </View>
                     <View className='p-5 bg-white gap-y-5 rounded-xl'>
-                        <Text className='text-[#252525] text-xl font-nunito-medium'>Other Information</Text>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>Other Information</Text>
                         <View className='p-4 bg-[#ECEEFF] gap-y-5 rounded-xl'>
                             <TouchableOpacity onPress={() => router.navigate({
                                 pathname: '/otherinfo',
@@ -112,7 +118,7 @@ const Settings = () => {
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="info" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Terms & Conditions</Text>
+                                    <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] ml-4 font-nunito-medium'>Terms & Conditions</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
@@ -124,7 +130,7 @@ const Settings = () => {
                             })} style={{ borderStyle: "dashed" }} className='flex-row pb-4 border-b border-b-[#D1D1D1] items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="privacy-tip" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Privacy & Policy</Text>
+                                    <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] ml-4 font-nunito-medium'>Privacy & Policy</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
@@ -137,19 +143,19 @@ const Settings = () => {
                             })} className='flex-row pb-4 items-center justify-between'>
                                 <View className='flex-row'>
                                     <MaterialIcons name="help" size={24} color="black" />
-                                    <Text className='text-[#252525] ml-4 text-lg font-nunito-medium'>Help & Support</Text>
+                                    <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] ml-4 font-nunito-medium'>Help & Support</Text>
                                 </View>
                                 <Feather name="chevron-right" size={24} color="black" />
                             </TouchableOpacity>
                         </View>
                     </View>
                     <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md">
-                        <Text className="text-white font-nunito text-lg text-center py-3">Logout</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito text-center py-3">Logout</Text>
                     </TouchableOpacity>
                 </View>
                 <View className="items-center my-8 justify-center">
                     {Platform.OS !== "web" && (
-                        <Text className="text-sm font-fira text-gray-400 text-center self-center">
+                        <Text style={{ fontSize: normalizeFont(10) }} className="font-fira text-gray-400 text-center self-center">
                             Version {version}
                         </Text>
                     )}
@@ -158,7 +164,7 @@ const Settings = () => {
                         <TouchableOpacity
                             onPress={() => Linking.openURL("https://analogueitsolutions.com/")}
                         >
-                            <Text className="text-sm font-arvo text-[#5F47FF] underline pt-1 self-center">
+                            <Text style={{ fontSize: normalizeFont(10) }} className="font-arvo text-[#5F47FF] underline pt-1 self-center">
                                 &#169;Analogue IT Solutions
                             </Text>
                         </TouchableOpacity>

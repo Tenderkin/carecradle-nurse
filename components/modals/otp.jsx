@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 import OtpInputBox from '../OtpInputBox';
 
 const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = undefined }) => {
     const [otp, setOtp] = useState('');
     const [timer, setTimer] = useState(60);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     useEffect(() => {
         if (timer === 0) return;
@@ -31,7 +37,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                 {/* Catch taps inside modal to prevent closing */}
                 <TouchableWithoutFeedback>
                     <View style={{ rowGap: 22, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
-                        <Text className='text-center text-lg font-nunito-medium'>{title}</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-nunito-medium'>{title}</Text>
                         <OtpInputBox
                             autoFocus
                             digits={4}
@@ -41,9 +47,9 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                         />
 
                         <TouchableOpacity onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
-                            <Text className="text-white font-nunito text-lg py-3 text-center">Confirm</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
-                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text className="text-xs text-center font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={() => { handleResend(); setTimer(60); }}><Text className="text-xs font-nunito text-center">RESEND</Text></TouchableOpacity>)}
+                        {title !== 'Enter OTP For Check-In.' && (timer > 0 ? <Text style={{ fontSize: normalizeFont(9.5) }} className="text-center font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={() => { handleResend(); setTimer(60); }}><Text style={{ fontSize: normalizeFont(9.5) }} className="font-nunito text-center">RESEND</Text></TouchableOpacity>)}
 
                     </View>
                 </TouchableWithoutFeedback>

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import { Alert, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import ModableModal from '../../components/modals/modable';
@@ -21,6 +22,11 @@ const Index = () => {
     const [fcmToken, setFcmToken] = useState(null);
 
     const [sosVisible, setSosModalVisible] = useState(false);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     const handleOk = () => {
         setSosModalVisible(false);
@@ -86,18 +92,19 @@ const Index = () => {
                         <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     </View>
                     <View className="flex mt-8">
-                        <Text className="text-4xl text-start font-nunito-medium">Login</Text>
+                        <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-medium">Login</Text>
                         <View className="w-full my-10 gap-y-3">
-                            <Text className="text-[#252525] font-nunito text-lg">
-                                Mobile number
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito">
+                                Mobile Number
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
                                 <View className="px-2 py-4 border-r-[0.5px]">
-                                    <Text className="text-[#252525] font-nunito-medium">+91</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] flex-1 font-nunito-medium">+91</Text>
                                 </View>
                                 <TextInput
                                     maxLength={10}
                                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    style={{ fontSize: normalizeFont(12) }}
                                     placeholder="Enter your number"
                                     placeholderTextColor={'#888888'}
                                     keyboardType="phone-pad"
@@ -109,18 +116,18 @@ const Index = () => {
                                 />
                             </View>
                             {errors.phoneNumber && touched.phoneNumber && (
-                                <Text className="font-nunito text-[#E31E25]">{errors.phoneNumber}</Text>
+                                <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito text-[#E31E25]">{errors.phoneNumber}</Text>
                             )}
-                            <Pressable onPress={() => setChecked(!checked)} className="flex-row gap-x-2">
+                            <Pressable onPress={() => setChecked(!checked)} className="flex-row items-center gap-x-2">
                                 <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
-                                <View className='flex-row'>
-                                    <Text className="text-sm text-[#252525] font-nunito-medium">Accept</Text>
-                                    <Text onPress={() => router.navigate({
+                                <View className='flex-row flex-1'>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#252525] font-nunito-medium">Accept</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} onPress={() => router.navigate({
                                         pathname: '/otherinfo',
                                         params: {
                                             headerTxt: 'Terms & Conditions'
                                         }
-                                    })} className='text-sm text-[#5F47FF] font-nunito-medium'> Terms & Conditions</Text>
+                                    })} className='text-[#5F47FF] font-nunito-medium'> Terms & Conditions</Text>
                                 </View>
                             </Pressable>
                         </View>
@@ -129,7 +136,7 @@ const Index = () => {
                                 onPress={handleSubmit}
                                 disabled={isLoading}
                                 style={{ paddingVertical: isLoading ? 0 : 12 }}
-                                className="bg-[#5F47FF] justify-center items-center overflow-hidden rounded-md"
+                                className="bg-[#5F47FF] flex-1 justify-center items-center overflow-hidden rounded-md"
                             >
                                 {isLoading ? (
                                     <Image
@@ -151,7 +158,7 @@ const Index = () => {
                 </ScrollView>
             </KeyboardAvoidingView>
             <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
+                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
             </TouchableOpacity>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </SafeAreaView>

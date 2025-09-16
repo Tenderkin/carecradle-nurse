@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import Feather from '@expo/vector-icons/Feather';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Device from "expo-device";
@@ -9,6 +8,8 @@ import { ActivityIndicator, Dimensions, Linking, Platform, Text, TouchableOpacit
 import MapView, { Marker } from "react-native-maps";
 import MapViewDirections from "react-native-maps-directions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import LocationIcon from "../../assets/SVGs/location";
+import NurseLocationIcon from "../../assets/SVGs/nurselocation";
 import UserIcon from "../../assets/SVGs/user";
 
 // ✅ If you’re using .env
@@ -93,13 +94,13 @@ const Tracking = () => {
                     style={{ width, height: "100%" }}
                 >
                     {/* Origin Marker */}
-                    <Marker coordinate={origin}>
-                        <Ionicons name="location" size={32} color="red" />
+                    <Marker anchor={{ x: 0.5, y: 1 }} coordinate={origin}>
+                        <NurseLocationIcon size={24} color="#5F47FF" />
                     </Marker>
 
                     {/* Destination Marker */}
-                    <Marker coordinate={destination}>
-                        <Ionicons name="location-sharp" size={32} color="purple" />
+                    <Marker anchor={{ x: 0.5, y: 1 }} coordinate={destination}>
+                        <LocationIcon size={24} color="#DE1616" />
                     </Marker>
 
                     {/* Directions / Polyline */}

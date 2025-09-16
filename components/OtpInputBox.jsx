@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Keyboard, TextInput, View } from "react-native";
+import { RFValue } from "react-native-responsive-fontsize";
 
 const OtpInputBox = ({
     digits = 4,
@@ -10,6 +11,11 @@ const OtpInputBox = ({
     autoFocus = false,
 }) => {
     const inputs = Array.from({ length: digits }, () => useRef(null));
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     const handleChange = (text, index) => {
         let newValue = value.split("");
@@ -45,8 +51,8 @@ const OtpInputBox = ({
                     onKeyPress={(e) => handleKeyPress(e, index)}
                     maxLength={1}
                     keyboardType="numeric"
-                    style={{ width: 42, height: 42 }}
-                    className={`text-center text-lg font-nunito rounded-lg border 
+                    style={{ width: 42, height: 42, fontSize: normalizeFont(10) }}
+                    className={`text-center font-nunito rounded-lg border 
             ${error ? "border-red-500 text-red-500" : "border-[#4D6C1F] text-black"}`}
                 />
             ))}

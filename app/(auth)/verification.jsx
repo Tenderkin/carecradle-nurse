@@ -5,6 +5,7 @@ import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import { Alert, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import ModableModal from '../../components/modals/modable';
@@ -21,6 +22,11 @@ const Verification = () => {
     const { nurseVerify } = useAuth();
 
     const [sosVisible, setSosModalVisible] = useState(false);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     const handleOk = () => {
         setSosModalVisible(false);
@@ -113,8 +119,8 @@ const Verification = () => {
                 >
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     <View className='mt-6'>
-                        <Text className="font-nunito text-center text-4xl">OTP Verification</Text>
-                        <Text className="font-nunito text-center text-sm text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
+                        <Text style={{ fontSize: normalizeFont(32) }} className="font-nunito text-center">OTP Verification</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
                     </View>
                     <OtpInputBox
                         digits={4}
@@ -125,7 +131,7 @@ const Verification = () => {
                     />
 
                     {errors.otp && touched.otp && (
-                        <Text className="text-red-500">{errors.otp}</Text>
+                        <Text style={{ fontSize: normalizeFont(12) }} className="text-red-500">{errors.otp}</Text>
                     )}
 
                     <TouchableOpacity
@@ -141,14 +147,14 @@ const Verification = () => {
                                 style={{ height: 48, width: width }}
                             />
                         ) : (
-                            <Text className="text-white text-lg font-nunito-medium">Submit</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium">Submit</Text>
                         )}
                     </TouchableOpacity>
-                    {timer > 0 ? <Text className="text-sm font-light">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text className="text-sm">RESEND</Text></TouchableOpacity>}
+                    {timer > 0 ? <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text></TouchableOpacity>}
                 </ScrollView>
             </KeyboardAvoidingView>
             <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 mx-6 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text className='text-xl font-nunito-medium text-white'>SOS</Text>
+                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
             </TouchableOpacity>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </>

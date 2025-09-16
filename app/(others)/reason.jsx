@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RadioButton } from 'react-native-paper';
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import LoadingModal from '../../components/modals/loading';
@@ -17,6 +18,11 @@ const Reason = () => {
     const [visible, setModalVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [otherOption, setOtherOption] = useState(null);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     const leaveOptions = [
         "Personal errands or responsibilities",
@@ -181,7 +187,7 @@ const Reason = () => {
                             <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="black" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-nunito-medium'>{headerTxt || ''}</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>{headerTxt || ''}</Text>
                         </View>
                     </View>
                 )
@@ -198,7 +204,7 @@ const Reason = () => {
                             setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
                             <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
-                            <Text className='font-nunito'>{option}</Text>
+                            <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito'>{option}</Text>
                         </TouchableOpacity>
                     ))}
                     {checked === 'Other (please specify)' && (
@@ -208,14 +214,14 @@ const Reason = () => {
                                     setOtherOption(option);
                                     setText('');
                                 }} key={idx} style={otherOption === option ? { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#ECEEFF' } : { backgroundColor: '#ECEEFF' }} className='bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                    <Text style={otherOption === option ? { color: '#5F47FF' } : { color: '#252525' }} className='text-xs font-nunito px-2'>{option}</Text>
+                                    <Text style={otherOption === option ? { color: '#5F47FF', fontSize: normalizeFont(8) } : { color: '#252525', fontSize: normalizeFont(8) }} className='font-nunito px-2'>{option}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
                     )}
                     {checked === 'Other (please specify)' && (
                         <View className='mx-3 mt-3'>
-                            <Text className='mb-3 text-[#252525] text-xl font-nunito-medium'>Please Specify Here *</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='mb-3 text-[#252525] font-nunito-medium'>Please Specify Here *</Text>
                             <View
                                 style={{
                                     backgroundColor: "#F6F6F6",
@@ -234,7 +240,7 @@ const Reason = () => {
                                     style={{
                                         flex: 1,
                                         textAlignVertical: "top", // keeps text starting at top
-                                        fontSize: 14,
+                                        fontSize: normalizeFont(12),
                                         color: "#000",
                                     }}
                                     placeholder="Type your reason..."
@@ -244,7 +250,7 @@ const Reason = () => {
                                     style={{
                                         alignSelf: "flex-end",
                                         color: "#999",
-                                        fontSize: 12,
+                                        fontSize: normalizeFont(12),
                                         fontFamily: 'nunitoMedium'
                                     }}
                                 >
@@ -253,7 +259,7 @@ const Reason = () => {
                             </View>
                         </View>
                     )}
-                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text className="text-white font-nunito text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />

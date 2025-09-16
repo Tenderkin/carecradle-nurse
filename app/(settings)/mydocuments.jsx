@@ -7,6 +7,7 @@ import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import SlotIcon from '../../assets/SVGs/slot';
@@ -21,6 +22,11 @@ const Mydocuments = () => {
     const [visible, setModalVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const { width } = Dimensions.get('window');
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     useEffect(() => {
         fetchDocuments();
@@ -129,12 +135,12 @@ const Mydocuments = () => {
                             <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
                                 <Feather name="chevron-left" size={24} color="#5F47FF" />
                             </TouchableOpacity>
-                            <Text className='text-[#252525] text-xl font-nunito-medium'>My Documents</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>My Documents</Text>
                         </View>
                     </View>
                 )
             }} />
-            <View className='flex-1' >
+            <View className='flex-1 mt-2' >
                 <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 50, flex: (documents.includes(null) || documents?.length === 0) && 1 }}>
                     {!documents.includes(null) && documents.length > 0 ? documents?.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-3'>
@@ -143,10 +149,10 @@ const Mydocuments = () => {
                                     <SlotIcon color="#FFFFFF" />
                                 </View>
                                 <View className='flex justify-between gap-y-1'>
-                                    <Text className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
                                     <View className='flex-row gap-x-5'>
-                                        <Text onPress={() => handleView(doc)} className='text-[#252525] font-nunito underline'>View</Text>
-                                        <Text onPress={() => handleDownload(doc)} className='text-[#252525] font-nunito underline'>Download</Text>
+                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleView(doc)} className='text-[#252525] font-nunito underline'>View</Text>
+                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleDownload(doc)} className='text-[#252525] font-nunito underline'>Download</Text>
                                     </View>
                                 </View>
                             </View>
@@ -160,7 +166,7 @@ const Mydocuments = () => {
                     )) : (
                         <View className="flex-1 justify-center items-center">
                             <Image source={require('../../assets/images/no_schedule.png')} style={{ width: width * 0.5, height: width * 0.5 }} />
-                            <Text className='text-[#252525] text-lg font-nunito-medium my-5'>No Documents were uploaded.</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium my-5'>No Documents were uploaded.</Text>
                         </View>
                     )}
                 </ScrollView>
