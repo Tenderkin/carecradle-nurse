@@ -84,7 +84,7 @@ const Settings = () => {
                         <Notification count={count} />
                     </View>
                     <View className='gap-y-5'>
-                        <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium'>Personal Information</Text>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>Personal Information</Text>
                         <View className='flex-row gap-x-6'>
                             <TouchableOpacity onPress={() => router.navigate('/myprofile')} className='flex relative gap-y-3 bg-white rounded-xl shadow-black shadow-md items-start p-4 flex-1 justify-between'>
                                 <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium'>My{'\n'}Profile Details</Text>
