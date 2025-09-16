@@ -41,11 +41,11 @@ const PreviousCard = ({ data }) => {
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.checkInTime}</Text>
                 </View>
                 <View>
-                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525]'>Check Out</Text>
+                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Check Out</Text>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.checkOutTime}</Text>
                 </View>
                 <View>
-                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525]'>Total Hours</Text>
+                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Total Hours</Text>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.timeServed}</Text>
                 </View>
             </View>
