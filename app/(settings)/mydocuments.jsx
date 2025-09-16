@@ -149,7 +149,7 @@ const Mydocuments = () => {
                                     <SlotIcon color="#FFFFFF" />
                                 </View>
                                 <View className='flex justify-between gap-y-1'>
-                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-medium'>{doc.split('/').slice(-1)}</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito font-medium'>{doc.split('/').slice(-1)}</Text>
                                     <View className='flex-row gap-x-5'>
                                         <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleView(doc)} className='text-[#252525] font-nunito underline'>View</Text>
                                         <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleDownload(doc)} className='text-[#252525] font-nunito underline'>Download</Text>

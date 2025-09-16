@@ -392,7 +392,7 @@ const MyProfile = () => {
                                     editable={false}
                                     maxLength={10}
                                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                    placeholder={`${phoneNumber}`}
+                                    value={phoneNumber}
                                     style={{ fontSize: normalizeFont(12) }}
                                     placeholderTextColor={'#888888'}
                                     keyboardType="phone-pad"
@@ -653,7 +653,7 @@ const MyProfile = () => {
                                             setSelectedSlot(slot);
                                         }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
                                             <TimeIcon size={18} color={selectedSlot === slot ? '#5F47FF' : '#252525'} />
-                                            <Text style={selectedSlot === slot ? { color: '#5F47FF' } : { color: '#252525' }} className={`${Platform.OS === 'ios' ? 'text-[8px] font-nunito' : 'text-[10px] font-nunito'}`}>{slot}</Text>
+                                            <Text style={selectedSlot === slot ? { color: '#5F47FF', fontSize: normalizeFont(9.5) } : { color: '#252525', fontSize: normalizeFont(9.5) }} className='font-nunito flex-1'>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (
                                         <View className='flex-1 justify-center items-center'>

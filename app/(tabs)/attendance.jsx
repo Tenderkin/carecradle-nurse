@@ -210,12 +210,12 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: normalizeFont(12),
+                                fontSize: normalizeFont(10),
                                 fontFamily: 'nunitoMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: normalizeFont(12),
+                                fontSize: normalizeFont(10),
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center',
@@ -244,7 +244,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
+                                        <Text style={{ fontSize: normalizeFont(10) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
@@ -326,7 +326,7 @@ const Attendance = () => {
 
             {optionSelected === 'Leaves' && (
                 <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex-row items-center mb-6 justify-between gap-x-20">
+                    <View className="flex-row items-center mb-6 justify-between gap-x-12 flex-wrap">
                         <Text style={{ fontSize: normalizeFont(14) }} className="text-lg font-nunito-medium text-[#252525]">
                             Leaves History
                         </Text>
@@ -343,12 +343,12 @@ const Attendance = () => {
                             }}
                             placeholderStyle={{
                                 color: '#252525',           // placeholder text color
-                                fontSize: normalizeFont(12),
+                                fontSize: normalizeFont(10),
                                 fontFamily: 'nunitoMedium'
                             }}
                             selectedTextStyle={{
                                 color: '#252525',           // selected value color
-                                fontSize: normalizeFont(12),
+                                fontSize: normalizeFont(10),
                                 fontWeight: 500,
                                 marginLeft: 12,
                                 textAlign: 'center',
@@ -377,7 +377,7 @@ const Attendance = () => {
                             renderItem={(item) => (
                                 <>
                                     {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
+                                        <Text style={{ fontSize: normalizeFont(10) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
                                             {item.label}
                                         </Text>
                                     )}
