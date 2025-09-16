@@ -4,6 +4,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { router } from 'expo-router';
+import React from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import LocationIcon from '../assets/SVGs/location';
@@ -22,14 +23,10 @@ const SlotCard = ({ item, onSubmit }) => {
     const now = dayjs();
     const sickLeaveCriteria = dayjs(startTime.trim(), 'h:mmA').subtract(2, 'hour');
 
-
     const canSickLeave = () => now.isBefore(sickLeaveCriteria);
-    // console.log(startTime, sickLeaveCriteria.format('h:mmA'), now.format('h:mmA'), canSickLeave());
-
     const upcoming = (slot) => dayjs(slot.date).isAfter(dayjs());
     const today = (slot) => dayjs(slot.date).isSame(dayjs(), 'day');
 
-    // console.log(item);
     return (
         <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
             <View className='gap-y-4 w-full'>
@@ -63,9 +60,9 @@ const SlotCard = ({ item, onSubmit }) => {
                         </>
                     )}
                     <View className='flex-row items-start justify-between'>
-                        <View className='flex-row flex-1 items-start gap-x-1'>
-                            <LocationIcon size={16} color='#252525' />
-                            <Text style={{ marginTop: -1, fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F]'>{item.address}</Text>
+                        <View className='flex-row flex-1 items-start gap-x-3'>
+                            <LocationIcon size={18} color='#252525' />
+                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>
@@ -89,4 +86,4 @@ const SlotCard = ({ item, onSubmit }) => {
     )
 }
 
-export default SlotCard
+export default React.memo(SlotCard);

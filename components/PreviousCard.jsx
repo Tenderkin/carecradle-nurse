@@ -1,5 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import dayjs from 'dayjs';
+import React from 'react';
 import { Text, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import SlotIcon from '../assets/SVGs/slot';
@@ -53,4 +54,4 @@ const PreviousCard = ({ data }) => {
     )
 }
 
-export default PreviousCard
+export default React.memo(PreviousCard);
