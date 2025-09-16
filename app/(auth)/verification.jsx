@@ -153,7 +153,7 @@ const Verification = () => {
                     {timer > 0 ? <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text></TouchableOpacity>}
                 </ScrollView>
             </KeyboardAvoidingView>
-            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 mx-6 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 mx-6 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 13, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
                 <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
             </TouchableOpacity>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />

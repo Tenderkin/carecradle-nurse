@@ -39,11 +39,11 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     return (
         <>
             <View className="relative">
-                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute px-2 rounded-full' style={{ top: isAndroid ? -42 : -47, paddingVertical: 12, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25' }}>
+                <TouchableOpacity onPress={() => setSosModalVisible(true)} className='absolute rounded-full' style={{ top: isAndroid ? -43 : -48, paddingVertical: 13, paddingHorizontal: 8, right: isAndroid ? width * 0.075 : width * 0.072, backgroundColor: '#E31E25' }}>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
                 </TouchableOpacity>
                 <ImageBackground imageStyle={{ resizeMode: 'stretch', width: width }} source={require('../assets/images/navbar.png')}>
-                    <View style={{ columnGap: 40, marginHorizontal: 25, paddingTop: 10 }} className="flex-row">
+                    <View style={{ marginHorizontal: 0, paddingTop: 10, justifyContent: 'space-evenly' }} className="flex-row">
                         {state.routes.map((route, index) => {
                             const isFocused = state.index === index;
                             const Icon = icons[route.name];
