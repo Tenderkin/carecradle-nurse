@@ -203,7 +203,11 @@ const Reason = () => {
                             setChecked(option);
                             setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
-                            <RadioButton onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
+                            {Platform.OS === 'android' ? (
+                                <RadioButton.Android onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
+                            ) : (
+                                <RadioButton.IOS onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
+                            )}
                             <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito'>{option}</Text>
                         </TouchableOpacity>
                     ))}
@@ -214,7 +218,7 @@ const Reason = () => {
                                     setOtherOption(option);
                                     setText('');
                                 }} key={idx} style={otherOption === option ? { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#ECEEFF' } : { backgroundColor: '#ECEEFF' }} className='bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                    <Text style={otherOption === option ? { color: '#5F47FF', fontSize: normalizeFont(8) } : { color: '#252525', fontSize: normalizeFont(8) }} className='font-nunito px-2'>{option}</Text>
+                                    <Text style={otherOption === option ? { color: '#5F47FF', fontSize: normalizeFont(10) } : { color: '#252525', fontSize: normalizeFont(10) }} className='font-nunito px-2'>{option}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
@@ -242,6 +246,7 @@ const Reason = () => {
                                         textAlignVertical: "top", // keeps text starting at top
                                         fontSize: normalizeFont(12),
                                         color: "#000",
+                                        fontFamily: 'nunitoMedium'
                                     }}
                                     placeholder="Type your reason..."
                                     placeholderTextColor="#999"

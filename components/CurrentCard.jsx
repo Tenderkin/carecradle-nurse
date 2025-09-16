@@ -188,22 +188,26 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             if (latitude && longitude && !selfie.canceled) {
                 setIsLoading(true);
                 const selfieUri = selfie.assets[0].uri;
+                const fullAddress = await Location.reverseGeocodeAsync({ latitude, longitude });
+                let address = "";
+                if (fullAddress.length > 0) address = fullAddress[0].formattedAddress;
                 const formdata = new FormData();
                 formdata.append("subscriptionId", subid);
                 formdata.append("dateId", dateid);
                 formdata.append("latitude", latitude);
                 formdata.append("longitude", longitude);
+                formdata.append("address", address);
                 formdata.append("selfie", {
                     uri: selfieUri,
                     name: "selfie.jpg",
                     type: "image/jpeg",
                 });
-                console.log(forceCheckIn);
+                // console.log(address);
                 let path = forceCheckIn ? 'force-checkout' : 'force-checkin';
-                // console.log("route end point", path, subId, dateId, latitude, longitude)
+                console.log("route end point", path, subId, dateId, latitude, longitude, address);
                 const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
                 if (res?.status === 200) {
-                    await fetchAttendance()
+                    await fetchAttendance();
                     if (forceCheckIn) Toast.show({ type: 'success', text1: 'Checked-out successfully' });
                     else Toast.show({ type: 'success', text1: 'Checked-in successfully' });
                 }
@@ -267,7 +271,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#252525]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-center gap-x-3'>
-                            <LocationIcon size={14} color='#252525' />
+                            <LocationIcon size={15} color='#252525' />
                             <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#252525]'>{data.address}</Text>
                         </View>
                     </View>

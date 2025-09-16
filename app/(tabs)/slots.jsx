@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import dayjs from 'dayjs';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Dimensions, Image, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, FlatList, Image, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +26,6 @@ const Slots = () => {
     const [dataLoading, setDataLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const { count } = useAuth();
-    // const [selectedSlotOption,setSelectedSlotOption]=useState()
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
@@ -52,7 +51,6 @@ const Slots = () => {
             const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
             const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
             const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
-            // console.log(res2)
             if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
                 if (slotLabel === 'All Slots') {
                     const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
@@ -76,19 +74,17 @@ const Slots = () => {
     const onRefresh = useCallback(() => {
         setRefreshing(true);
         slotFetch();
-    }, [timeLabel, slotLabel]);
+    }, []);
 
     useFocusEffect(useCallback(() => {
         slotFetch();
-    }, [slotLabel]));
+    }, [slotLabel, timeLabel]));
 
     const filteredData = useMemo(() => {
         try {
             const today = dayjs();
-            setDataLoading(true);
             return data.filter((item) => {
                 const slotDate = dayjs(item.date);
-
                 if (timeLabel === "Today") {
                     return slotDate.isSame(today, "day");
                 } else if (timeLabel === "Weekly") {
@@ -99,18 +95,15 @@ const Slots = () => {
                     return slotDate.isAfter(today.subtract(30, "day")) && slotDate.isBefore(today.add(1, "day"));
                 }
                 return true;
-            }).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()); // sort latest first
+            }).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf());
         } catch (err) {
             Toast.show({ type: 'error', text1: err || 'Error filtering data' })
-        } finally {
-            setDataLoading(false);
         }
-    }, [data, timeLabel]);
+    }, [data, timeLabel, slotLabel]);
 
     const handleSickLeaveSubmit = async (item) => {
         try {
             const formdata = new FormData();
-            // console.log(item)
             formdata.append('subscriptionId', item.subscriptionId);
             formdata.append('dateId', item.dateId);
             const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
@@ -124,7 +117,15 @@ const Slots = () => {
         }
     }
 
-    // console.log(data.map(item => dayjs(item.date).format('DD-MM-YYYY')));
+    // FlatList keyExtractor
+    const keyExtractor = (item, idx) => item?.dateId?.toString() || item?.id?.toString() || `${idx}`;
+
+    // FlatList item renderer
+    const renderSlotCard = ({ item }) => (
+        timeLabel === 'Today'
+            ? <SlotCard item={item} onSubmit={handleSickLeaveSubmit} />
+            : <SlotCard item={item} />
+    );
 
     return (
         <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
@@ -148,12 +149,12 @@ const Slots = () => {
                         paddingVertical: 14
                     }}
                     placeholderStyle={{
-                        color: '#252525',           // placeholder text color
+                        color: '#252525',
                         fontSize: normalizeFont(12),
                         fontFamily: 'nunitoMedium'
                     }}
                     selectedTextStyle={{
-                        color: '#252525',           // selected value color
+                        color: '#252525',
                         fontSize: normalizeFont(12),
                         marginLeft: 12,
                         textAlign: 'center',
@@ -185,12 +186,10 @@ const Slots = () => {
                                 </Text>
                             )}
                         </>
-                    )
-                    }
+                    )}
                 />
                 <Dropdown
                     data={slotTimeOptions}
-
                     style={{
                         flex: 1,
                         borderRadius: 99,
@@ -200,12 +199,12 @@ const Slots = () => {
                         alignItems: "flex-start"
                     }}
                     placeholderStyle={{
-                        color: '#252525',           // placeholder text color
+                        color: '#252525',
                         fontSize: normalizeFont(12),
                         fontFamily: 'nunitoMedium'
                     }}
                     selectedTextStyle={{
-                        color: '#252525',           // selected value color
+                        color: '#252525',
                         fontSize: normalizeFont(12),
                         marginLeft: 12,
                         textAlign: 'center',
@@ -224,7 +223,6 @@ const Slots = () => {
                     labelField='label'
                     valueField='value'
                     value={timeLabel}
-
                     renderLeftIcon={() => <Feather name="chevron-down" size={24} color="black" />}
                     renderRightIcon={() => null}
                     onChange={(item) => {
@@ -257,32 +255,21 @@ const Slots = () => {
                     <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
                     <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium my-5'>No Slots Available</Text>
                 </View>
-                : filteredData.length > 0 && timeLabel === 'Today' ? (
-                    <ScrollView
-                        contentContainerStyle={{ paddingBottom: 30 }}
-                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
-                        showsVerticalScrollIndicator={false}>
-                        <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium mb-3'>Your Today's Schedule</Text>
-                            {filteredData.map((item, idx) => (
-                                <SlotCard key={idx} item={item} onSubmit={handleSickLeaveSubmit} />
-                            ))}
-                        </View>
-                    </ScrollView>
-                ) : (
-                    <ScrollView
-                        contentContainerStyle={{ paddingBottom: 30 }}
-                        showsVerticalScrollIndicator={false}
-                        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
-                    >
-                        {filteredData.map((item, idx) => (
-                            <SlotCard key={idx} item={item} />
-                        ))}
-                    </ScrollView>
-                )}
+                :
+                <FlatList
+                    data={filteredData}
+                    keyExtractor={keyExtractor}
+                    renderItem={renderSlotCard}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
+                    contentContainerStyle={{
+                        paddingBottom: 30,
+                    }}
+                    showsVerticalScrollIndicator={false}
+                />
+            }
             <LoadingModal loadingModalVisible={dataLoading} />
         </View>
     )
 }
 
-export default Slots
+export default Slots;
