@@ -31,7 +31,7 @@ const SlotCard = ({ item, onSubmit }) => {
         <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
             <View className='gap-y-4 w-full'>
                 <View>
-                    <View className='flex-row justify-between flex-wrap'>
+                    <View className='flex-row justify-between items-center flex-wrap'>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{item.userName}</Text>
                         {upcoming(item) ? (
                             <Text style={{ fontSize: normalizeFont(9.5) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>Upcoming</Text>
@@ -75,7 +75,7 @@ const SlotCard = ({ item, onSubmit }) => {
                     <TouchableOpacity onPress={() => router.navigate({
                         pathname: "/reason",
                         params: { headerTxt: 'Casual Leave Reason', subscriptionId: item?.subscriptionId, dateId: item?.dateId }
-                    })} className="bg-[#5F47FF] rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito py-3 text-center">Apply For Leave</Text></TouchableOpacity>
+                    })} className="bg-[#5F47FF] rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito py-3 text-center">Apply For Casual Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status === 'null' ? (
                     <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white py-3 font-nunito text-center">Apply For Sick Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status !== 'null' && (

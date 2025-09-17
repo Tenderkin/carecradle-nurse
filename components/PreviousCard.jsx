@@ -13,9 +13,15 @@ const PreviousCard = ({ data }) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
     };
+    // console.log(data)
     return (
-        <View style={{ backgroundColor: data.isCheckInCompleted && data.isCheckoutCompleted ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-5 flex px-6 py-4'>
-            {data.isCheckInCompleted && data.isCheckoutCompleted ? (
+        <View style={{ backgroundColor: data.isCheckInCompleted && data.isCheckoutCompleted && data.isLateCheckIn ? '#FAFEDD' : data.isCheckInCompleted && data.isCheckoutCompleted ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-5 flex px-6 py-4'>
+            {data.isCheckInCompleted && data.isCheckoutCompleted && data.isLateCheckIn ? (
+                <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
+                    <TickIcon color='#7D9804' />
+                    <Text style={{ color: '#7D9804', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Check In Late</Text>
+                </View>
+            ) : data.isCheckInCompleted && data.isCheckoutCompleted ? (
                 <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
                     <TickIcon />
                     <Text style={{ color: '#189849', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Completed</Text>
@@ -37,15 +43,15 @@ const PreviousCard = ({ data }) => {
                 </View>
             </View>
             <View className='my-4 flex-row justify-between'>
-                <View>
+                <View className='flex-1'>
                     <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Check In</Text>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.checkInTime}</Text>
                 </View>
-                <View>
+                <View className='flex-1'>
                     <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Check Out</Text>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.checkOutTime}</Text>
                 </View>
-                <View>
+                <View className='flex-1'>
                     <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Total Hours</Text>
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-semibold'>{data.timeServed}</Text>
                 </View>

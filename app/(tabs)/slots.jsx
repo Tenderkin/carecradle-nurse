@@ -11,6 +11,7 @@ import img from "../../assets/images/no_schedule.png";
 import SlotOptionIcon from '../../assets/SVGs/slotOption';
 import TimeIcon from '../../assets/SVGs/time';
 import LoadingModal from '../../components/modals/loading';
+import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
 import { useAuth } from '../../context/authcontext';
@@ -26,6 +27,7 @@ const Slots = () => {
     const [dataLoading, setDataLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const { count } = useAuth();
+    const [visible, setModalVisible] = useState(false);
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
@@ -108,8 +110,9 @@ const Slots = () => {
             formdata.append('dateId', item.dateId);
             const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
             if (res?.status === 200) {
-                Toast.show({ type: 'error', text2: res?.data?.message || "Network Error" });
-                console.log(res?.data);
+                setModalVisible(true);
+                slotFetch();
+                // console.log(res?.data);
             }
         } catch (err) {
             Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
@@ -268,6 +271,7 @@ const Slots = () => {
                 />
             }
             <LoadingModal loadingModalVisible={dataLoading} />
+            <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </View>
     )
 }
