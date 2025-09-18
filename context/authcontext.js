@@ -27,15 +27,15 @@ export const AuthProvider = ({ children }) => {
             setLoading(false);
         };
         loadToken();
-    }, [])
+    }, [token])
 
 
     const getNotifications = async () => {
         try {
             const res = await AxiosServices.request('/nurse/nurse-notifications', 'GET');
             if (res?.status === 200) {
-                console.log("notification data", res)
-                setCount(res?.data?.count)
+                // console.log("notification data", res)
+                setCount(res?.data?.unreadCount)
                 setNotificationData(res?.data?.notifications)
             }
         } catch (err) {

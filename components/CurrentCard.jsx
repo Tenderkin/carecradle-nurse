@@ -263,7 +263,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 })} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
                         <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data.userName}</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito'>Service - {data.packageName}</Text>
+                        <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Service - {data.packageName}</Text>
                     </View>
                     <View className='gap-y-2'>
                         <View className='flex-row items-center gap-x-3'>

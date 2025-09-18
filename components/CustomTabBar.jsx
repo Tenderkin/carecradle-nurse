@@ -86,7 +86,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                 </ImageBackground>
                 <View style={{ height: 30, paddingTop: 30 }} className="w-full bg-white" />
             </View>
-            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
+            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to place an emergency call?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
             {/* <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" /> */}
         </>
     );

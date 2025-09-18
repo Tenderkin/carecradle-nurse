@@ -15,9 +15,12 @@ const LeaveCard = ({ data }) => {
     return (
         <View style={{ backgroundColor: data.leaveType === 'Sick Leave' ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-3 flex px-6 py-4'>
             {data.leaveType && (
-                <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
-                    <WrongIcon color={data.leaveType === 'Sick Leave' ? '#189849' : '#DE1616'} />
-                    <Text style={{ color: data.leaveType === 'Sick Leave' ? '#189849' : '#DE1616', fontSize: normalizeFont(10) }} className='font-nunito-medium'>{data.leaveType}</Text>
+                <View className='flex-row items-center justify-between'>
+                    <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{data?.userName}</Text>
+                    <View className='flex-row items-center gap-x-2'>
+                        <WrongIcon color={data.leaveType === 'Sick Leave' ? '#189849' : '#DE1616'} />
+                        <Text style={{ color: data.leaveType === 'Sick Leave' ? '#189849' : '#DE1616', fontSize: normalizeFont(10) }} className='font-nunito-medium'>{data.leaveType}</Text>
+                    </View>
                 </View>
             )}
             <View className='gap-y-3'>

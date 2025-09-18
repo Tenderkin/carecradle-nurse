@@ -153,7 +153,7 @@ const Attendance = () => {
                     </TouchableOpacity>
                     <Text style={{ fontSize: normalizeFont(16) }} className="text-[#252525] font-nunito-medium">Attendance</Text>
                 </View>
-                <Notification count={count} />
+                <Notification  />
             </View>
 
             {/* Options Toggle */}

@@ -27,7 +27,7 @@ const SlotCard = ({ item, onSubmit }) => {
     const upcoming = (slot) => dayjs(slot.date).isAfter(dayjs());
     const today = (slot) => dayjs(slot.date).isSame(dayjs(), 'day');
 
-    console.log(item);
+    // console.log(item);
 
     return (
         <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>

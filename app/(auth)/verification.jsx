@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Alert, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -20,6 +20,7 @@ const Verification = () => {
     const [timer, setTimer] = useState(60);
     const [isLoading, setIsLoading] = useState(false);
     const { nurseVerify } = useAuth();
+    const [invalidOtp, setInvalidOtp] = useState(null);
 
     const [sosVisible, setSosModalVisible] = useState(false);
 
@@ -61,7 +62,7 @@ const Verification = () => {
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);
                     }
-                    router.navigate({
+                    router.replace({
                         pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
                         params: {
                             fromWhere: 'verification'
@@ -69,7 +70,7 @@ const Verification = () => {
                     })
                 }
             } catch (err) {
-                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+                setInvalidOtp(err?.response?.data?.message || 'Network error');
                 console.log(err?.response?.data);
             } finally {
                 setIsLoading(false);
@@ -82,7 +83,7 @@ const Verification = () => {
             setTimer(60);
             const res = await AxiosServices.request('/nurse/resend-otp', 'POST');
             if (res?.status === 200) {
-                Alert.alert(`OTP is ${res?.data?.otp}`)
+                // Alert.alert(`OTP is ${res?.data?.otp}`)
                 console.log(res?.data?.otp);
             }
         } catch (err) {
@@ -120,19 +121,24 @@ const Verification = () => {
                     <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     <View className='mt-6'>
                         <Text style={{ fontSize: normalizeFont(32) }} className="font-nunito-semibold text-center">OTP Verification</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">Lorem ipsum dolor sit amet consectetur.</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">Enter the verification code sent to your phone to proceed.</Text>
                     </View>
-                    <OtpInputBox
-                        digits={4}
-                        value={values.otp}
-                        onChange={(text) => setFieldValue("otp", text)}
-                        onFilled={() => console.log("OTP complete:", values.otp)}
-                        error={errors.otp && touched.otp}
-                    />
+                    <View className='items-start gap-y-2'>
+                        <OtpInputBox
+                            digits={4}
+                            value={values.otp}
+                            onChange={(text) => setFieldValue("otp", text)}
+                            onFilled={() => console.log("OTP complete:", values.otp)}
+                            error={errors.otp && touched.otp}
+                        />
 
-                    {errors.otp && touched.otp && (
-                        <Text style={{ fontSize: normalizeFont(12) }} className="text-red-500">{errors.otp}</Text>
-                    )}
+                        {errors.otp && touched.otp && (
+                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {errors.otp}</Text>
+                        )}
+                        {invalidOtp && (
+                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {invalidOtp}</Text>
+                        )}
+                    </View>
 
                     <TouchableOpacity
                         onPress={handleSubmit}

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Alert, Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -61,7 +61,7 @@ const Index = () => {
                 const res = await AxiosServices.request('/nurse/login', 'POST', formdata);
                 if (res?.status === 200) {
                     console.log(res?.data?.otp);
-                    Alert.alert(`OTP is ${res?.data?.otp}`);
+                    // Alert.alert(`OTP is ${res?.data?.otp}`);
                     await nurseLogin(res?.data?.token, values.phoneNumber);
                     router.navigate('/verification');
                 }
@@ -93,7 +93,7 @@ const Index = () => {
                     </View>
                     <View className="flex mt-8">
                         <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-semibold">Login</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Lorem ipsum dolor sit amet consectetur. </Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Welcome back! Please log in to get started.</Text>
                         <View className="w-full my-8 gap-y-3">
                             <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito-medium">
                                 Mobile Number

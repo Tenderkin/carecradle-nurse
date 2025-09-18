@@ -271,7 +271,7 @@ const Slots = () => {
                 />
             }
             <LoadingModal loadingModalVisible={dataLoading} />
-            <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
+            <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Take care! Your sick leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
         </View>
     )
 }

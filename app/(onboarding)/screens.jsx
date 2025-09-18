@@ -56,8 +56,8 @@ const Screens = () => {
                 <Text style={{ textAlign: 'right', fontSize: normalizeFont(16) }} className='text-white font-nunito underline'>Skip</Text>
             </TouchableOpacity>
             <View>
-                <Text style={{ fontSize: normalizeFont(36) }} className='text-white font-semibold mb-2'>{screenContent[screen - 1].heading}</Text>
-                <Text style={{ fontSize: normalizeFont(20) }} className='text-white font-medium'>{screenContent[screen - 1].subHeading}</Text>
+                <Text style={{ fontSize: normalizeFont(36) }} className='text-white font-nunito-semibold mb-2'>{screenContent[screen - 1].heading}</Text>
+                <Text style={{ fontSize: normalizeFont(20) }} className='text-white font-nunito-medium'>{screenContent[screen - 1].subHeading}</Text>
             </View>
             <Image contentFit='contain' style={{ height: width, width: width }} source={screenContent[screen - 1].imageSrc} />
             <View className='flex-row justify-end'>

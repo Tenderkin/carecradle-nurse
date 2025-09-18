@@ -8,6 +8,7 @@ import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import LoadingModal from '../../components/modals/loading';
+import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
 import { useAuth } from '../../context/authcontext';
@@ -22,6 +23,7 @@ export default function Home() {
   const [dataLoading, setDataLoading] = useState(false);
   const [todaySlots, setTodaySlots] = useState([]);
   const { count } = useAuth();
+  const [visible, setModalVisible] = useState(false);
 
   const normalizeFont = (size) => {
     const deviceBased = RFValue(size);
@@ -58,7 +60,7 @@ export default function Home() {
       formdata.append('dateId', item.dateId);
       const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
       if (res?.status === 200) {
-        Toast.show({ type: 'error', text2: res?.data?.message || "Network Error" });
+        setModalVisible(true);
         console.log(res?.data);
       }
     } catch (err) {
@@ -171,7 +173,7 @@ export default function Home() {
           </View>
         </View>
       </ScrollView>
-
+      <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Take care! Your sick leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
       <LoadingModal loadingModalVisible={dataLoading} />
     </View>
   );

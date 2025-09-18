@@ -17,19 +17,28 @@ const PreviousCard = ({ data }) => {
     return (
         <View style={{ backgroundColor: data.isCheckInCompleted && data.isCheckoutCompleted && data.isLateCheckIn ? '#FAFEDD' : data.isCheckInCompleted && data.isCheckoutCompleted ? '#ECFFF0' : '#FFE5E9', marginBottom: 20, borderRadius: 16 }} className='gap-y-5 flex px-6 py-4'>
             {data.isCheckInCompleted && data.isCheckoutCompleted && data.isLateCheckIn ? (
-                <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
-                    <TickIcon color='#7D9804' />
-                    <Text style={{ color: '#7D9804', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Check In Late</Text>
+                <View className='flex-row items-center justify-between'>
+                    <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{data?.userName}</Text>
+                    <View className='flex-row items-center gap-x-2'>
+                        <TickIcon color='#7D9804' />
+                        <Text style={{ color: '#7D9804', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Check In Late</Text>
+                    </View>
                 </View>
             ) : data.isCheckInCompleted && data.isCheckoutCompleted ? (
-                <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
-                    <TickIcon />
-                    <Text style={{ color: '#189849', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Completed</Text>
+                <View className='flex-row items-center justify-between'>
+                    <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{data?.userName}</Text>
+                    <View className='flex-row items-center gap-x-2'>
+                        <TickIcon />
+                        <Text style={{ color: '#189849', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Completed</Text>
+                    </View>
                 </View>
             ) : (
-                <View style={{ justifyContent: 'flex-end' }} className='flex-row items-center gap-x-2'>
-                    <WrongIcon />
-                    <Text style={{ color: '#DE1616', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Missed</Text>
+                <View className='flex-row items-center justify-between'>
+                    <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{data?.userName}</Text>
+                    <View className='flex-row items-center gap-x-2'>
+                        <WrongIcon />
+                        <Text style={{ color: '#DE1616', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Missed</Text>
+                    </View>
                 </View>
             )}
             <View className='gap-y-3'>

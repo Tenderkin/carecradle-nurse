@@ -1,4 +1,5 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
+import Entypo from '@expo/vector-icons/Entypo';
 import Feather from '@expo/vector-icons/Feather';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -47,6 +48,7 @@ const MyProfile = () => {
 
     const [imageError, setImageError] = useState(false);
     const [documentError, setDocumentError] = useState(false);
+    const [errorImage, setErrorImage] = useState(false)
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
@@ -140,7 +142,7 @@ const MyProfile = () => {
                     else router.navigate({
                         pathname: '/success',
                         params: {
-                            text: 'Edit successfully completed.',
+                            text: 'Profile details successfully updated.',
                             fromWhere: 'Edit Profile'
                         }
                     })
@@ -318,17 +320,20 @@ const MyProfile = () => {
         }
     };
 
+    const delDocument = (id) => {
+        setSelectedDocs(selectedDocs.filter((doc, idx) => idx != id));
+    };
 
-    console.log(errors);
+    // console.log(selectedDocs);
     return (
         <>
             <Stack.Screen options={{
                 header: () => (
                     <View className="flex-row items-center" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-                        <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
+                        <TouchableOpacity onPress={() => fromWhere === 'verification' ? router.replace('(auth)') : router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="#5F47FF" />
                         </TouchableOpacity>
-                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>{fromWhere ? 'Profile' : 'My Profile Details'}</Text>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>{fromWhere ? 'Create Profile' : 'My Profile Details'}</Text>
                     </View>
                 )
             }} />
@@ -346,9 +351,9 @@ const MyProfile = () => {
                                     <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: image.uri }} />
                                     <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                                 </TouchableOpacity>
-                            ) : userImage ? (
+                            ) : !errorImage && userImage ? (
                                 <TouchableOpacity onPress={pickImage}>
-                                    <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: `${process.env.EXPO_PUBLIC_URL}${userImage}` }} />
+                                    <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: `${process.env.EXPO_PUBLIC_URL}${userImage}` }} onError={() => setErrorImage(true)} />
                                     <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
                                 </TouchableOpacity>
                             ) :
@@ -391,12 +396,9 @@ const MyProfile = () => {
                                 </View>
                                 <TextInput
                                     editable={false}
-                                    maxLength={10}
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    className="flex-1 px-4 py-4 font-nunito text-gray-400"
                                     value={phoneNumber}
                                     style={{ fontSize: normalizeFont(12) }}
-                                    placeholderTextColor={'#888888'}
-                                    keyboardType="phone-pad"
                                 />
                             </View>
                             <Text style={{ fontSize: normalizeFont(10) }} className="text-[#252525] font-nunito">
@@ -426,19 +428,28 @@ const MyProfile = () => {
                                 Aadhaar Number *
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
-                                <TextInput
-                                    maxLength={12}
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                    placeholder="XXXX XXXX XXXX"
-                                    placeholderTextColor={'#888888'}
-                                    style={{ fontSize: normalizeFont(12) }}
-                                    value={values.aadharNumber}
-                                    onChangeText={(text) => {
-                                        setFieldValue('aadharNumber', text);
-                                        if (text.length === 12) Keyboard.dismiss();
-                                    }}
-                                    keyboardType='numeric'
-                                />
+                                {fromWhere ? (
+                                    <TextInput
+                                        maxLength={12}
+                                        className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                        placeholder="XXXX XXXX XXXX"
+                                        placeholderTextColor={'#888888'}
+                                        style={{ fontSize: normalizeFont(12) }}
+                                        value={values.aadharNumber}
+                                        onChangeText={(text) => {
+                                            setFieldValue('aadharNumber', text);
+                                            if (text.length === 12) Keyboard.dismiss();
+                                        }}
+                                        keyboardType='numeric'
+                                    />
+                                ) : (
+                                    <TextInput
+                                        editable={false}
+                                        className="flex-1 px-4 py-4 font-nunito text-gray-400"
+                                        value={values.aadharNumber}
+                                        style={{ fontSize: normalizeFont(12) }}
+                                    />
+                                )}
                             </View>
                             {errors?.aadharNumber && touched?.aadharNumber && (
                                 <Text style={{ fontSize: normalizeFont(10) }} className='text-sm ml-2 font-nunito text-[#DE1616]'>{errors.aadharNumber}</Text>
@@ -512,7 +523,9 @@ const MyProfile = () => {
                                     <Text style={{ color: "#252525", fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12), fontFamily: 'nunitoMedium' }}>
                                         {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                     </Text>
-                                    <SlotIcon size={14} color='#888888' />
+                                    <View className='opacity-85'>
+                                        <SlotIcon size={16} color='#5F47FF' />
+                                    </View>
                                 </TouchableOpacity>
                                 {errors?.dob && touched?.dob && (
                                     <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.dob}</Text>
@@ -524,7 +537,9 @@ const MyProfile = () => {
                             <View className="bg-white rounded-md border border-gray-300 mt-2 p-2">
                                 <DateTimePicker
                                     mode="single"
-                                    // date={values.dob ? dayjs(values.dob) : dayjs()}
+                                    maxDate={dayjs()}
+                                    // disabledDates={(date) => dayjs(date).isAfter(dayjs(), "day")}
+                                    date={values.dob ? dayjs(values.dob) : dayjs()}
                                     components={{
                                         IconPrev: <Feather name="chevron-left" size={20} color="#5F47FF" />,
                                         IconNext: <Feather name="chevron-right" size={20} color="#5F47FF" />
@@ -631,7 +646,7 @@ const MyProfile = () => {
                                 }}
                                 labelField="label"
                                 valueField="value"
-                                placeholder={values.preferredWorkingHours ? values.preferredWorkingHours : 'Select working hours'}
+                                placeholder={values.preferredWorkingHours ? `${values.preferredWorkingHours} Hrs` : 'Select working hours'}
                                 value={values.preferredWorkingHours}
                                 // onFocus={() => setSlotFocus(true)}
                                 // onBlur={() => setSlotFocus(false)}
@@ -646,13 +661,13 @@ const MyProfile = () => {
                         </View>
                         {values?.preferredWorkingHours && (
                             <View className='bg-white rounded-md p-4 gap-y-4'>
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">Select Time Slot</Text>
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">{fromWhere ? 'Select Time Slot' : 'Change Time Slot'}</Text>
                                 <View className='gap-y-3 justify-between flex-row flex-wrap'>
                                     {slots?.length > 0 ? slots?.map((slot, idx) => (
-                                        <TouchableOpacity onPress={() => {
+                                        <TouchableOpacity disabled={(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere} onPress={() => {
                                             setFieldValue('time', slot);
                                             setSelectedSlot(slot);
-                                        }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className='flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full'>
+                                        }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className={`flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full ${(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere ? "opacity-50 border" : ""}`}>
                                             <TimeIcon size={18} color={selectedSlot === slot ? '#5F47FF' : '#252525'} />
                                             <Text style={selectedSlot === slot ? { color: '#5F47FF', fontSize: normalizeFont(9.5) } : { color: '#252525', fontSize: normalizeFont(9.5) }} className='font-nunito flex-1'>{slot}</Text>
                                         </TouchableOpacity>
@@ -676,7 +691,7 @@ const MyProfile = () => {
                             <View className="rounded-md bg-white">
                                 <TextInput
                                     className="px-4 py-4 font-nunito text-gray-800"
-                                    placeholder="Enter full address"
+                                    placeholder="Enter your address"
                                     value={values.address}
                                     style={{ fontSize: normalizeFont(12) }}
                                     onChangeText={(text) => setFieldValue('address', text)}
@@ -699,12 +714,17 @@ const MyProfile = () => {
                                 <MaterialCommunityIcons name="upload" size={20} color="#252525" />
                                 <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Upload here </Text>
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] font-nunito'>*File Format: JPG & PNG, Recommended Size: 10mb</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] font-nunito'>*Recommended Size: below 10MB</Text>
                         </View>
                         {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
-                            <View key={idx} className='bg-white flex-row gap-x-2 items-center rounded-md px-4 py-3'>
-                                <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
-                                <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium flex-1'>{doc.name || doc}</Text>
+                            <View key={idx} className='bg-white flex-row items-center justify-between rounded-md px-4 py-3'>
+                                <View className='flex-row flex-1 gap-x-2 items-center mr-3'>
+                                    <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
+                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium flex-1'>{doc.name || doc}</Text>
+                                </View>
+                                <TouchableOpacity className='mt-[2px]' onPress={() => delDocument(idx)}>
+                                    <Entypo style={{ flex: 1 }} name="cross" size={24} color="red" />
+                                </TouchableOpacity>
                             </View>
                         ))}
                         {documentError && (
@@ -719,7 +739,7 @@ const MyProfile = () => {
                     ) : (
                         <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Update</Text></TouchableOpacity>
                     )}
-                    <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description='Lorem ipsum dolor sit amet consectetur. Mi faucibus consectetur non condimentum feugiat malesuada' btnOneTitle='Ok' />
+                    <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description="Your profile details have been successfully submitted. We'll notify you once they are reviewed and approved." btnOneTitle='Ok' />
                 </ScrollView >
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />

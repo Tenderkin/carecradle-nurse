@@ -2,25 +2,48 @@ import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import dayjs from 'dayjs';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import img from "../../assets/images/no_schedule.png";
+import SlotIcon from '../../assets/SVGs/slot';
 import { useAuth } from '../../context/authcontext';
+import { AxiosServices } from '../../services/api';
 
 const Notifications = () => {
     const insets = useSafeAreaInsets();
-    const { notifcationData } = useAuth();
-    const { width } = Dimensions.get('window');
+    const { notifcationData, getNotifications } = useAuth();
+    // const [notifcationData, setNotificationData] = useState([])
+    const { width } = Dimensions.get('screen');
+    useFocusEffect(useCallback(() => {
+        getNotifications();
+    }, []));
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
     };
 
+    const handleRoute = async (type, id) => {
+        try {
+            console.log(id);
 
-    // console.log("notifcationData",notifcationData)
+            const res = await AxiosServices.request(`/nurse/notifications/${id}`, 'PUT');
+            if (res?.status === 200) {
+                await getNotifications()
+                if (type === "nurseAssignment") { router.navigate('/slots'); }
+                else router.navigate('/attendance');
+            }
+        } catch (err) {
+            Toast.show({ type: 'error', text2: err?.response?.data?.message });
+        }
+    }
+
+
+    // console.log("notifcationData", notifcationData)
 
 
     return (
@@ -35,9 +58,13 @@ const Notifications = () => {
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 16, paddingBottom: 50, flex: notifcationData?.length === 0 && 1 }}>
                 {notifcationData?.length > 0 ? notifcationData?.map((item, idx) => (
-                    <View key={idx} className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
+                    <TouchableOpacity onPress={() => handleRoute(item?.type, item?.id)} key={idx} className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
                         <View className='items-center bg-[#5F47FF] rounded-full p-3'>
-                            <FontAwesome5 name="user-alt" size={8} color="#FFFFFF" />
+                            {item?.type === 'nurseAssignment' ? (
+                                <SlotIcon color='#FFFFFF' />
+                            ) : (
+                                <FontAwesome5 name="user-alt" size={8} color="#FFFFFF" />
+                            )}
                         </View>
                         <View className='flex justify-between flex-1'>
                             <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-semibold'>{item?.title}</Text>
@@ -53,7 +80,7 @@ const Notifications = () => {
                                 )}
                             </View>
                         </View>
-                    </View>
+                    </TouchableOpacity>
                 )) : (
                     <View className="flex-1 justify-center items-center">
                         <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />

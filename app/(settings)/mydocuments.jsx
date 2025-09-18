@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as FileSystem from 'expo-file-system';
 import { Image } from 'expo-image';
@@ -10,7 +11,6 @@ import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from '
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
-import SlotIcon from '../../assets/SVGs/slot';
 import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import { AxiosServices } from '../../services/api';
@@ -143,10 +143,10 @@ const Mydocuments = () => {
             <View className='flex-1 mt-2' >
                 <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 50, flex: (documents.includes(null) || documents?.length === 0) && 1 }}>
                     {!documents.includes(null) && documents.length > 0 ? documents?.map((doc, idx) => (
-                        <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-3'>
+                        <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-4'>
                             <View className='flex-row items-start gap-x-3 '>
-                                <View className='items-center bg-[#5F47FF] rounded-full p-3'>
-                                    <SlotIcon color="#FFFFFF" />
+                                <View className='items-center bg-[#5F47FF] rounded-full p-2'>
+                                    <Ionicons name="document" size={13} color="white" />
                                 </View>
                                 <View className='flex justify-between gap-y-1'>
                                     <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito font-medium'>{doc.split('/').slice(-1)}</Text>

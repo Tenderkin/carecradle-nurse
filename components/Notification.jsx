@@ -2,8 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Text, TouchableOpacity } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
+import { useAuth } from '../context/authcontext';
 
-const Notification = ({ count }) => {
+const Notification = () => {
+    const {count}=useAuth()
+    // console.log("count",count)
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
