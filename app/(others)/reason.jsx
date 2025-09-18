@@ -161,14 +161,16 @@ const Reason = () => {
             if (res?.status === 200) {
                 console.log(res?.data);
                 if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
-                if (headerTxt === 'Review') router.navigate({
-                    pathname: '/success',
-                    params: {
-                        text: 'Review submitted successfully.',
-                        fromWhere: 'Review'
-                    }
-                })
-                else router.navigate('/attendance');
+                else {
+                    if (headerTxt === 'Review') router.navigate({
+                        pathname: '/success',
+                        params: {
+                            text: 'Review submitted successfully.',
+                            fromWhere: 'Review'
+                        }
+                    })
+                    else router.navigate('/attendance');
+                }
             }
         } catch (err) {
             console.log(err);
@@ -203,11 +205,7 @@ const Reason = () => {
                             setChecked(option);
                             setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
-                            {Platform.OS === 'android' ? (
-                                <RadioButton.Android onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
-                            ) : (
-                                <RadioButton.IOS onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
-                            )}
+                            <RadioButton.Android onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
                             <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito'>{option}</Text>
                         </TouchableOpacity>
                     ))}
@@ -268,7 +266,7 @@ const Reason = () => {
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => setModalVisible(false)} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
         </>
     )
 }

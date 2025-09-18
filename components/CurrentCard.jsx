@@ -270,7 +270,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             <AntDesign name="clockcircle" size={15} color="#252525" />
                             <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#252525]'>{data.timeSlot}</Text>
                         </View>
-                        <View className='flex-row items-center gap-x-3'>
+                        <View className='flex-row items-start gap-x-3'>
                             <LocationIcon size={15} color='#252525' />
                             <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#252525]'>{data.address}</Text>
                         </View>
@@ -278,7 +278,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 </TouchableOpacity>
                 <View className='gap-y-6'>
                     <View>
-                        <View className='flex-row mb-2 justify-between'>
+                        <View className='flex-row mb-2 items-center justify-between'>
                             {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
                                 <View className='flex-row items-center gap-x-1'>
                                     <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>You checked out at</Text>
@@ -296,12 +296,12 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                                         dateId: data?.dateId
                                     }
                                 })}>
-                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF', fontSize: normalizeFont(14) }} className='font-nunito-semibold'>Add Review</Text>
+                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF', fontSize: normalizeFont(12) }} className='font-nunito-semibold'>Add Review</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
                         {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
-                            <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
+                            <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
                         )}
                     </View>
 

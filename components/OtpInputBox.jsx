@@ -24,6 +24,7 @@ const OtpInputBox = ({
         onChange(joined);
 
         if (text && index < digits - 1) {
+            // move to next box if a digit is entered
             inputs[index + 1].current.focus();
         }
 
@@ -34,8 +35,11 @@ const OtpInputBox = ({
     };
 
     const handleKeyPress = (e, index) => {
-        if (e.nativeEvent.key === "Backspace" && !value[index] && index > 0) {
-            inputs[index - 1].current.focus();
+        if (e.nativeEvent.key === "Backspace" && index > 0) {
+            // if current box is empty, move focus to previous
+            if (!value[index]) {
+                inputs[index - 1].current.focus();
+            }
         }
     };
 
@@ -47,13 +51,18 @@ const OtpInputBox = ({
                     ref={inputs[index]}
                     autoFocus={autoFocus && index === 0}
                     value={value[index] || ""}
-                    onChangeText={(text) => handleChange(text.replace(/[^0-9]/g, ""), index)}
+                    onChangeText={(text) => {
+                        const digit = text.replace(/[^0-9]/g, "");
+                        handleChange(digit, index);
+                        if (!digit && index > 0) {
+                            inputs[index - 1].current.focus();
+                        }
+                    }}
                     onKeyPress={(e) => handleKeyPress(e, index)}
                     maxLength={1}
                     keyboardType="numeric"
-                    style={{ width: 42, height: 42, fontSize: normalizeFont(10) }}
-                    className={`text-center font-nunito rounded-lg border 
-            ${error ? "border-red-500 text-red-500" : "border-[#4D6C1F] text-black"}`}
+                    style={{ width: 46, height: 42, fontSize: normalizeFont(14) }}
+                    className={`text-center font-nunito-semibold rounded-lg border border-[#4D6C1F] text-black"`}
                 />
             ))}
         </View>

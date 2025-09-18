@@ -53,7 +53,7 @@ const Screens = () => {
                 await AsyncStorage.setItem('onboarding', 'DONE');
                 router.replace('/(auth)');
             }}>
-                <Text style={{ textAlign: 'right', fontSize: normalizeFont(12) }} className='text-white underline'>Skip</Text>
+                <Text style={{ textAlign: 'right', fontSize: normalizeFont(16) }} className='text-white font-nunito underline'>Skip</Text>
             </TouchableOpacity>
             <View>
                 <Text style={{ fontSize: normalizeFont(36) }} className='text-white font-semibold mb-2'>{screenContent[screen - 1].heading}</Text>

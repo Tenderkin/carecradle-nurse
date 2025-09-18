@@ -77,7 +77,7 @@ const Index = () => {
     // console.log(token)
 
     return (
-        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1, position: 'relative' }} className="mx-6">
+        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1 }} className="mx-6">
             <KeyboardAvoidingView
                 keyboardVerticalOffset={insets.top}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -92,9 +92,10 @@ const Index = () => {
                         <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     </View>
                     <View className="flex mt-8">
-                        <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-medium">Login</Text>
-                        <View className="w-full my-10 gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito">
+                        <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-semibold">Login</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Lorem ipsum dolor sit amet consectetur. </Text>
+                        <View className="w-full my-8 gap-y-3">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito-medium">
                                 Mobile Number
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
@@ -103,14 +104,15 @@ const Index = () => {
                                 </View>
                                 <TextInput
                                     maxLength={10}
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
                                     style={{ fontSize: normalizeFont(12) }}
                                     placeholder="Enter your number"
                                     placeholderTextColor={'#888888'}
                                     keyboardType="phone-pad"
                                     value={values.phoneNumber}
                                     onChangeText={(text) => {
-                                        setFieldValue('phoneNumber', text);
+                                        const sanitized = text.replace(/[^0-9]/g, ''); // remove non-digits
+                                        setFieldValue('phoneNumber', sanitized);
                                         if (text.length === 10) Keyboard.dismiss();
                                     }}
                                 />
@@ -157,9 +159,9 @@ const Index = () => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 13, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+            {/* <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 13, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
                 <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </SafeAreaView>
     )

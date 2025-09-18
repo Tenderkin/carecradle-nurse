@@ -161,11 +161,14 @@ const Settings = () => {
                     )}
 
                     <View className="flex-row justify-center items-center gap-x-1 mt-1">
+                        <Text style={{ fontSize: normalizeFont(10) }} className="font-arvo text-gray-400 pt-1 self-center">
+                            Developed by
+                        </Text>
                         <TouchableOpacity
                             onPress={() => Linking.openURL("https://analogueitsolutions.com/")}
                         >
                             <Text style={{ fontSize: normalizeFont(10) }} className="font-arvo text-[#5F47FF] underline pt-1 self-center">
-                                &#169;Analogue IT Solutions
+                                Analogue IT Solutions
                             </Text>
                         </TouchableOpacity>
                     </View>

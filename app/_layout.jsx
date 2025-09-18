@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Dimensions, Image } from 'react-native';
+import { Dimensions, Image } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,9 +55,9 @@ export default function RootLayout() {
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Image source={require('../assets/images/cradle.png')} style={{ height: width * 0.5, width: width * 0.5 }} resizeMode="cover" />
+        <Image source={require('../assets/images/cradle.png')} style={{ height: width * 0.4, width: width * 0.4 }} resizeMode="cover" />
         {/* <Image style={{ height: width * 0.5, width: width * 0.5 }} contentFit="cover" source={require('../assets/images/cradle.png')} /> */}
-        <ActivityIndicator className='my-3' size={'large'} color={'#FFFFFF'} />
+        {/* <ActivityIndicator className='my-3' size={'large'} color={'#FFFFFF'} /> */}
       </LinearGradient>
     )
   };

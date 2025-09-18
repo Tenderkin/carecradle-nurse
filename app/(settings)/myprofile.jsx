@@ -223,6 +223,7 @@ const MyProfile = () => {
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
                 quality: 1,
                 allowsEditing: true,
+                aspect: [9, 9],
                 allowsMultipleSelection: false,
             });
 

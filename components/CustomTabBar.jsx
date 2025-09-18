@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Dimensions, ImageBackground, Platform, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import { RFValue } from "react-native-responsive-fontsize";
 import HomeIcon from "../assets/SVGs/home";
 import SettingIcon from "../assets/SVGs/setting";
@@ -35,11 +35,10 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
         setSosModalVisible(false);
         router.navigate('/countdown');
     }
-    const isAndroid = Platform.OS === 'android';
     return (
         <>
             <View className="">
-                <View style={{ position: 'absolute', top: isAndroid ? -44 : -49, right: 0 }} className="flex-row z-50 justify-end">
+                <View style={{ position: 'absolute', top: -44, right: 0 }} className="flex-row z-50 justify-end">
                     <TouchableOpacity onPress={() => setSosModalVisible(true)} className='rounded-full items-center bg-transparent' style={{ paddingVertical: 13, paddingHorizontal: 8, marginHorizontal: 29, backgroundColor: '#E31E25' }}>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium flex-1 text-white'>SOS</Text>
                     </TouchableOpacity>
