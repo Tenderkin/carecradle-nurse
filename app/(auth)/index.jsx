@@ -77,7 +77,7 @@ const Index = () => {
     // console.log(token)
 
     return (
-        <SafeAreaView style={{ paddingTop: insets.top + 30, flex: 1 }} className="mx-6">
+        <SafeAreaView style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top, flex: 1 }} className="mx-6">
             <KeyboardAvoidingView
                 keyboardVerticalOffset={insets.top}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
