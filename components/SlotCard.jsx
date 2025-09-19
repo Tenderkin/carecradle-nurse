@@ -36,9 +36,9 @@ const SlotCard = ({ item, onSubmit }) => {
                     <View className='flex-row justify-between items-center flex-wrap'>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{item.userName}</Text>
                         {upcoming(item) ? (
-                            <Text style={{ fontSize: normalizeFont(9.5) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>Upcoming</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>Upcoming</Text>
                         ) : today(item) ? (
-                            <Text style={{ fontSize: normalizeFont(9.5) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>{item.timeSlot}</Text>
+                            <Text style={{ fontSize: normalizeFont(9) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>{item.timeSlot}</Text>
                         ) : (
                             <View className='flex-row items-center px-3'>
                                 <Entypo name="dot-single" size={24} color="#189849" />
@@ -63,7 +63,7 @@ const SlotCard = ({ item, onSubmit }) => {
                     )}
                     <View className='flex-row items-start justify-between'>
                         <View className='flex-row flex-1 items-start gap-x-3'>
-                            <LocationIcon size={18} color='#252525' />
+                            <LocationIcon size={18} color='#4F4F4F' />
                             <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F]'>{item.address}</Text>
                         </View>
                         {today(item) && (

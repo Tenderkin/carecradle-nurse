@@ -106,13 +106,13 @@ export default function Home() {
                 </View>
               )}
             </View>
-            <Notification count={count} />
+            <Notification />
           </View>
 
           {/* Welcome */}
           <View className="gap-y-1">
             <Text style={{ fontSize: normalizeFont(18) }} className="text-[#5F47FF] flex-1 font-nunito-bold">
-              Welcome, {profileData.fullName}!
+              Welcome, {profileData.fullName} !
             </Text>
             <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito">
               Thank you for being a part of our caregiving family.

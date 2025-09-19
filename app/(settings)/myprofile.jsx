@@ -375,12 +375,26 @@ const MyProfile = () => {
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
                                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                    placeholder="Enter your name"
-                                    placeholderTextColor={'#888888'}
+                                    // placeholder="Enter your name"
+                                    // placeholderTextColor={'#888888'}
                                     value={values.fullName}
                                     style={{ fontSize: normalizeFont(12) }}
                                     onChangeText={(text) => setFieldValue('fullName', text)}
                                 />
+                                {!values.fullName && (
+                                    <Text
+                                        style={{
+                                            position: 'absolute',
+                                            left: 16,
+                                            top: 14,
+                                            fontSize: normalizeFont(12),
+                                            fontFamily: 'nunito',
+                                            color: '#888888',
+                                        }}
+                                    >
+                                        Enter your name
+                                    </Text>
+                                )}
                             </View>
                             {errors?.fullName && touched?.fullName && (
                                 <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.fullName}</Text>
@@ -412,12 +426,26 @@ const MyProfile = () => {
                             <View className="flex-row items-center rounded-md bg-white">
                                 <TextInput
                                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                    placeholder="Enter your email"
-                                    placeholderTextColor={'#888888'}
+                                    // placeholder="Enter your email"
+                                    // placeholderTextColor={'#888888'}
                                     style={{ fontSize: normalizeFont(12) }}
                                     value={values.email}
                                     onChangeText={(text) => setFieldValue('email', text)}
                                 />
+                                {!values.email && (
+                                    <Text
+                                        style={{
+                                            position: 'absolute',
+                                            left: 16,
+                                            top: 14,
+                                            fontSize: normalizeFont(12),
+                                            fontFamily: 'nunito',
+                                            color: '#888888',
+                                        }}
+                                    >
+                                        Enter your email
+                                    </Text>
+                                )}
                             </View>
                             {errors?.email && touched?.email && (
                                 <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.email}</Text>
@@ -432,8 +460,8 @@ const MyProfile = () => {
                                     <TextInput
                                         maxLength={12}
                                         className="flex-1 px-4 py-4 font-nunito text-gray-800"
-                                        placeholder="XXXX XXXX XXXX"
-                                        placeholderTextColor={'#888888'}
+                                        // placeholder="XXXX XXXX XXXX"
+                                        // placeholderTextColor={'#888888'}
                                         style={{ fontSize: normalizeFont(12) }}
                                         value={values.aadharNumber}
                                         onChangeText={(text) => {
@@ -449,6 +477,20 @@ const MyProfile = () => {
                                         value={values.aadharNumber}
                                         style={{ fontSize: normalizeFont(12) }}
                                     />
+                                )}
+                                {!values.aadharNumber && (
+                                    <Text
+                                        style={{
+                                            position: 'absolute',
+                                            left: 16,
+                                            top: 14,
+                                            fontSize: normalizeFont(12),
+                                            fontFamily: 'nunito',
+                                            color: '#888888',
+                                        }}
+                                    >
+                                        XXXX XXXX XXXX
+                                    </Text>
                                 )}
                             </View>
                             {errors?.aadharNumber && touched?.aadharNumber && (
@@ -469,7 +511,7 @@ const MyProfile = () => {
                                         paddingVertical: 14,
                                     }}
                                     placeholderStyle={{
-                                        color: '#252525',           // placeholder text color
+                                        color: '#888888',           // placeholder text color
                                         fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12),
                                         fontFamily: 'nunitoMedium'
                                     }}
@@ -520,7 +562,7 @@ const MyProfile = () => {
                                         alignItems: "center",
                                     }}
                                 >
-                                    <Text style={{ color: "#252525", fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12), fontFamily: 'nunitoMedium' }}>
+                                    <Text style={{ color: date ? "#252525" : "#888888", fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12), fontFamily: 'nunitoMedium' }}>
                                         {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                     </Text>
                                     <View className='opacity-85'>
@@ -669,7 +711,7 @@ const MyProfile = () => {
                                             setSelectedSlot(slot);
                                         }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className={`flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full ${(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere ? "opacity-50 border" : ""}`}>
                                             <TimeIcon size={18} color={selectedSlot === slot ? '#5F47FF' : '#252525'} />
-                                            <Text style={selectedSlot === slot ? { color: '#5F47FF', fontSize: normalizeFont(9.5) } : { color: '#252525', fontSize: normalizeFont(9.5) }} className='font-nunito flex-1'>{slot}</Text>
+                                            <Text style={selectedSlot === slot ? { color: '#5F47FF', fontSize: normalizeFont(9) } : { color: '#252525', fontSize: normalizeFont(9) }} className='font-nunito flex-1'>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (
                                         <View className='flex-1 justify-center items-center'>
@@ -690,8 +732,8 @@ const MyProfile = () => {
 
                             <View className="rounded-md bg-white">
                                 <TextInput
-                                    className="px-4 py-4 font-nunito text-gray-800"
-                                    placeholder="Enter your address"
+                                    className="px-4 py-4 font-nunito text-[#252525]"
+                                    // placeholder="Enter your address"
                                     value={values.address}
                                     style={{ fontSize: normalizeFont(12) }}
                                     onChangeText={(text) => setFieldValue('address', text)}
@@ -722,7 +764,7 @@ const MyProfile = () => {
                                     <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
                                     <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium flex-1'>{doc.name || doc}</Text>
                                 </View>
-                                <TouchableOpacity className='mt-[2px]' onPress={() => delDocument(idx)}>
+                                <TouchableOpacity onPress={() => delDocument(idx)}>
                                     <Entypo style={{ flex: 1 }} name="cross" size={24} color="red" />
                                 </TouchableOpacity>
                             </View>

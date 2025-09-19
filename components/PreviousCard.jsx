@@ -21,7 +21,7 @@ const PreviousCard = ({ data }) => {
                     <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{data?.userName}</Text>
                     <View className='flex-row items-center gap-x-2'>
                         <TickIcon color='#7D9804' />
-                        <Text style={{ color: '#7D9804', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Check In Late</Text>
+                        <Text style={{ color: '#7D9804', fontSize: normalizeFont(10) }} className='font-nunito-medium'>Late Check In</Text>
                     </View>
                 </View>
             ) : data.isCheckInCompleted && data.isCheckoutCompleted ? (

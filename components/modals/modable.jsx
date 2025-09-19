@@ -32,7 +32,7 @@ const ModableModal = ({ visible, setModalVisible = undefined, onSubmit, title, d
             >
                 {/* Catch taps inside modal to prevent closing */}
                 <TouchableWithoutFeedback>
-                    <View style={{ rowGap: 22, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
+                    <View style={{ rowGap: 20, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
                         <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-nunito-medium'>{title}</Text>
                         {description.length > 0 && (
                             <Text style={{ fontSize: normalizeFont(10) }} className='text-center font-nunito'>{description}</Text>

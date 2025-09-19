@@ -15,59 +15,82 @@ import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Verification = () => {
-    const { width } = Dimensions.get('window')
+    const { width } = Dimensions.get('window');
     const insets = useSafeAreaInsets();
-    const [timer, setTimer] = useState(60);
+    const [timer, setTimer] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
     const { nurseVerify } = useAuth();
     const [invalidOtp, setInvalidOtp] = useState(null);
 
     const [sosVisible, setSosModalVisible] = useState(false);
-
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
-
-    const handleOk = () => {
-        setSosModalVisible(false);
-        router.navigate('/countdown');
-    }
+    const normalizeFont = (size) => RFValue(size) * 0.9;
     const isAndroid = Platform.OS === 'android';
 
+    const OTP_DURATION = 60; // seconds
+
+    // 🔹 Load timer from storage
+    useEffect(() => {
+        const loadTimer = async () => {
+            try {
+                const expiry = await AsyncStorage.getItem("verificationOtpExpiry");
+                if (expiry) {
+                    const remaining = Math.floor((parseInt(expiry) - Date.now()) / 1000);
+                    if (remaining > 0) {
+                        setTimer(remaining);
+                    } else {
+                        setTimer(0);
+                        await AsyncStorage.removeItem("verificationOtpExpiry");
+                    }
+                }
+            } catch (err) {
+                console.log("Error loading timer:", err);
+            }
+        };
+        loadTimer();
+    }, []);
+
+    // 🔹 Countdown effect
     useEffect(() => {
         if (timer === 0) return;
 
         const interval = setInterval(() => {
-            setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+            setTimer((prev) => {
+                if (prev > 1) {
+                    return prev - 1;
+                } else {
+                    AsyncStorage.removeItem("verificationOtpExpiry");
+                    return 0;
+                }
+            });
         }, 1000);
 
         return () => clearInterval(interval);
     }, [timer]);
 
     const { values, errors, touched, handleSubmit, setFieldValue } = useFormik({
-        initialValues: {
-            otp: ''
-        },
+        initialValues: { otp: '' },
         validationSchema: verificationValidationSchema,
         onSubmit: async () => {
             try {
                 setIsLoading(true);
                 const formdata = new FormData();
                 formdata.append("otp", values.otp);
+
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
                 if (res?.status === 200) {
-                    // console.log(res?.data?.otp);
                     if (res?.data?.isProfileSubmitted) {
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);
                     }
+
+                    // ✅ Clear expiry on success
+                    await AsyncStorage.removeItem("verificationOtpExpiry");
+                    setTimer(0);
+
                     router.replace({
                         pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
-                        params: {
-                            fromWhere: 'verification'
-                        }
-                    })
+                        params: { fromWhere: 'verification' }
+                    });
                 }
             } catch (err) {
                 setInvalidOtp(err?.response?.data?.message || 'Network error');
@@ -78,31 +101,40 @@ const Verification = () => {
         }
     });
 
+    // 🔹 Resend OTP
     const handleResendOtp = async () => {
         try {
-            setTimer(60);
+            const newExpiry = Date.now() + OTP_DURATION * 1000;
+            await AsyncStorage.setItem("verificationOtpExpiry", newExpiry.toString());
+            setTimer(OTP_DURATION);
+
             const res = await AxiosServices.request('/nurse/resend-otp', 'POST');
             if (res?.status === 200) {
-                // Alert.alert(`OTP is ${res?.data?.otp}`)
-                console.log(res?.data?.otp);
+                console.log("Resent OTP:", res?.data?.otp);
             }
         } catch (err) {
             Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log(err);
         }
-    }
+    };
+
+    const handleOk = () => {
+        setSosModalVisible(false);
+        router.navigate('/countdown');
+    };
 
     return (
         <>
             <Stack.Screen options={{
                 header: () => (
-                    <View className="flex-row mb-3" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
+                    <View className="flex-row mb-3" style={{ paddingTop: isAndroid ? insets.top + 30 : insets.top }}>
                         <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
                             <Feather name="chevron-left" size={24} color="black" />
                         </TouchableOpacity>
                     </View>
                 )
             }} />
+
             <KeyboardAvoidingView
                 className='mx-6'
                 keyboardVerticalOffset={insets.top}
@@ -110,19 +142,22 @@ const Verification = () => {
                 style={{ flex: 1 }}
             >
                 <ScrollView
-                    contentContainerStyle={{
-                        paddingBottom: 70,
-                        rowGap: 20,
-                        alignItems: "center",
-                    }}
+                    contentContainerStyle={{ paddingBottom: 70, rowGap: 20, alignItems: "center" }}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Image style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
+                    <Image
+                        style={{ width: width * 0.7, height: width * 0.7 }}
+                        contentFit='contain'
+                        source={require('../../assets/images/loginImage.png')}
+                    />
                     <View className='mt-6'>
                         <Text style={{ fontSize: normalizeFont(32) }} className="font-nunito-semibold text-center">OTP Verification</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">Enter the verification code sent to your phone to proceed.</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">
+                            Enter the verification code sent to your phone to proceed.
+                        </Text>
                     </View>
+
                     <View className='items-start gap-y-2'>
                         <OtpInputBox
                             digits={4}
@@ -131,7 +166,6 @@ const Verification = () => {
                             onFilled={() => console.log("OTP complete:", values.otp)}
                             error={errors.otp && touched.otp}
                         />
-
                         {errors.otp && touched.otp && (
                             <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {errors.otp}</Text>
                         )}
@@ -156,15 +190,27 @@ const Verification = () => {
                             <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium">Submit</Text>
                         )}
                     </TouchableOpacity>
-                    {timer > 0 ? <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">0.{timer}s</Text> : <TouchableOpacity onPress={handleResendOtp}><Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text></TouchableOpacity>}
+
+                    {timer > 0 ? (
+                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">{timer}s</Text>
+                    ) : (
+                        <TouchableOpacity onPress={handleResendOtp}>
+                            <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text>
+                        </TouchableOpacity>
+                    )}
                 </ScrollView>
             </KeyboardAvoidingView>
-            {/* <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 mx-6 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 13, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
-            </TouchableOpacity> */}
-            <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
-        </>
-    )
-}
 
-export default Verification
+            <ModableModal
+                visible={sosVisible}
+                setModalVisible={setSosModalVisible}
+                onSubmit={handleOk}
+                title={'Are you sure want to send a emergency message?'}
+                btnOneTitle={'OK'}
+                btnTwoTitle={'Cancel'}
+            />
+        </>
+    );
+};
+
+export default Verification;

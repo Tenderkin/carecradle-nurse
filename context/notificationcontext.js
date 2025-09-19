@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { useAuth } from './authcontext';
+
 const NotificationContext = createContext(undefined);
 
 export const useNotification = () => {

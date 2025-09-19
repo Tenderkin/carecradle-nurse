@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }) => {
         try {
             const res = await AxiosServices.request('/nurse/nurse-notifications', 'GET');
             if (res?.status === 200) {
-                // console.log("notification data", res)
+                // console.log("notification data", res.data.count)
                 setCount(res?.data?.unreadCount)
                 setNotificationData(res?.data?.notifications)
             }

@@ -1,17 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
+import { useEffect } from 'react';
+import Toast from 'react-native-toast-message';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+
 import { Dimensions, Image } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
-import 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
+
 import { AuthProvider } from '../context/authcontext';
 import { NetworkProvider } from '../context/networkcontext';
 import { NotificationProvider } from '../context/notificationcontext';
+
+import NetworkModal from './../components/modals/network';
+
+import 'react-native-reanimated';
 import '../global.css';
 
 export default function RootLayout() {
@@ -56,6 +62,7 @@ export default function RootLayout() {
         end={{ x: 1, y: 1 }}
         style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <Image source={require('../assets/images/cradle.png')} style={{ height: width * 0.4, width: width * 0.4 }} resizeMode="cover" />
+
         {/* <Image style={{ height: width * 0.5, width: width * 0.5 }} contentFit="cover" source={require('../assets/images/cradle.png')} /> */}
         {/* <ActivityIndicator className='my-3' size={'large'} color={'#FFFFFF'} /> */}
       </LinearGradient>
@@ -75,8 +82,8 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name='(settings)' />
                 <Stack.Screen name='(others)' />
-                <Stack.Screen name="+not-found" />
               </Stack>
+              <NetworkModal />
               <StatusBar style="dark" backgroundColor='white' />
             </NotificationProvider>
           </AuthProvider>

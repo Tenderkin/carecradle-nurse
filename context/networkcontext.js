@@ -1,6 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
 import { createContext, useContext, useEffect, useState } from "react";
-import NetworkModal from '../components/modals/network';
 
 const NetworkContext = createContext(undefined);
 
@@ -21,7 +20,6 @@ export const NetworkProvider = ({ children }) => {
     return (
         <NetworkContext.Provider value={{ isConnected }}>
             {children}
-            <NetworkModal />
         </NetworkContext.Provider>
     )
 

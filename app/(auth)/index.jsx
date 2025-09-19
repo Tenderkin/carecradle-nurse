@@ -102,20 +102,34 @@ const Index = () => {
                                 <View className="px-2 py-4 border-r-[0.5px]">
                                     <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] flex-1 font-nunito-medium">+91</Text>
                                 </View>
-                                <TextInput
-                                    maxLength={10}
-                                    className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
-                                    style={{ fontSize: normalizeFont(12) }}
-                                    placeholder="Enter your number"
-                                    placeholderTextColor={'#888888'}
-                                    keyboardType="phone-pad"
-                                    value={values.phoneNumber}
-                                    onChangeText={(text) => {
-                                        const sanitized = text.replace(/[^0-9]/g, ''); // remove non-digits
-                                        setFieldValue('phoneNumber', sanitized);
-                                        if (text.length === 10) Keyboard.dismiss();
-                                    }}
-                                />
+                                <View className="relative flex-1">
+                                    <TextInput
+                                        maxLength={10}
+                                        className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
+                                        style={{ fontSize: normalizeFont(12) }}
+                                        keyboardType="phone-pad"
+                                        value={values.phoneNumber}
+                                        onChangeText={(text) => {
+                                            const sanitized = text.replace(/[^0-9]/g, '');
+                                            setFieldValue('phoneNumber', sanitized);
+                                            if (text.length === 10) Keyboard.dismiss();
+                                        }}
+                                    />
+                                    {!values.phoneNumber && (
+                                        <Text
+                                            style={{
+                                                position: 'absolute',
+                                                left: 16,
+                                                top: 14,
+                                                fontSize: normalizeFont(12),
+                                                fontFamily: 'nunito',
+                                                color: '#888888',
+                                            }}
+                                        >
+                                            Enter your number
+                                        </Text>
+                                    )}
+                                </View>
                             </View>
                             {errors.phoneNumber && touched.phoneNumber && (
                                 <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito text-[#E31E25]">{errors.phoneNumber}</Text>

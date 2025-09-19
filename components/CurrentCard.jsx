@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import Toast from 'react-native-toast-message';
 import LocationIcon from '../assets/SVGs/location';
@@ -20,6 +20,8 @@ dayjs.extend(customParseFormat);
 const CurrentCard = ({ data, fetchAttendance }) => {
     const [subId, setSubId] = useState("")
     const [dateId, setDateId] = useState("");
+    const [locationPermissions, setLocationPermissions] = useState(false);
+    const [cameraPermissions, setCameraPermissions] = useState(false);
     const [checkInOtpVisible, setCheckInOtpModalVisible] = useState(false);
     const [checkOutOtpVisible, setCheckOutOtpModalVisible] = useState(false);
     const [earlyCheckInVisible, setEarlyCheckInModalVisible] = useState(false);
@@ -28,6 +30,9 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     const [earlyCheckOutVisible, setEarlyCheckOutModalVisible] = useState(false);
     // const [forceCheckInVisible, setForceCheckInVisible] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+
+    const [incorrectCheckInOtp, setIncorrectCheckInOtp] = useState(null);
+    const [incorrectCheckOutOtp, setIncorrectCheckOutOtp] = useState(null);
 
     // const [checkedInDisable, setCheckedInDisable] = useState(false);
     // const [checkedOutDisable, setCheckedOutDisable] = useState(true);
@@ -61,7 +66,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 setLateCheckInModalVisible(true);
             }
         } catch (err) {
-            console.log(err);
+            setIncorrectCheckInOtp(err?.response?.data?.message);
+            // Toast.show({ type: 'error', text2: err?.response?.data?.message });
         } finally {
             setIsLoading(false);
         }
@@ -108,7 +114,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 setLateCheckOutModalVisible(true);
             }
         } catch (err) {
-            console.log(err);
+            setIncorrectCheckOutOtp(err?.response?.data?.message);
+            // Toast.show({ type: 'error', text2: err?.response?.data?.message });
         } finally {
             setIsLoading(false);
         }
@@ -171,12 +178,20 @@ const CurrentCard = ({ data, fetchAttendance }) => {
         try {
             const { status: locationStatus } = await Location.requestForegroundPermissionsAsync();
 
-            if (locationStatus !== 'granted') Toast.show({ type: 'error', text1: 'Grant location permissions' });
+            if (locationStatus !== 'granted') {
+                // Toast.show({ type: 'error', text1: 'Grant location permissions' });
+                setLocationPermissions(true);
+                return;
+            }
             const location = await Location.getCurrentPositionAsync();
             const { latitude, longitude } = location.coords;
 
             const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
-            if (cameraStatus !== 'granted') Toast.show({ type: 'error', text1: 'Grant camera permissions' });
+            if (cameraStatus !== 'granted') {
+                // Toast.show({ type: 'error', text1: 'Grant camera permissions' });
+                setCameraPermissions(true);
+                return;
+            }
 
             const selfie = await ImagePicker.launchCameraAsync({
                 mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -342,8 +357,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     </View>
                 </View>
             </View>
-            <OtpModal visible={checkInOtpVisible} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} />
-            <OtpModal visible={checkOutOtpVisible} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'}
+            <OtpModal visible={checkInOtpVisible} loading={isLoading} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} error={incorrectCheckInOtp} setError={setIncorrectCheckInOtp} />
+            <OtpModal visible={checkOutOtpVisible} loading={isLoading} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} error={incorrectCheckOutOtp} setError={setIncorrectCheckOutOtp}
                 handleResend={() => {
                     handleResend(dateId, subId);
                 }} />
@@ -351,6 +366,9 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+            <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow location permissions to make${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
+            <ModableModal visible={cameraPermissions} setModalVisible={setCameraPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow camera permissions to make ${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
+
             {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
             <LoadingModal loadingModalVisible={isLoading} />
         </>

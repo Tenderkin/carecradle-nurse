@@ -37,7 +37,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "package": "com.aits.ccnurse",
       "googleServicesFile": "./google-services.json",
       "config": {

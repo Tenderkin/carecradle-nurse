@@ -130,16 +130,44 @@ const Reason = () => {
 
     const handleSubmit = async () => {
         try {
+            if (checked === 'Other (please specify)') {
+                const finalReason = text.length > 0 ? text : otherOption;
+                if (!finalReason || finalReason.trim().length < 3) {
+                    Toast.show({
+                        type: 'error',
+                        text1: "Reason must be at least 3 characters long",
+                    });
+                    return;
+                }
+            }
+
             setIsLoading(true);
             const formdata = new FormData();
-            // console.log(item)
             formdata.append('subscriptionId', subscriptionId);
             formdata.append('dateId', dateId);
-            if (headerTxt === 'Casual Leave Reason') formdata.append('reason', text.length > 0 ? text : checked);
-            if (headerTxt === 'Review') formdata.append('reviewText', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
 
+            if (headerTxt === 'Casual Leave Reason') {
+                formdata.append('reason', text.length > 0 ? text : checked);
+            }
+            if (headerTxt === 'Review') {
+                formdata.append(
+                    'reviewText',
+                    text.length > 0
+                        ? text
+                        : checked === 'Other (please specify)'
+                            ? otherOption
+                            : checked
+                );
+            }
             if (headerTxt === 'Early Check In') {
-                formdata.append('earlyReason', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
+                formdata.append(
+                    'earlyReason',
+                    text.length > 0
+                        ? text
+                        : checked === 'Other (please specify)'
+                            ? otherOption
+                            : checked
+                );
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Late Check In') {
@@ -147,7 +175,14 @@ const Reason = () => {
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Early Check Out') {
-                formdata.append('earlyReason', text.length > 0 ? text : checked === 'Other (please specify)' ? otherOption : checked);
+                formdata.append(
+                    'earlyReason',
+                    text.length > 0
+                        ? text
+                        : checked === 'Other (please specify)'
+                            ? otherOption
+                            : checked
+                );
                 formdata.append('otp', otp);
             }
             if (headerTxt === 'Late Check Out') {
@@ -155,30 +190,45 @@ const Reason = () => {
                 formdata.append('otp', otp);
             }
 
-            // console.log(subscriptionId, dateId, formdata);
-            let path = headerTxt === 'Casual Leave Reason' ? 'apply-causal-leave' : headerTxt === 'Review' ? 'add-user-review' : (headerTxt === 'Early Check In' || headerTxt === 'Late Check In') ? 'check-in' : 'check-out';
+            let path =
+                headerTxt === 'Casual Leave Reason'
+                    ? 'apply-causal-leave'
+                    : headerTxt === 'Review'
+                        ? 'add-user-review'
+                        : headerTxt === 'Early Check In' || headerTxt === 'Late Check In'
+                            ? 'check-in'
+                            : 'check-out';
+
             const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
+
             if (res?.status === 200) {
                 console.log(res?.data);
                 if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
                 else {
-                    if (headerTxt === 'Review') router.navigate({
-                        pathname: '/success',
-                        params: {
-                            text: 'Review submitted successfully.',
-                            fromWhere: 'Review'
-                        }
-                    })
-                    else router.navigate('/attendance');
+                    if (headerTxt === 'Review') {
+                        router.navigate({
+                            pathname: '/success',
+                            params: {
+                                text: 'Review submitted successfully.',
+                                fromWhere: 'Review',
+                            },
+                        });
+                    } else {
+                        router.navigate('/attendance');
+                    }
                 }
             }
         } catch (err) {
             console.log(err);
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+            Toast.show({
+                type: 'error',
+                text1: err?.response?.data?.message || 'Network Error',
+            });
         } finally {
             setIsLoading(false);
         }
-    }
+    };
+
 
     return (
         <>
@@ -266,7 +316,7 @@ const Reason = () => {
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description="Leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
         </>
     )
 }

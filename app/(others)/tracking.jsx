@@ -7,10 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Dimensions, Linking, Platform, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import MapViewDirections from "react-native-maps-directions";
+import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LocationIcon from "../../assets/SVGs/location";
 import NurseLocationIcon from "../../assets/SVGs/nurselocation";
 import UserIcon from "../../assets/SVGs/user";
+import ModableModal from '../../components/modals/modable';
 
 const { width } = Dimensions.get("screen");
 
@@ -19,8 +21,14 @@ const Tracking = () => {
     const [coordinates, setCoordinates] = useState(null);
     const [loading, setIsLoading] = useState(false);
     const { userName, phoneNumber, latitude, longitude } = useLocalSearchParams();
+    const [locationPermissions, setLocationPermissions] = useState(false);
 
     const mapRef = useRef(null);
+
+    const normalizeFont = (size) => {
+        const deviceBased = RFValue(size);
+        return deviceBased * 0.9;
+    };
 
     useEffect(() => {
         let subscription;
@@ -33,7 +41,7 @@ const Tracking = () => {
 
                 let { status } = await Location.requestForegroundPermissionsAsync();
                 if (status !== "granted") {
-                    console.log("Permission to access location denied");
+                    setLocationPermissions(true);
                     return;
                 }
 
@@ -147,17 +155,17 @@ const Tracking = () => {
             </MapView>
 
             {/* Floating User Details Card */}
-            <View className="absolute bottom-12 bg-white px-6 py-4 left-4 right-4 rounded-2xl shadow-lg">
-                <Text className='text-lg font-nunito-medium mb-2'>User Details</Text>
+            <View className="absolute bottom-20 bg-white px-6 py-4 left-4 right-4 rounded-2xl shadow-lg">
+                <Text style={{ fontSize: normalizeFont(14) }} className='text-lg font-nunito-medium mb-2'>User Details</Text>
                 <View className='flex-row gap-x-3 rounded-xl items-start bg-[#5F47FF] py-4 px-8'>
                     <UserIcon color="#FFFFFF" />
                     <View className='gap-y-5 flex-1'>
                         <View>
-                            <Text className='text-white text-lg font-nunito-medium'>{userName}</Text>
-                            <Text className='text-white font-nunito text-sm'>Lorem ipsum dolor sit amet consectetur.</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='text-white text-lg font-nunito-medium'>{userName}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-white font-nunito text-sm'>Once you reach the location. Place a call to the below number !</Text>
                         </View>
                         <View className='flex-row gap-x-4 justify-between items-center'>
-                            <Text className='bg-white font-nunito text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-white font-nunito text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${phoneNumber}`)}>
                                 <MaterialIcons name="phone" size={20} color="#FFFFFF" />
                             </TouchableOpacity>
@@ -165,6 +173,7 @@ const Tracking = () => {
                     </View>
                 </View>
             </View>
+            <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
         </View>
     );
 };
