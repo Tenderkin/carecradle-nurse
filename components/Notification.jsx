@@ -6,7 +6,7 @@ import { useAuth } from '../context/authcontext';
 
 const Notification = () => {
     const {count}=useAuth();
-    console.log("count",count)
+    // console.log("count",count)
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;

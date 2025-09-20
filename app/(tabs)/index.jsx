@@ -3,7 +3,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Dimensions, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -11,7 +11,6 @@ import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
-import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 export default function Home() {
@@ -22,7 +21,7 @@ export default function Home() {
   const [summeryData, setSummeryData] = useState({});
   const [dataLoading, setDataLoading] = useState(false);
   const [todaySlots, setTodaySlots] = useState([]);
-  const { count } = useAuth();
+  const [refreshing, setRefreshing] = useState(false);
   const [visible, setModalVisible] = useState(false);
 
   const normalizeFont = (size) => {
@@ -31,26 +30,33 @@ export default function Home() {
   };
 
   useFocusEffect(useCallback(() => {
-    const profileFetch = async () => {
-      try {
-        setDataLoading(true);
-        const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
-        const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
-        const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
-        const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
-        if (res1?.status === 200) setProfileData(res1?.data?.profile);
-        if (res2?.status === 200) setRating(res2?.data?.averageRating);
-        if (res3?.status === 200) setSummeryData(res3?.data);
-        if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
-      } catch (err) {
-        Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
-        console.log(err);
-      } finally {
-        setDataLoading(false);
-      }
-    };
     profileFetch();
   }, []));
+
+  const profileFetch = async () => {
+    try {
+      setDataLoading(true);
+      setRefreshing(false);
+      const res1 = await AxiosServices.request('/nurse/get-nurse', 'GET');
+      const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
+      const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
+      const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+      if (res1?.status === 200) setProfileData(res1?.data?.profile);
+      if (res2?.status === 200) setRating(res2?.data?.averageRating);
+      if (res3?.status === 200) setSummeryData(res3?.data);
+      if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
+    } catch (err) {
+      Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
+      console.log(err);
+    } finally {
+      setDataLoading(false);
+    }
+  };
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    profileFetch();
+  }, []);
 
   const handleSickLeaveSubmit = async (item) => {
     try {
@@ -81,6 +87,7 @@ export default function Home() {
         className='absolute inset-0 z-50'
         contentContainerStyle={{ paddingBottom: 50 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
       >
         <View className="mx-6 gap-y-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
           {/* Header */}

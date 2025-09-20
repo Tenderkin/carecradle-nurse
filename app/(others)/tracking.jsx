@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LocationIcon from "../../assets/SVGs/location";
 import NurseLocationIcon from "../../assets/SVGs/nurselocation";
 import UserIcon from "../../assets/SVGs/user";
-import ModableModal from '../../components/modals/modable';
 
 const { width } = Dimensions.get("screen");
 
@@ -21,7 +20,7 @@ const Tracking = () => {
     const [coordinates, setCoordinates] = useState(null);
     const [loading, setIsLoading] = useState(false);
     const { userName, phoneNumber, latitude, longitude } = useLocalSearchParams();
-    const [locationPermissions, setLocationPermissions] = useState(false);
+    // const [locationPermissions, setLocationPermissions] = useState(false);
 
     const mapRef = useRef(null);
 
@@ -173,7 +172,6 @@ const Tracking = () => {
                     </View>
                 </View>
             </View>
-            <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
         </View>
     );
 };

@@ -21,6 +21,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     const [subId, setSubId] = useState("")
     const [dateId, setDateId] = useState("");
     const [locationPermissions, setLocationPermissions] = useState(false);
+    const [mapLocationPermissions, setMapLocationPermissions] = useState(false);
     const [cameraPermissions, setCameraPermissions] = useState(false);
     const [checkInOtpVisible, setCheckInOtpModalVisible] = useState(false);
     const [checkOutOtpVisible, setCheckOutOtpModalVisible] = useState(false);
@@ -253,6 +254,23 @@ const CurrentCard = ({ data, fetchAttendance }) => {
         }
     }
 
+    const handleMaps = async () => {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+            setMapLocationPermissions(true);
+            return;
+        }
+        router.navigate({
+            pathname: '/tracking',
+            params: {
+                userName: data?.userName,
+                phoneNumber: data?.phoneNumber,
+                latitude: data?.latitude,
+                longitude: data?.longitude
+            }
+        });
+    }
+
     // const [startTime, endTime] = data.timeSlot.split(' - ')
 
     // const earlyStart = dayjs(startTime.trim(), "h:mmA").subtract(11, 'minute');
@@ -267,15 +285,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     return (
         <>
             <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                <TouchableOpacity onPress={() => router.navigate({
-                    pathname: '/tracking',
-                    params: {
-                        userName: data?.userName,
-                        phoneNumber: data?.phoneNumber,
-                        latitude: data?.latitude,
-                        longitude: data?.longitude
-                    }
-                })} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
+                <TouchableOpacity onPress={handleMaps} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
                         <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data.userName}</Text>
                         <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Service - {data.packageName}</Text>
@@ -368,6 +378,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
             <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow location permissions to make${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
             <ModableModal visible={cameraPermissions} setModalVisible={setCameraPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow camera permissions to make ${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
+            <ModableModal visible={mapLocationPermissions} setModalVisible={setMapLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
 
             {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
             <LoadingModal loadingModalVisible={isLoading} />
