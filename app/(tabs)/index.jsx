@@ -76,19 +76,18 @@ export default function Home() {
   }
 
   return (
-    <View className="flex-1 relative">
-      <Image
-        className="absolute"
-        style={{ height: width, width: width, inset: 0 }}
-        imageStyle={{ resizeMode: "contain" }}
-        source={require('../../assets/images/bgImage.png')}
-      />
+    <View className="flex-1">
       <ScrollView
-        className='absolute inset-0 z-50'
+        className="relative"
         contentContainerStyle={{ paddingBottom: 50 }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
       >
+        <Image
+          style={{ height: width, width: width, position: 'absolute', top: 0 }}
+          imageStyle={{ resizeMode: "contain" }}
+          source={require('../../assets/images/bgImage.png')}
+        />
         <View className="mx-6 gap-y-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
           {/* Header */}
           <View className="flex-row items-center justify-between">

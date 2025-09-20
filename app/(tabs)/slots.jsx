@@ -46,18 +46,20 @@ const Slots = () => {
         { label: 'Monthly', value: 'Monthly' },
     ];
 
-    const slotFetch = async () => {
+    const slotFetch = async (label = slotLabel) => {
         try {
             setDataLoading(true);
             const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
             const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
             const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
             const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
+            console.log(label, timeLabel);
+
             if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
-                if (slotLabel === 'All Slots') {
+                if (label === 'All Slots') {
                     const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
                     setData(combinedData);
-                } else if (slotLabel === 'Upcoming') {
+                } else if (label === 'Upcoming') {
                     setData(res2?.data?.upcomingSlots);
                 } else {
                     setData(res1?.data?.previousSlots);
@@ -71,16 +73,19 @@ const Slots = () => {
             setDataLoading(false);
             setRefreshing(false);
         }
-    }
+    };
+
 
     const onRefresh = useCallback(() => {
         setRefreshing(true);
-        slotFetch();
-    }, []);
+        slotFetch(slotLabel, timeLabel);
+    }, [slotLabel, timeLabel]);
+
+
 
     useFocusEffect(useCallback(() => {
         slotFetch();
-    }, [slotLabel, timeLabel]));
+    }, []));
 
     const filteredData = useMemo(() => {
         try {
@@ -124,11 +129,11 @@ const Slots = () => {
     const keyExtractor = (item, idx) => item?.dateId?.toString() || item?.id?.toString() || `${idx}`;
 
     // FlatList item renderer
-    const renderSlotCard = ({ item }) => (
+    const renderSlotCard = useCallback(({ item }) => (
         timeLabel === 'Today'
             ? <SlotCard item={item} onSubmit={handleSickLeaveSubmit} />
             : <SlotCard item={item} />
-    );
+    ), [timeLabel]);
 
     return (
         <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
@@ -180,6 +185,7 @@ const Slots = () => {
                     renderRightIcon={() => null}
                     onChange={(item) => {
                         setSlotLabel(item.value);
+                        slotFetch(item.value);
                     }}
                     renderItem={(item) => (
                         <>
@@ -230,6 +236,7 @@ const Slots = () => {
                     renderRightIcon={() => null}
                     onChange={(item) => {
                         setTimeLabel(item.value);
+                        slotFetch(slotLabel);
                     }}
                     renderItem={(item) => (
                         <>
@@ -245,7 +252,7 @@ const Slots = () => {
             {reminders.length > 0 && (
                 <View className='flex-row relative border border-[#5F47FF] overflow-hidden rounded-xl p-6 bg-white'>
                     <TimeIcon color='#5F47FF' />
-                    <Image style={{ height: width * 0.25, height: width * 0.25, resizeMode: 'contain' }} className='absolute left-16' source={require('../../assets/images/reminderBg.png')} />
+                    <Image style={{ height: width * 0.25, resizeMode: 'contain' }} className='absolute left-16' source={require('../../assets/images/reminderBg.png')} />
                     <View className='-mt-1 px-4'>
                         <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>Reminder</Text>
                         <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito'>{reminders[0]?.message}</Text>
