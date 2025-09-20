@@ -275,6 +275,7 @@ const MyProfile = () => {
             let result = await DocumentPicker.getDocumentAsync({
                 multiple: true,
                 copyToCacheDirectory: true,
+                type: ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"], // restrict to pdf/png/jpg/jpeg
             });
 
             if (!result.canceled) {
@@ -282,20 +283,30 @@ const MyProfile = () => {
                     result.assets.map(async (file, index) => {
                         const { uri, name, mimeType } = file;
 
-                        // iOS: file size is often missing → fetch manually
+                        // iOS: sometimes size is missing → fetch manually
                         let size = file.size;
                         if (!size) {
                             const fileInfo = await FileSystem.getInfoAsync(uri);
                             size = fileInfo.size;
                         }
 
-                        // Restrict file size (e.g., 5MB like images)
+                        // Validate MIME type (extra safeguard)
+                        const allowedTypes = ["application/pdf", "image/png", "image/jpeg"];
+                        if (!allowedTypes.includes(mimeType)) {
+                            Toast.show({
+                                type: "error",
+                                text1: `${name || "Document"} must be PDF, PNG, JPG, or JPEG`,
+                            });
+                            return null;
+                        }
+
+                        // Restrict file size (10MB max)
                         if (size > 10 * 1024 * 1024) {
                             Toast.show({
                                 type: "error",
-                                text1: `${name || "Document"} should be less than 5MB`,
+                                text1: `${name || "Document"} should be less than 10MB`,
                             });
-                            return null; // skip oversized files
+                            return null;
                         }
 
                         return {
@@ -307,7 +318,7 @@ const MyProfile = () => {
                     })
                 );
 
-                // Filter out skipped files (nulls from oversized check)
+                // Remove nulls (invalid/oversized files)
                 const validFiles = files.filter(Boolean);
 
                 setSelectedDocs(validFiles);
@@ -416,7 +427,7 @@ const MyProfile = () => {
                                 />
                             </View>
                             <Text style={{ fontSize: normalizeFont(10) }} className="text-[#252525] font-nunito">
-                                *Non-editable
+                                * Non-editable
                             </Text>
                         </View>
                         <View className="w-full gap-y-3">
@@ -756,7 +767,7 @@ const MyProfile = () => {
                                 <MaterialCommunityIcons name="upload" size={20} color="#252525" />
                                 <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Upload here </Text>
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] font-nunito'>*Recommended Size: below 10MB</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] flex-1 font-nunito'>* File Format: JPG, PNG, PDF & DOCX{'\n'}* Recommended Size: 10MB</Text>
                         </View>
                         {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
                             <View key={idx} className='bg-white flex-row items-center justify-between rounded-md px-4 py-3'>
