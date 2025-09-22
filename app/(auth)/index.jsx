@@ -5,7 +5,7 @@ import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import { Dimensions, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import ModableModal from '../../components/modals/modable';
 import { loginValidationSchema } from '../../constants/validation';
@@ -18,7 +18,7 @@ const Index = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [checked, setChecked] = useState(false);
     const insets = useSafeAreaInsets();
-    const { token, nurseLogin } = useAuth();
+    const { nurseLogin } = useAuth();
     const [fcmToken, setFcmToken] = useState(null);
 
     const [sosVisible, setSosModalVisible] = useState(false);
@@ -77,7 +77,7 @@ const Index = () => {
     // console.log(token)
 
     return (
-        <SafeAreaView style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top, flex: 1 }} className="mx-6">
+        <View style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top, flex: 1 }} className="mx-6">
             <KeyboardAvoidingView
                 keyboardVerticalOffset={insets.top}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -95,7 +95,7 @@ const Index = () => {
                         <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-semibold">Login</Text>
                         <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Welcome back! Please log in to get started.</Text>
                         <View className="w-full my-8 gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] flex-1 font-nunito-medium">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">
                                 Mobile Number
                             </Text>
                             <View className="flex-row items-center rounded-md bg-white">
@@ -104,15 +104,29 @@ const Index = () => {
                                 </View>
                                 <View className="relative flex-1">
                                     <TextInput
-                                        maxLength={10}
+                                        maxLength={14}
                                         className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
                                         style={{ fontSize: normalizeFont(12) }}
                                         keyboardType="phone-pad"
                                         value={values.phoneNumber}
                                         onChangeText={(text) => {
+                                            // 1. Sanitize the input to get only digits.
+                                            //    Input: "+917207602544" -> Output: "917207602544"
                                             const sanitized = text.replace(/[^0-9]/g, '');
-                                            setFieldValue('phoneNumber', sanitized);
-                                            if (text.length === 10) Keyboard.dismiss();
+
+                                            // 2. THIS IS THE KEY: Take the last 10 characters of the string.
+                                            //    Input: "917207602544" -> Output: "7207602544"
+                                            // console.log(sanitized);
+
+                                            const finalValue = sanitized.slice(-10);
+
+                                            // 3. Update the form state with the correct 10-digit number.
+                                            setFieldValue('phoneNumber', finalValue);
+
+                                            // 4. Dismiss the keyboard if the number is complete.
+                                            if (finalValue.length === 10) {
+                                                Keyboard.dismiss();
+                                            }
                                         }}
                                     />
                                     {!values.phoneNumber && (
@@ -177,7 +191,7 @@ const Index = () => {
                 <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
             </TouchableOpacity> */}
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
-        </SafeAreaView>
+        </View>
     )
 }
 

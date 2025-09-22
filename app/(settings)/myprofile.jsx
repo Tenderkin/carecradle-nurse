@@ -148,7 +148,8 @@ const MyProfile = () => {
                     })
                 }
             } catch (err) {
-                console.log("errr-0-0-0-0-", err);
+                console.log(err);
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
             } finally {
                 setIsLoading(false);
             }
@@ -291,11 +292,11 @@ const MyProfile = () => {
                         }
 
                         // Validate MIME type (extra safeguard)
-                        const allowedTypes = ["application/pdf", "image/png", "image/jpeg"];
+                        const allowedTypes = ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"];
                         if (!allowedTypes.includes(mimeType)) {
                             Toast.show({
                                 type: "error",
-                                text1: `${name || "Document"} must be PDF, PNG, JPG, or JPEG`,
+                                text1: "Document must be PDF, PNG, JPG, DOC or DOCX",
                             });
                             return null;
                         }
@@ -304,7 +305,7 @@ const MyProfile = () => {
                         if (size > 10 * 1024 * 1024) {
                             Toast.show({
                                 type: "error",
-                                text1: `${name || "Document"} should be less than 10MB`,
+                                text1: "Document should be less than 10MB",
                             });
                             return null;
                         }

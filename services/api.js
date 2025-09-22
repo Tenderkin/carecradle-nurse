@@ -62,7 +62,7 @@ export const AxiosServices = {
             return response;
         } catch (error) {
             console.log("api error", error)
-            if (error?.response?.data?.message === 'Nurse not found' && error?.response?.status === 401) {
+            if (error?.response?.data?.message === 'Nurse not found') {
                 await AsyncStorage.removeItem("token");
                 router.replace('/(auth)');
             }

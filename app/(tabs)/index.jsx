@@ -91,24 +91,24 @@ export default function Home() {
         <View className="mx-6 gap-y-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
           {/* Header */}
           <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-x-3">
+            <View>
               {!profileData?.image ? (
                 <Image
                   contentFit="contain"
-                  style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
+                  style={{ height: width * 0.12, width: width * 0.12, borderRadius: 999, position: 'relative' }}
                   source={require('../../assets/images/cradle.png')}
                 />
               ) : (
                 <Image
                   contentFit="contain"
-                  style={{ height: width * 0.1, width: width * 0.1, borderRadius: 999 }}
+                  style={{ height: width * 0.12, width: width * 0.12, borderRadius: 999, position: 'relative' }}
                   source={{ uri: `${process.env.EXPO_PUBLIC_URL}${profileData.image}` }}
                 />
               )}
               {rating !== 0 && (
-                <View className="flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
-                  <AntDesign name="star" size={12} color="black" />
-                  <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito mt-[2px]">{rating}</Text>
+                <View style={{ position: 'absolute', bottom: 0, right: 0, zIndex: 50 }} className="flex-row gap-x-1 -rotate-[22.5deg] items-center px-2 py-[2px] bg-[#DDE0FF] rounded-full">
+                  <AntDesign name="star" size={8} color="black" />
+                  <Text style={{ fontSize: normalizeFont(8) }} className="font-nunito">{rating}</Text>
                 </View>
               )}
             </View>

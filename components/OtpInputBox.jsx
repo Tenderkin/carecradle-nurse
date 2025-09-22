@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, TextInput, View } from "react-native";
 import { RFValue } from "react-native-responsive-fontsize";
 
@@ -12,61 +12,71 @@ const OtpInputBox = ({
 }) => {
     const inputs = Array.from({ length: digits }, () => useRef(null));
 
+    // INTERNAL STATE: An array to hold the OTP digits. This is the source of truth for the UI.
+    const [codes, setCodes] = useState(Array.from({ length: digits }, () => ""));
+
+    // SYNC EFFECT: This keeps the internal state synchronized with the `value` prop.
+    // It's designed to only react to external changes to `value`, preventing feedback loops.
+    useEffect(() => {
+        const propValueAsString = value || "";
+        const internalStateAsString = codes.join("");
+
+        if (propValueAsString !== internalStateAsString) {
+            const newCodes = Array.from({ length: digits }, (_, i) => propValueAsString[i] || "");
+            setCodes(newCodes);
+        }
+    }, [value, codes, digits]);
+
+
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
     };
 
-    // ✅ Always use fixed-length array for consistent rendering
-    const valueArray = Array.from({ length: digits }, (_, i) => value[i] || "");
-
     const handleChange = (text, index) => {
+        // Sanitize input to allow only numbers
         const numericText = text.replace(/[^0-9]/g, "");
 
-        // ✅ Handle paste of multiple digits
+        // --- Paste Logic ---
         if (numericText.length > 1) {
-            const chars = numericText.split("").slice(0, digits);
-            const joined = chars.join("");
-            onChange(joined);
+            const pastedText = numericText.slice(0, digits);
+            const newCodes = Array.from({ length: digits }, (_, i) => pastedText[i] || "");
+            setCodes(newCodes); // Update internal state
+            onChange(pastedText); // Notify parent
 
-            if (chars.length === digits) {
+            if (pastedText.length === digits) {
                 Keyboard.dismiss();
-                onFilled?.(joined);
-            } else if (inputs[chars.length]?.current) {
-                inputs[chars.length].current.focus();
+                onFilled?.(pastedText);
+            } else {
+                inputs[pastedText.length]?.current?.focus();
             }
             return;
         }
 
-        // ✅ Normal single digit input
-        const newValue = [...valueArray];
-        newValue[index] = numericText;
-        const joined = newValue.join("");
-        onChange(joined);
+        // --- Single Digit Logic ---
+        const newCodes = [...codes];
+        newCodes[index] = numericText;
+        setCodes(newCodes); // Update internal state immediately for responsive UI
 
-        // Move focus forward
+        const newOtpString = newCodes.join("");
+        onChange(newOtpString); // Notify parent with the compact string
+
+        // Move focus forward if a digit was entered.
         if (numericText && index < digits - 1) {
-            inputs[index + 1].current.focus();
+            inputs[index + 1]?.current?.focus();
         }
 
-        // ✅ Check completion
-        if (joined.length === digits && newValue.every((d) => d)) {
+        // If all digits are filled, dismiss the keyboard.
+        if (newOtpString.length === digits && !newCodes.some(d => d === "")) {
             Keyboard.dismiss();
-            onFilled?.(joined);
+            onFilled?.(newOtpString);
         }
     };
 
-    const handleKeyPress = (e, index) => {
-        if (e.nativeEvent.key === "Backspace") {
-            if (valueArray[index]) {
-                // Clear current box
-                const newValue = [...valueArray];
-                newValue[index] = "";
-                onChange(newValue.join(""));
-            } else if (index > 0) {
-                // Move focus back if current is empty
-                inputs[index - 1].current.focus();
-            }
+    const handleKeyPress = ({ nativeEvent: { key } }, index) => {
+        // If backspace is pressed on an empty input, focus the previous one.
+        if (key === "Backspace" && !codes[index] && index > 0) {
+            inputs[index - 1]?.current?.focus();
         }
     };
 
@@ -77,17 +87,14 @@ const OtpInputBox = ({
                     key={index}
                     ref={inputs[index]}
                     autoFocus={autoFocus && index === 0}
-                    value={valueArray[index]}
+                    value={codes[index]} // Value now comes from internal state
                     onChangeText={(text) => handleChange(text, index)}
                     onKeyPress={(e) => handleKeyPress(e, index)}
                     maxLength={1}
                     keyboardType="numeric"
                     inputMode="numeric"
                     style={{ width: 46, height: 42, fontSize: normalizeFont(14) }}
-                    className={`text-center font-nunito-semibold rounded-lg border ${error
-                            ? "border-[#ef4444] text-[#ef4444]"
-                            : "border-[#4D6C1F] text-black"
-                        }`}
+                    className={`text-center font-nunito-semibold rounded-lg border border-[#4D6C1F]`}
                 />
             ))}
         </View>

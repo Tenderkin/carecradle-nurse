@@ -22,6 +22,9 @@ const Tracking = () => {
     const { userName, phoneNumber, latitude, longitude } = useLocalSearchParams();
     // const [locationPermissions, setLocationPermissions] = useState(false);
 
+    // console.log(latitude, !longitude);
+
+
     const mapRef = useRef(null);
 
     const normalizeFont = (size) => {
@@ -98,8 +101,8 @@ const Tracking = () => {
     }
 
     const origin = {
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
+        latitude: coordinates?.latitude,
+        longitude: coordinates?.longitude,
     };
 
     const destination = {
