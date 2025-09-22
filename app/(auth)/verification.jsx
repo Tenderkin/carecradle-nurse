@@ -184,7 +184,7 @@ const Verification = () => {
                                 setInvalidOtp(null); // Clear server error on new input
                                 setFieldValue("otp", text);
                             }}
-                            onFilled={handleSubmit} // Auto-submit when filled
+                            onFilled={() => console.log(values.otp)} // Auto-submit when filled
                             error={!!(errors.otp && touched.otp || invalidOtp)} // Combine errors
                             autoFocus
                         />
