@@ -40,14 +40,14 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     }
     return (
         <>
-            <View style={{ paddingBottom: insets.bottom, backgroundColor: '#FFFFFF' }}>
+            <View>
                 <View style={{ position: 'absolute', top: -44, right: 0 }} className="flex-row z-50 justify-end">
                     <TouchableOpacity onPress={() => setSosModalVisible(true)} className='rounded-full items-center bg-transparent' style={{ paddingVertical: 13, paddingHorizontal: 8, marginHorizontal: width * 0.075, backgroundColor: '#E31E25' }}>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium flex-1 text-white'>SOS</Text>
                     </TouchableOpacity>
                 </View>
                 <ImageBackground imageStyle={{ resizeMode: 'stretch', width: width }} source={require('../assets/images/navbar.png')}>
-                    <View style={{ paddingTop: 10, justifyContent: 'space-evenly' }} className="flex-row">
+                    <View style={{ paddingTop: 10, paddingBottom: 8, justifyContent: 'space-evenly' }} className="flex-row">
                         {state.routes.map((route, index) => {
                             const isFocused = state.index === index;
                             const Icon = icons[route.name];
@@ -87,7 +87,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                         })}
                     </View>
                 </ImageBackground>
-                <View style={{ height: 10 }} className="w-full bg-white" />
+                <View style={{ paddingBottom: insets.bottom }} className="w-full bg-white" />
             </View>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to place an emergency call?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
             {/* <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" /> */}
