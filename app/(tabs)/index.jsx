@@ -179,7 +179,7 @@ export default function Home() {
           </View>
         </View>
       </ScrollView>
-      <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Take care! Your sick leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
+      <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Thank you. We'll update you once your request is processed. Wishing you a quick recovery." btnOneTitle='OK' />
       <LoadingModal loadingModalVisible={dataLoading} />
     </View>
   );

@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+// ✨ 1. Import AppState
+import { AppState, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
@@ -28,28 +29,48 @@ const Verification = () => {
 
     const OTP_DURATION = 60; // seconds
 
-    // 🔹 Load timer from storage
-    useEffect(() => {
-        const loadTimer = async () => {
-            try {
-                const expiry = await AsyncStorage.getItem("verificationOtpExpiry");
-                if (expiry) {
-                    const remaining = Math.floor((parseInt(expiry) - Date.now()) / 1000);
-                    if (remaining > 0) {
-                        setTimer(remaining);
-                    } else {
-                        setTimer(0);
-                        await AsyncStorage.removeItem("verificationOtpExpiry");
-                    }
+    // ✨ 2. Create a reusable function to check and set the timer
+    const checkOtpExpiry = async () => {
+        try {
+            const expiry = await AsyncStorage.getItem("verificationOtpExpiry");
+            if (expiry) {
+                const remaining = Math.floor((parseInt(expiry) - Date.now()) / 1000);
+                if (remaining > 0) {
+                    setTimer(remaining);
+                } else {
+                    setTimer(0);
+                    await AsyncStorage.removeItem("verificationOtpExpiry");
                 }
-            } catch (err) {
-                console.log("Error loading timer:", err);
+            }
+        } catch (err) {
+            console.log("Error loading timer:", err);
+        }
+    };
+
+    // ✨ 3. Add a listener for app state changes
+    useEffect(() => {
+        const handleAppStateChange = (nextAppState) => {
+            // Recalculate the timer whenever the app becomes active
+            if (nextAppState === 'active') {
+                checkOtpExpiry();
             }
         };
-        loadTimer();
+
+        const subscription = AppState.addEventListener('change', handleAppStateChange);
+
+        return () => {
+            subscription.remove();
+        };
     }, []);
 
-    // 🔹 Countdown effect
+
+    // 🔹 Load timer from storage on initial mount
+    useEffect(() => {
+        // ✨ 4. Use the reusable function on initial load
+        checkOtpExpiry();
+    }, []);
+
+    // 🔹 Countdown effect (this logic remains the same)
     useEffect(() => {
         if (timer === 0) return;
 
@@ -82,11 +103,8 @@ const Verification = () => {
                         const token = await AsyncStorage.getItem('non-verified-token');
                         if (token) await nurseVerify(token);
                     }
-
-                    // ✅ Clear expiry on success
                     await AsyncStorage.removeItem("verificationOtpExpiry");
                     setTimer(0);
-
                     router.replace({
                         pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
                         params: { fromWhere: 'verification' }
@@ -154,7 +172,7 @@ const Verification = () => {
                     <View className='mt-6'>
                         <Text style={{ fontSize: normalizeFont(32) }} className="font-nunito-semibold text-center">OTP Verification</Text>
                         <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">
-                            Enter the verification code sent to your phone to proceed.
+                            Enter the OTP sent to your mobile number to continue securely.
                         </Text>
                     </View>
 
@@ -162,9 +180,13 @@ const Verification = () => {
                         <OtpInputBox
                             digits={4}
                             value={values.otp}
-                            onChange={(text) => setFieldValue("otp", text)}
-                            onFilled={() => console.log("OTP complete:", values.otp)}
-                            error={errors.otp && touched.otp}
+                            onChange={(text) => {
+                                setInvalidOtp(null); // Clear server error on new input
+                                setFieldValue("otp", text);
+                            }}
+                            onFilled={handleSubmit} // Auto-submit when filled
+                            error={!!(errors.otp && touched.otp || invalidOtp)} // Combine errors
+                            autoFocus
                         />
                         {errors.otp && touched.otp && (
                             <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {errors.otp}</Text>
@@ -192,7 +214,7 @@ const Verification = () => {
                     </TouchableOpacity>
 
                     {timer > 0 ? (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">{timer}s</Text>
+                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">{`${timer}s`}</Text>
                     ) : (
                         <TouchableOpacity onPress={handleResendOtp}>
                             <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text>

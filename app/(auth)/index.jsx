@@ -93,7 +93,7 @@ const Index = () => {
                     </View>
                     <View className="flex mt-8">
                         <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-semibold">Login</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Welcome back! Please log in to get started.</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Log in to continue supporting mothers and their little ones.</Text>
                         <View className="w-full my-8 gap-y-3">
                             <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">
                                 Mobile Number

@@ -172,7 +172,7 @@ const Mydocuments = () => {
                 </ScrollView>
 
             </View>
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title={'Are You Sure Want To Delete Documents'} btnOneTitle='Delete' btnTwoTitle='Cancel' />
+            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title={'Are You Sure Want To Delete Documents'} description='Deleting will permanently remove the selected documents from the record.' btnOneTitle='Delete' btnTwoTitle='Cancel' />
             <LoadingModal loadingModalVisible={isLoading} />
         </>
     )

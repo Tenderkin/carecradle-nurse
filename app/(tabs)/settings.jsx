@@ -173,7 +173,7 @@ const Settings = () => {
                         </TouchableOpacity>
                     </View>
                 </View>
-                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title='Are you sure want to logout?' description="We'll miss you! You can log back in anytime to continue." btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title='Are you sure want to logout?' description="Are you sure you want to log out?" btnOneTitle='Confirm' btnTwoTitle='Cancel' />
                 {/* <ModableModal visible={visible2} setModalVisible={setModalVisible2} onSubmit={handleLeave} title={'Are you sure you want to Apply Leave?'} btnOneTitle='Yes' btnTwoTitle='Cancel' /> */}
             </View>
         </ImageBackground>

@@ -793,7 +793,7 @@ const MyProfile = () => {
                     ) : (
                         <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Update</Text></TouchableOpacity>
                     )}
-                    <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description="Your profile details have been successfully submitted. We'll notify you once they are reviewed and approved." btnOneTitle='Ok' />
+                    <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description="Thank you! Your information has been received. Our team will review it and get back to you shortly." btnOneTitle='Ok' />
                 </ScrollView >
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
