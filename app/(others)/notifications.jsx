@@ -38,7 +38,7 @@ const Notifications = () => {
                 else router.navigate('/attendance');
             }
         } catch (err) {
-            Toast.show({ type: 'error', text2: err?.response?.data?.message });
+            Toast.show({ type: 'error', text2: err?.response?.data?.message || 'Something went wrong' });
         }
     }
 
