@@ -34,7 +34,8 @@ const Notifications = () => {
             const res = await AxiosServices.request(`/nurse/notifications/${id}`, 'PUT');
             if (res?.status === 200) {
                 await getNotifications()
-                if (type === "nurseAssignment") { router.navigate('/slots'); }
+                if (type === "nurseAssignment") router.navigate('/slots');
+                if (type === "pause") router.navigate('(tabs)');
                 else router.navigate('/attendance');
             }
         } catch (err) {
