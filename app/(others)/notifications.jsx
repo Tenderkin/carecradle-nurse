@@ -49,7 +49,7 @@ const Notifications = () => {
 
     return (
         <View className='mx-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-            <View className="flex-row items-center mb-3 justify-between">
+            <View className="flex-row items-center mb-4 justify-between">
                 <View className="flex-row items-center">
                     <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
                         <Feather name="chevron-left" size={24} color="black" />

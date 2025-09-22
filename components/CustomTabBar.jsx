@@ -41,7 +41,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     return (
         <>
             <View>
-                <View style={{ position: 'absolute', top: -44, right: 0 }} className="flex-row z-50 justify-end">
+                <View style={{ position: 'absolute', top: -42, right: 0 }} className="flex-row z-50 justify-end">
                     <TouchableOpacity onPress={() => setSosModalVisible(true)} className='rounded-full items-center bg-transparent' style={{ paddingVertical: 13, paddingHorizontal: 8, marginHorizontal: width * 0.075, backgroundColor: '#E31E25' }}>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium flex-1 text-white'>SOS</Text>
                     </TouchableOpacity>

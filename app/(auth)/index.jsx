@@ -104,7 +104,7 @@ const Index = () => {
                                 </View>
                                 <View className="relative flex-1">
                                     <TextInput
-                                        maxLength={14}
+                                        maxLength={10}
                                         className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
                                         style={{ fontSize: normalizeFont(12) }}
                                         keyboardType="phone-pad"
@@ -118,13 +118,13 @@ const Index = () => {
                                             //    Input: "917207602544" -> Output: "7207602544"
                                             // console.log(sanitized);
 
-                                            const finalValue = sanitized.slice(-10);
+                                            // const finalValue = sanitized.slice(-10);
 
                                             // 3. Update the form state with the correct 10-digit number.
-                                            setFieldValue('phoneNumber', finalValue);
+                                            setFieldValue('phoneNumber', sanitized);
 
                                             // 4. Dismiss the keyboard if the number is complete.
-                                            if (finalValue.length === 10) {
+                                            if (sanitized.length === 10) {
                                                 Keyboard.dismiss();
                                             }
                                         }}
