@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Dimensions, ImageBackground, Text, TouchableOpacity, View } from "react-native";
 import { RFValue } from "react-native-responsive-fontsize";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeIcon from "../assets/SVGs/home";
 import SettingIcon from "../assets/SVGs/setting";
 import SlotIcon from "../assets/SVGs/slot";
@@ -26,6 +27,8 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     const { width } = Dimensions.get("screen")
     const [sosVisible, setSosModalVisible] = useState(false);
 
+    const insets = useSafeAreaInsets();
+
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
@@ -37,7 +40,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
     }
     return (
         <>
-            <View className="">
+            <View style={{ paddingBottom: insets.bottom, backgroundColor: '#FFFFFF' }}>
                 <View style={{ position: 'absolute', top: -44, right: 0 }} className="flex-row z-50 justify-end">
                     <TouchableOpacity onPress={() => setSosModalVisible(true)} className='rounded-full items-center bg-transparent' style={{ paddingVertical: 13, paddingHorizontal: 8, marginHorizontal: width * 0.075, backgroundColor: '#E31E25' }}>
                         <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium flex-1 text-white'>SOS</Text>
@@ -84,7 +87,7 @@ export default function CustomTabBar({ state, descriptors, navigation }) {
                         })}
                     </View>
                 </ImageBackground>
-                <View style={{ height: 30, paddingTop: 30 }} className="w-full bg-white" />
+                <View style={{ height: 10 }} className="w-full bg-white" />
             </View>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to place an emergency call?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
             {/* <ModableModal visible={sosSentVisible} onSubmit={() => setSosSentVisible(false)} title={'Your Emergency Message Is Sent. '} description="Lorem ipsum dolor sit amet consectetur." btnOneTitle="OK" /> */}
