@@ -115,7 +115,7 @@ export default function Home() {
                   <Text style={{ fontSize: normalizeFont(8) }} className="font-nunito">
                     {Number.isInteger(rating)
                       ? rating
-                      : rating.toFixed(1)}
+                      : Math.floor(rating * 10) / 10}
                   </Text>
                 </View>
               )}
