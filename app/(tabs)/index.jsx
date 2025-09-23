@@ -67,6 +67,7 @@ export default function Home() {
       const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
       if (res?.status === 200) {
         setModalVisible(true);
+        profileFetch();
         console.log(res?.data);
       }
     } catch (err) {
