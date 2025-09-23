@@ -287,7 +287,15 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
                 <TouchableOpacity onPress={handleMaps} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
                     <View>
-                        <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data.userName}</Text>
+                        <View className='flex-row justify-between items-center'>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data.userName}</Text>
+                            <Text
+                                style={{ fontSize: normalizeFont(9.5) }}
+                                className="text-[#5F47FF] font-nunito mt-2"
+                            >
+                                (Tap to open Maps)
+                            </Text>
+                        </View>
                         <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Service - {data.packageName}</Text>
                     </View>
                     <View className='gap-y-2'>
@@ -296,7 +304,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#252525]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-start gap-x-3'>
-                            <LocationIcon size={15} color='#252525' />
+                            <LocationIcon size={17} color='#252525' />
                             <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#252525]'>{data.address}</Text>
                         </View>
                     </View>

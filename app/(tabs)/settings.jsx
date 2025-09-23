@@ -92,7 +92,11 @@ const Settings = () => {
                                 {rating !== 0 && (
                                     <View className="absolute -bottom-3 right-2 flex-row gap-x-1 items-center h-8 px-3 bg-[#DDE0FF] rounded-full">
                                         <AntDesign name="star" size={12} color="black" />
-                                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito mt-[2px]">{rating}</Text>
+                                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito mt-[2px]">
+                                            {Number.isInteger(rating)
+                                                ? rating
+                                                : Math.floor(rating * 10) / 10}
+                                        </Text>
                                     </View>
                                 )}
                             </TouchableOpacity>
