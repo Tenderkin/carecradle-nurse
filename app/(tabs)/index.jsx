@@ -106,11 +106,19 @@ export default function Home() {
                 />
               )}
               {rating !== 0 && (
-                <View style={{ position: 'absolute', bottom: 0, right: -20, zIndex: 50 }} className="flex-row gap-x-1 items-center px-2 py-[2px] bg-[#DDE0FF] rounded-full">
+                <View
+                  style={{ position: "absolute", bottom: 0, right: -20, zIndex: 50 }}
+                  className="flex-row gap-x-1 items-center px-2 py-[2px] bg-[#DDE0FF] rounded-full"
+                >
                   <AntDesign name="star" size={8} color="black" />
-                  <Text style={{ fontSize: normalizeFont(8) }} className="font-nunito">{rating}</Text>
+                  <Text style={{ fontSize: normalizeFont(8) }} className="font-nunito">
+                    {Number.isInteger(rating)
+                      ? rating
+                      : rating.toFixed(1)}
+                  </Text>
                 </View>
               )}
+
             </View>
             <Notification />
           </View>
