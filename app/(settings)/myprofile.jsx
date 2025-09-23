@@ -593,7 +593,17 @@ const MyProfile = () => {
                                     mode="single"
                                     maxDate={dayjs()}
                                     // disabledDates={(date) => dayjs(date).isAfter(dayjs(), "day")}
-                                    date={values.dob ? dayjs(values.dob) : dayjs()}
+                                    date={date ? dayjs(date) : undefined}
+                                    styles={{
+                                        selected: {
+                                            backgroundColor: '#5F47FF',
+                                            borderRadius: 6
+                                        },
+                                        selected_label: {
+                                            color: '#FFFFFF',
+                                            fontFamily: 'nunito'
+                                        }
+                                    }}
                                     components={{
                                         IconPrev: <Feather name="chevron-left" size={20} color="#5F47FF" />,
                                         IconNext: <Feather name="chevron-right" size={20} color="#5F47FF" />
@@ -654,6 +664,7 @@ const MyProfile = () => {
                                         className="flex-1 px-4 py-4 font-nunito text-gray-800"
                                         placeholder=""
                                         value={values.experience}
+                                        maxLength={2}
                                         style={{ fontSize: normalizeFont(12) }}
                                         onChangeText={(text) => {
                                             setFieldValue('experience', text)
@@ -783,6 +794,9 @@ const MyProfile = () => {
                         ))}
                         {documentError && (
                             <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>Select at least one document</Text>
+                        )}
+                        {(imageError) && (
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-center mt-2 font-nunito text-[#DE1616]'>Some required fields are missing !</Text>
                         )}
                     </View>
                     {fromWhere === 'verification' ? (
