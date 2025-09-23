@@ -94,7 +94,10 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                                 autoFocus
                                 digits={4}
                                 value={otp}
-                                onChange={(text) => setOtp(text)}
+                                onChange={(text) => {
+                                    setError(null);
+                                    setOtp(text);
+                                }}
                                 onFilled={(code) => console.log("Filled OTP:", code)}
                             />
 
