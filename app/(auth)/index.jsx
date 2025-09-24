@@ -22,6 +22,7 @@ const Index = () => {
     const [fcmToken, setFcmToken] = useState(null);
 
     const [sosVisible, setSosModalVisible] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
@@ -67,7 +68,8 @@ const Index = () => {
                 }
             } catch (err) {
                 console.log(err)
-                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
+                // Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+                setSubmitError(err?.response?.data?.message || "Network Error");
             } finally {
                 setIsLoading(false);
             }
@@ -109,6 +111,7 @@ const Index = () => {
                                         style={{ fontSize: normalizeFont(12) }}
                                         keyboardType="phone-pad"
                                         value={values.phoneNumber}
+                                        onFocus={() => setSubmitError(null)}
                                         onChangeText={(text) => {
                                             // 1. Sanitize the input to get only digits.
                                             //    Input: "+917207602544" -> Output: "917207602544"
@@ -147,6 +150,9 @@ const Index = () => {
                             </View>
                             {errors.phoneNumber && touched.phoneNumber && (
                                 <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito text-[#E31E25]">{errors.phoneNumber}</Text>
+                            )}
+                            {submitError && (
+                                <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] flex-1 font-nunito-medium">* {submitError}</Text>
                             )}
                             <Pressable onPress={() => setChecked(!checked)} className="flex-row items-center gap-x-2">
                                 <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
