@@ -266,7 +266,8 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 userName: data?.userName,
                 phoneNumber: data?.phoneNumber,
                 latitude: data?.latitude,
-                longitude: data?.longitude
+                longitude: data?.longitude,
+                address: data?.address
             }
         });
     }

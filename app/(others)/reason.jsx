@@ -145,6 +145,7 @@ const Reason = () => {
             const formdata = new FormData();
             formdata.append('subscriptionId', subscriptionId);
             formdata.append('dateId', dateId);
+            // console.log(subscriptionId, dateId);
 
             if (headerTxt === 'Casual Leave Reason') {
                 formdata.append('reason', text.length > 0 ? text : checked);

@@ -19,7 +19,7 @@ const Tracking = () => {
     const insets = useSafeAreaInsets();
     const [coordinates, setCoordinates] = useState(null);
     const [loading, setIsLoading] = useState(false);
-    const { userName, phoneNumber, latitude, longitude } = useLocalSearchParams();
+    const { userName, phoneNumber, latitude, longitude, address } = useLocalSearchParams();
     // const [locationPermissions, setLocationPermissions] = useState(false);
 
     // console.log(latitude, !longitude);
@@ -164,7 +164,7 @@ const Tracking = () => {
                     <View className='gap-y-5 flex-1'>
                         <View>
                             <Text style={{ fontSize: normalizeFont(14) }} className='text-white text-lg font-nunito-medium'>{userName}</Text>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-white font-nunito text-sm'>Once you reach the location. Place a call to the below number !</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-white font-nunito text-sm'>{address}</Text>
                         </View>
                         <View className='flex-row gap-x-4 justify-between items-center'>
                             <Text style={{ fontSize: normalizeFont(10) }} className='bg-white font-nunito text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
