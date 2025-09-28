@@ -14,7 +14,6 @@ import CurrentCard from '../../components/CurrentCard';
 import LeaveCard from '../../components/LeaveCard';
 import Notification from '../../components/Notification';
 import PreviousCard from '../../components/PreviousCard';
-import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 const Attendance = () => {
@@ -23,11 +22,15 @@ const Attendance = () => {
     const [timeLabel, setTimeLabel] = useState('Weekly');
     const [data, setData] = useState([]);
     const [dataLoading, setDataLoading] = useState(false);
-    const [searchText, setSearchText] = useState('');
+    const [startText, setStartText] = useState('');
+    const [endText, setEndText] = useState('');
     const [refreshing, setRefreshing] = useState(false);
-    const { count } = useAuth();
+    // const { count } = useAuth();
 
-    const [isDatePickerVisible, setDatePickerVisibility] = useState(false);
+    // Instead of one shared picker state
+    const [isStartPickerVisible, setStartPickerVisible] = useState(false);
+    const [isEndPickerVisible, setEndPickerVisible] = useState(false);
+
     const [selectedDate, setSelectedDate] = useState(null);
 
     const normalizeFont = (size) => {
@@ -113,10 +116,16 @@ const Attendance = () => {
                     );
                 }
                 if (timeLabel === "Filter") {
-                    console.log('entered')
+                    if (!startText || !endText) return false;
+
+                    // let dayjs auto-parse API date
+                    const slotDate = dayjs(item.date);
+                    const start = dayjs(startText, "DD-MM-YYYY");
+                    const end = dayjs(endText, "DD-MM-YYYY");
+
                     return (
-                        searchText &&
-                        dayjs(item.date).format("DD-MM-YYYY") === searchText
+                        (slotDate.isAfter(start) || slotDate.isSame(start)) &&
+                        (slotDate.isBefore(end) || slotDate.isSame(end))
                     );
                 }
                 return true;
@@ -126,11 +135,16 @@ const Attendance = () => {
             );
     }, [data, timeLabel, today]);
 
-    const handleConfirm = (date) => {
-        setSelectedDate(date);
-        setSearchText(dayjs(date).format("DD-MM-YYYY"));
-        setDatePickerVisibility(false);
+    const handleStartConfirm = (date) => {
+        setStartText(dayjs(date).format("DD-MM-YYYY"));
+        setStartPickerVisible(false);
     };
+
+    const handleEndConfirm = (date) => {
+        setEndText(dayjs(date).format("DD-MM-YYYY"));
+        setEndPickerVisible(false);
+    };
+
 
 
     const renderPrevious = useCallback(({ item }) => <PreviousCard data={item} />, []);
@@ -153,7 +167,7 @@ const Attendance = () => {
                     </TouchableOpacity>
                     <Text style={{ fontSize: normalizeFont(16) }} className="text-[#252525] font-nunito-medium">Attendance</Text>
                 </View>
-                <Notification  />
+                <Notification />
             </View>
 
             {/* Options Toggle */}
@@ -165,7 +179,8 @@ const Attendance = () => {
                                 setDataLoading(true);
                                 setData([]);
                             }
-                            setSearchText('');
+                            setStartText('');
+                            setEndText('');
                             setTimeLabel('Weekly');
                             setOptionSelected(option.name);
                         }}
@@ -253,35 +268,54 @@ const Attendance = () => {
                         />
                     </View>
                     {timeLabel === 'Filter' && (
-                        <View className="bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full">
-                            <TouchableOpacity
-                                onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
-                                className="pl-8 flex-1"
-                            >
-                                <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                    {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                className="bg-[#5F47FF] p-4 rounded-full"
-                                onPress={() => {
-                                    if (selectedDate) {
-                                        // run filter logic with searchText
-                                        console.log("Filter for:", searchText);
-                                        fetchAttendance();
-                                    } else {
-                                        Toast.show({ type: "info", text1: "Please select a date first" });
-                                    }
-                                }}
-                            >
-                                <MaterialIcons name="search" size={15} color="white" />
-                            </TouchableOpacity>
-                            <DateTimePickerModal
-                                isVisible={isDatePickerVisible}
-                                mode="date"
-                                onConfirm={handleConfirm}
-                                onCancel={() => setDatePickerVisibility(false)}
-                            />
+                        <View className='flex-row gap-x-5'>
+                            {/* Start Date */}
+                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
+                                <TouchableOpacity
+                                    onPress={() => setStartPickerVisible(true)}
+                                    className="pl-8 flex-1"
+                                >
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
+                                        {startText ? startText : "From Date"}
+                                    </Text>
+                                </TouchableOpacity>
+                                <DateTimePickerModal
+                                    isVisible={isStartPickerVisible}
+                                    mode="date"
+                                    onConfirm={handleStartConfirm}
+                                    onCancel={() => setStartPickerVisible(false)}
+                                />
+                            </View>
+
+                            {/* End Date */}
+                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
+                                <TouchableOpacity
+                                    onPress={() => setEndPickerVisible(true)}
+                                    className="pl-8 flex-1"
+                                >
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
+                                        {endText ? endText : "To Date"}
+                                    </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    className="bg-[#5F47FF] p-4 rounded-full"
+                                    onPress={() => {
+                                        if (startText && endText) {
+                                            fetchAttendance(); // ✅ fetch first, then filter will apply via memo
+                                        } else {
+                                            Toast.show({ type: "info", text1: "Please select both dates" });
+                                        }
+                                    }}
+                                >
+                                    <MaterialIcons name="search" size={15} color="white" />
+                                </TouchableOpacity>
+                                <DateTimePickerModal
+                                    isVisible={isEndPickerVisible}
+                                    mode="date"
+                                    onConfirm={handleEndConfirm}
+                                    onCancel={() => setEndPickerVisible(false)}
+                                />
+                            </View>
                         </View>
                     )}
                     {dataLoading ? (
@@ -387,35 +421,54 @@ const Attendance = () => {
                     </View>
 
                     {timeLabel === 'Filter' && (
-                        <View className="bg-[#F6F6F6] mb-6 flex-row justify-between items-center rounded-full">
-                            <TouchableOpacity
-                                onPress={() => setDatePickerVisibility(!isDatePickerVisible)}
-                                className="pl-8 flex-1"
-                            >
-                                <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                    {selectedDate ? dayjs(selectedDate).format("DD - MM - YYYY") : "dd - mm - yyyy"}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                className="bg-[#5F47FF] p-4 rounded-full"
-                                onPress={() => {
-                                    if (selectedDate) {
-                                        // run filter logic with searchText
-                                        console.log("Filter for:", searchText);
-                                        fetchAttendance();
-                                    } else {
-                                        Toast.show({ type: "info", text1: "Please select a date first" });
-                                    }
-                                }}
-                            >
-                                <MaterialIcons name="search" size={15} color="white" />
-                            </TouchableOpacity>
-                            <DateTimePickerModal
-                                isVisible={isDatePickerVisible}
-                                mode="date"
-                                onConfirm={handleConfirm}
-                                onCancel={() => setDatePickerVisibility(false)}
-                            />
+                        <View className='flex-row gap-x-5'>
+                            {/* Start Date */}
+                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
+                                <TouchableOpacity
+                                    onPress={() => setStartPickerVisible(true)}
+                                    className="pl-8 flex-1"
+                                >
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
+                                        {startText ? startText : "From date"}
+                                    </Text>
+                                </TouchableOpacity>
+                                <DateTimePickerModal
+                                    isVisible={isStartPickerVisible}
+                                    mode="date"
+                                    onConfirm={handleStartConfirm}
+                                    onCancel={() => setStartPickerVisible(false)}
+                                />
+                            </View>
+
+                            {/* End Date */}
+                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
+                                <TouchableOpacity
+                                    onPress={() => setEndPickerVisible(true)}
+                                    className="pl-8 flex-1"
+                                >
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
+                                        {endText ? endText : "To Date"}
+                                    </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    className="bg-[#5F47FF] p-4 rounded-full"
+                                    onPress={() => {
+                                        if (startText && endText) {
+                                            fetchAttendance(); // ✅ fetch first, then filter will apply via memo
+                                        } else {
+                                            Toast.show({ type: "info", text1: "Please select both dates" });
+                                        }
+                                    }}
+                                >
+                                    <MaterialIcons name="search" size={15} color="white" />
+                                </TouchableOpacity>
+                                <DateTimePickerModal
+                                    isVisible={isEndPickerVisible}
+                                    mode="date"
+                                    onConfirm={handleEndConfirm}
+                                    onCancel={() => setEndPickerVisible(false)}
+                                />
+                            </View>
                         </View>
                     )}
                     {dataLoading ? (

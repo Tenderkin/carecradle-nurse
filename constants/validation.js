@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import * as Yup from 'yup';
 
 const nameregex = /^[A-Z][a-zA-Z\s]*$/;
@@ -66,9 +67,18 @@ export const profileValidationSchema = new Yup.object({
     gender: Yup
         .string()
         .required('Gender required'),
-    dob: Yup
-        .string()
-        .required('DOB required'),
+    dob: Yup.string()
+        .required('DOB required')
+        .test(
+            'age',
+            'Your age must be at least 18 years old',
+            (value) => {
+                const today = dayjs();
+                const birthDate = dayjs(value);
+                const age = today.diff(birthDate, 'year');
+                return age >= 18;
+            }
+        ),
     qualification: Yup
         .string()
         .required('Enter your qualification'),

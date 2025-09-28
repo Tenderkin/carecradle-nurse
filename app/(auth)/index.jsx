@@ -193,9 +193,9 @@ const Index = () => {
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-            {/* <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ top: isAndroid ? -30 : -35, paddingVertical: 13, right: isAndroid ? width * 0.078 : width * 0.075, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
                 <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
-            </TouchableOpacity> */}
+            </TouchableOpacity>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </View>
     )

@@ -222,7 +222,9 @@ const Verification = () => {
                     )}
                 </ScrollView>
             </KeyboardAvoidingView>
-
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, marginHorizontal: 24, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
+                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
+            </TouchableOpacity>
             <ModableModal
                 visible={sosVisible}
                 setModalVisible={setSosModalVisible}

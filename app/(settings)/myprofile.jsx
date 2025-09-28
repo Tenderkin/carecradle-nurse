@@ -11,7 +11,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,12 +48,27 @@ const MyProfile = () => {
 
     const [imageError, setImageError] = useState(false);
     const [documentError, setDocumentError] = useState(false);
-    const [errorImage, setErrorImage] = useState(false)
+    const [errorImage, setErrorImage] = useState(false);
 
     const normalizeFont = (size) => {
         const deviceBased = RFValue(size);
         return deviceBased * 0.9;
     };
+
+    useEffect(() => {
+        const backAction = () => {
+            if (fromWhere) router.replace('(auth)');
+            else router.back();
+            return true;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            "hardwareBackPress",
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, []);
 
 
     const { values, errors, touched, setFieldValue, handleSubmit, resetForm } = useFormik({
@@ -667,8 +682,9 @@ const MyProfile = () => {
                                         maxLength={2}
                                         style={{ fontSize: normalizeFont(12) }}
                                         onChangeText={(text) => {
-                                            setFieldValue('experience', text)
-                                            if (text.length === 2) Keyboard.dismiss();
+                                            const sanitized = text.replace(/[^0-9]/g, '');
+                                            setFieldValue('experience', sanitized)
+                                            if (sanitized.length === 2) Keyboard.dismiss();
                                         }}
                                         keyboardType='number-pad'
                                     />
