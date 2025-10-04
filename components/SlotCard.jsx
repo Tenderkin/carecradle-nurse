@@ -3,12 +3,14 @@ import Entypo from '@expo/vector-icons/Entypo';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import LocationIcon from '../assets/SVGs/location';
 import SlotIcon from '../assets/SVGs/slot';
+import ModableModal from './modals/modable';
 
 dayjs.extend(customParseFormat);
 
@@ -19,6 +21,26 @@ const SlotCard = ({ item, onSubmit }) => {
     };
 
     const [startTime, endTime] = item.timeSlot.split(' - ');
+    const [mapLocationPermissions, setMapLocationPermissions] = useState(false);
+
+    const handleMaps = async () => {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+            setMapLocationPermissions(true);
+            return;
+        }
+        router.navigate({
+            pathname: '/tracking',
+            params: {
+                userName: item?.userName,
+                phoneNumber: item?.phoneNumber,
+                latitude: item?.latitude,
+                longitude: item?.longitude,
+                address: item?.address
+            }
+        });
+    }
+
 
     const now = dayjs();
     const sickLeaveCriteria = dayjs(startTime.trim(), 'h:mmA').subtract(2, 'hour');
@@ -62,10 +84,10 @@ const SlotCard = ({ item, onSubmit }) => {
                         </>
                     )}
                     <View className='flex-row items-start justify-between'>
-                        <View className='flex-row flex-1 items-start gap-x-3'>
+                        <TouchableOpacity onPress={handleMaps} className='flex-row flex-1 items-start gap-x-3'>
                             <LocationIcon size={18} color='#4F4F4F' />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F]'>{item.address}</Text>
-                        </View>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F] underline'>{item.address}</Text>
+                        </TouchableOpacity>
                         {today(item) && (
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>
                                 <MaterialIcons style={{ padding: 3 }} className='bg-[#5F47FF] rounded-full' name="phone" size={14} color="#FFFFFF" />
@@ -84,6 +106,7 @@ const SlotCard = ({ item, onSubmit }) => {
                     <View style={{ backgroundColor: '#d0cdff', borderRadius: 6 }}><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito py-3 text-center">Leave Status: {item?.status}</Text></View>
                 )}
             </View>
+            <ModableModal visible={mapLocationPermissions} setModalVisible={setMapLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
         </View>
     )
 }

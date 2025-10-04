@@ -1,5 +1,7 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
+import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
+import dayjs from 'dayjs';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -7,11 +9,13 @@ import { Dimensions, Platform, RefreshControl, ScrollView, Text, TouchableOpacit
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import SlotIcon from '../../assets/SVGs/slot';
 import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
 import Notification from '../../components/Notification';
 import SlotCard from '../../components/SlotCard';
 import { AxiosServices } from '../../services/api';
+import TimeIcon from './../../assets/SVGs/time';
 
 export default function Home() {
   const { width, height } = Dimensions.get('screen');
@@ -23,6 +27,7 @@ export default function Home() {
   const [todaySlots, setTodaySlots] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [visible, setModalVisible] = useState(false);
+  const [upcomingData, setUpcomingData] = useState({});
 
   const normalizeFont = (size) => {
     const deviceBased = RFValue(size);
@@ -41,10 +46,24 @@ export default function Home() {
       const res2 = await AxiosServices.request('/nurse/get-nurse-reviews', 'GET');
       const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
       const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+      const res5 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
+
       if (res1?.status === 200) setProfileData(res1?.data?.profile);
       if (res2?.status === 200) setRating(res2?.data?.averageRating);
       if (res3?.status === 200) setSummeryData(res3?.data);
       if (res4?.status === 200) setTodaySlots(res4?.data?.todaySlots);
+      if (res5?.status === 200) {
+        const response = res5?.data?.upcomingSlots;
+
+        const fromDate = dayjs().clone().subtract(1, "day");
+        const toDate = dayjs().clone().add(7, "day");
+
+        const filteredData = response?.length > 0 && response.filter((item) =>
+          dayjs(item.date).isAfter(fromDate) && dayjs(item.date).isBefore(toDate)
+        ).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()).at(0);
+
+        if (Object.keys(filteredData).length > 0) setUpcomingData(filteredData);
+      }
     } catch (err) {
       Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
       console.log(err);
@@ -157,6 +176,28 @@ export default function Home() {
               </Text>
             </View>
           </View>
+
+          {Object.keys(upcomingData).length > 0 && (
+            <View className='bg-white flex-row items-start gap-x-3 rounded-xl px-4 py-5'>
+              <View className='items-center bg-[#ECEEFF] rounded-lg p-2'>
+                <SlotIcon size={20} color='#5F47FF' />
+              </View>
+              <View className='flex justify-between flex-1'>
+                <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-semibold mb-1'>Your Upcoming Scheduled</Text>
+                <Text style={{ fontSize: normalizeFont(12) }} className='text-[#4F4F4F] font-nunito-medium'>Here are the visits and consultations you have planned.</Text>
+                <View className='mt-3 flex-row'>
+                  <View className='flex-row gap-x-3 flex-1 items-center'>
+                    <FontAwesome5 name="user-alt" size={14} color="#252525" />
+                    <Text style={{ fontSize: normalizeFont(10) }} className='text[#4F4F4F] font-nunito'>{upcomingData?.userName}</Text>
+                  </View>
+                  <View className='flex-row gap-x-3 flex-1 items-center'>
+                    <TimeIcon size={14} color='#252525' />
+                    <Text style={{ fontSize: normalizeFont(10) }} className='text[#4F4F4F] font-nunito'>{upcomingData?.timeSlot}</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
 
           {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
