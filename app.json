@@ -22,7 +22,6 @@
         "NSLocationAlwaysAndWhenInUseUsageDescription": "We use your location to provide continuous service updates.",
         "NSMicrophoneUsageDescription": "This app may require microphone access for audio communication.",
         "UIBackgroundModes": [
-          "location",
           "fetch",
           "remote-notification"
         ]
