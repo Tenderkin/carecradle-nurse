@@ -88,12 +88,15 @@ export const profileValidationSchema = new Yup.object({
     experience: Yup
         .string()
         .required('Enter your experience (only numbers)'),
+    shift: Yup
+        .string()
+        .required('Select your shift'),
     preferredWorkingHours: Yup
         .string()
         .required('Select your shift'),
-    time: Yup
-        .string()
-        .required('Select your slot'),
+    // time: Yup
+    //     .string()
+    //     .required('Select your slot'),
     address: Yup
         .string()
         .required('Enter your address'),

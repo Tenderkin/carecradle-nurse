@@ -11,14 +11,14 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Dimensions, Image, Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
+import { RadioButton } from 'react-native-paper';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import DateTimePicker from "react-native-ui-datepicker";
 import SlotIcon from '../../assets/SVGs/slot';
-import TimeIcon from '../../assets/SVGs/time';
 import UserIcon from '../../assets/SVGs/user';
 import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
@@ -45,6 +45,7 @@ const MyProfile = () => {
     const [userImage, setUserImage] = useState('');
     const [data, setData] = useState({});
     const [isLoading, setIsLoading] = useState(false);
+    const [selectedShift, setSelectedShift] = useState('day shift');
 
     const [imageError, setImageError] = useState(false);
     const [documentError, setDocumentError] = useState(false);
@@ -81,8 +82,9 @@ const MyProfile = () => {
             qualification: data?.qualification || "",
             specialization: data?.specialization || "",
             experience: data?.experience || "",
+            shift: data?.shift || "",
             preferredWorkingHours: data?.preferredWorkingHours || "",
-            time: data?.time || "",
+            // time: data?.time || "",
             address: data?.address || "",
         },
         enableReinitialize: true,
@@ -117,6 +119,7 @@ const MyProfile = () => {
                 formdata.append('qualification', values.qualification);
                 formdata.append('specialization', values.specialization);
                 formdata.append('experience', values.experience);
+                formdata.append('shift', selectedShift);
                 formdata.append('preferredWorkingHours', values.preferredWorkingHours);
                 formdata.append('time', values.time);
                 formdata.append('address', values.address);
@@ -196,6 +199,7 @@ const MyProfile = () => {
                     setData(res?.data?.profile);
                     setUserImage(res?.data?.profile?.image);
                     setDate(res?.data?.profile?.dob);
+                    // setSelectedShift(res?.data?.profile?.shift);
                     if (res?.data?.profile?.document) {
                         setSelectedDocs(
                             res?.data?.profile?.document.map((doc, idx) => ({
@@ -206,10 +210,9 @@ const MyProfile = () => {
                         );
                     }
 
-                    if (res?.data?.profile?.time) {
-                        setSelectedSlot(res?.data?.profile?.time); // for UI highlighting
-                        // setFieldValue("time", profile.time); // sync with Formik
-                    }
+                    // if (res?.data?.profile?.time) {
+                    //     setSelectedSlot(res?.data?.profile?.time);
+                    // }
                 }
             } catch (err) {
                 console.log(err);
@@ -221,7 +224,7 @@ const MyProfile = () => {
         fetchNurse();
     }, [])
 
-    // console.log(data);
+    console.log(errors);
 
     const genders = [
         { gender: 'Male', value: 'Male' },
@@ -229,11 +232,11 @@ const MyProfile = () => {
         { gender: 'Other', value: 'Other' },
     ]
 
-    const workingHours = [
-        { label: '4 Hrs', value: 4 },
-        { label: '8 Hrs', value: 8 },
-        { label: '12 Hrs', value: 12 },
-    ]
+    const workingHours = Array.from({ length: 24 }, (_, index) => ({
+        label: `${index + 1} Hrs`,
+        value: index + 1
+    }));
+
 
     const pickImage = async () => {
         try {
@@ -696,6 +699,24 @@ const MyProfile = () => {
                         </View>
                         <View className="w-full gap-y-3">
                             <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                                Shift *
+                            </Text>
+                            <View className='flex-row gap-x-8'>
+                                <View className='flex-row items-center gap-x-2'>
+                                    <RadioButton.Android onPress={() => { setSelectedShift('day shift'); setFieldValue('shift', selectedShift) }} color='#5F47FF' value='day shift' status={selectedShift === 'day shift' ? 'checked' : 'unchecked'} />
+                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] font-nunito">Day Shift</Text>
+                                </View>
+                                <View className='flex-row items-center gap-x-2'>
+                                    <RadioButton.Android onPress={() => { setSelectedShift('night shift'); setFieldValue('shift', selectedShift) }} color='#5F47FF' value='night shift' status={selectedShift === 'night shift' ? 'checked' : 'unchecked'} />
+                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] font-nunito">Night Shift</Text>
+                                </View>
+                            </View>
+                            {errors?.shift && touched?.shift && (
+                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors?.shift}</Text>
+                            )}
+                        </View>
+                        <View className="w-full gap-y-3">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
                                 Preferred Working Hours *
                             </Text>
                             <Dropdown
@@ -740,7 +761,7 @@ const MyProfile = () => {
                                 <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors?.preferredWorkingHours}</Text>
                             )}
                         </View>
-                        {values?.preferredWorkingHours && (
+                        {/* {values?.preferredWorkingHours && (
                             <View className='bg-white rounded-md p-4 gap-y-4'>
                                 <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">{fromWhere ? 'Select Time Slot' : 'Change Time Slot'}</Text>
                                 <View className='gap-y-3 justify-between flex-row flex-wrap'>
@@ -763,7 +784,7 @@ const MyProfile = () => {
                                     <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.time}</Text>
                                 )}
                             </View>
-                        )}
+                        )} */}
                         <View className="w-full gap-y-3">
                             <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
                                 Address *
@@ -795,7 +816,7 @@ const MyProfile = () => {
                                 <MaterialCommunityIcons name="upload" size={20} color="#252525" />
                                 <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Upload here </Text>
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] flex-1 font-nunito'>* File Format: JPG, PNG, PDF & DOCX{'\n'}* Recommended Size: 10MB</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] flex-1 font-nunito'>* File Format: JPG, PNG, PDF & DOCX{'\n'}* Recommended Size: 10MB{'\n'}* Upload Documents: Aadhar card, qualification documents and nursing documents</Text>
                         </View>
                         {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
                             <View key={idx} className='bg-white flex-row items-center justify-between rounded-md px-4 py-3'>
