@@ -1162,6 +1162,12 @@ const MyProfile = () => {
               </Text>
             )}
           </View>
+          {Object.keys(errors).length > 0 && (
+            <Text className="text-red-500 text-sm self-center my-2">
+              {errors[Object.keys(errors)[0]]}
+            </Text>
+          )}
+
           {fromWhere === "verification" ? (
             <View className="flex-row mx-6 gap-x-5 mt-8 mb-16">
               <TouchableOpacity
