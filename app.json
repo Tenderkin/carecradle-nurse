@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cradlewell Nurse",
     "slug": "carecradlenurseapp",
-    "version": "1.0.1",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "carecradlenurseapp",
@@ -94,6 +94,6 @@
         "projectId": "fa10850c-0f04-44e5-a218-9bcc850e29ad"
       }
     },
-    "owner": "carecradle"
+    "owner": "ccnurse"
   }
 }
