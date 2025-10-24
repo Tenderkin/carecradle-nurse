@@ -259,9 +259,7 @@ const MyProfile = () => {
 
   const genders = [
     { gender: "Male", value: "Male" },
-    { gender: "Female", value: "Female" },
-    { gender: "Other", value: "Other" },
-  ];
+    { gender: "Female", value: "Female" }  ];
 
   const workingHours = Array.from({ length: 24 }, (_, index) => ({
     label: `${index + 1} Hrs`,

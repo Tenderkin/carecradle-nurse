@@ -85,7 +85,7 @@ const SlotCard = ({ item, onSubmit }) => {
                     )}
                     <View className='flex-row items-start justify-between'>
                         <TouchableOpacity onPress={handleMaps} className='flex-row flex-1 items-start gap-x-3'>
-                            <LocationIcon size={18} color='#4F4F4F' />
+                            <LocationIcon size={18} color='#0000FF' />
                             <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F] underline'>{item.address}</Text>
                         </TouchableOpacity>
                         {today(item) && (
