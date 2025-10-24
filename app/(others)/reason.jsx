@@ -204,7 +204,12 @@ const Reason = () => {
 
             if (res?.status === 200) {
                 console.log(res?.data);
-                if (headerTxt === 'Casual Leave Reason') setModalVisible(true);
+                if (headerTxt === 'Casual Leave Reason') {
+
+                    setModalVisible(true);
+
+
+                }
                 else {
                     if (headerTxt === 'Review') {
                         router.navigate({
@@ -317,7 +322,10 @@ const Reason = () => {
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description="Leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
+            <View className="flex">
+                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description="Leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
+
+            </View>
         </>
     )
 }

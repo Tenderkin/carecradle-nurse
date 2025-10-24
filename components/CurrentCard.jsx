@@ -55,18 +55,22 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             console.log(data);
             setOtp(otp);
             const res = await AxiosServices.request('/nurse/check-in', 'POST', formdata);
+            console.log(res)
             if (res?.status === 200) {
                 setCheckInOtpModalVisible(false);
                 fetchAttendance();
                 return;
             }
             if (res?.status === 201) {
+                 setCheckInOtpModalVisible(false);
                 setEarlyCheckInModalVisible(true);
             }
             if (res?.status === 202) {
+                setCheckInOtpModalVisible(false);
                 setLateCheckInModalVisible(true);
             }
         } catch (err) {
+            console.log(err)
             setIncorrectCheckInOtp(err?.response?.data?.message);
             // Toast.show({ type: 'error', text2: err?.response?.data?.message });
         } finally {
@@ -102,16 +106,18 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             formdata.append('otp', otp);
             setOtp(otp);
             const res2 = await AxiosServices.request('/nurse/check-out', 'POST', formdata);
-            console.log(res2?.data)
+            console.log(res2)
             if (res2?.status === 200) {
                 setCheckInOtpModalVisible(false);
                 fetchAttendance();
                 return;
             }
             if (res2?.status === 201) {
+                  setCheckOutOtpModalVisible(false);
                 setEarlyCheckOutModalVisible(true);
             }
             if (res2?.status === 202) {
+                  setCheckOutOtpModalVisible(false);
                 setLateCheckOutModalVisible(true);
             }
         } catch (err) {
@@ -302,11 +308,11 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     <View className='gap-y-2'>
                         <View className='flex-row items-center gap-x-3'>
                             <AntDesign name="clockcircle" size={15} color="#252525" />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#252525]'>{data.timeSlot}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito  text-[#252525]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-start gap-x-3'>
-                            <LocationIcon size={17} color='#252525' />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#252525]'>{data.address}</Text>
+                            <LocationIcon size={17} color='#0000FF' />
+                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito underline text-[#252525]'>{data.address}</Text>
                         </View>
                     </View>
                 </TouchableOpacity>
@@ -376,18 +382,46 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     </View>
                 </View>
             </View>
-            <OtpModal visible={checkInOtpVisible} loading={isLoading} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} error={incorrectCheckInOtp} setError={setIncorrectCheckInOtp} />
-            <OtpModal visible={checkOutOtpVisible} loading={isLoading} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} error={incorrectCheckOutOtp} setError={setIncorrectCheckOutOtp}
-                handleResend={() => {
-                    handleResend(dateId, subId);
-                }} />
-            <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-            <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-            <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-            <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
-            <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow location permissions to make${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
-            <ModableModal visible={cameraPermissions} setModalVisible={setCameraPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow camera permissions to make ${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
-            <ModableModal visible={mapLocationPermissions} setModalVisible={setMapLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
+            <View className="flex">
+                <OtpModal visible={checkInOtpVisible} loading={isLoading} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} error={incorrectCheckInOtp} setError={setIncorrectCheckInOtp} />
+
+            </View>
+            <View className="flex">
+
+
+                <OtpModal visible={checkOutOtpVisible} loading={isLoading} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} error={incorrectCheckOutOtp} setError={setIncorrectCheckOutOtp}
+                    handleResend={() => {
+                        handleResend(dateId, subId);
+                    }} />
+            </View>
+            <View className="flex">
+                <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={lateCheckInVisible} setModalVisible={setLateCheckInModalVisible} onSubmit={handleLateCheckInSubmit} title={'Late Checkin Detected'} description={"It looks like you're trying to check in after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={lateCheckOutVisible} setModalVisible={setLateCheckOutModalVisible} onSubmit={handleLateCheckOutSubmit} title={'Late Checkout Detected'} description={"It looks like you're trying to check out after the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={earlyCheckOutVisible} setModalVisible={setEarlyCheckOutModalVisible} onSubmit={handleEarlyCheckOutSubmit} title={'Early Checkout Detected'} description={"It looks like you're trying to check out before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={locationPermissions} setModalVisible={setLocationPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow location permissions to make${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={cameraPermissions} setModalVisible={setCameraPermissions} onSubmit={() => Linking.openSettings()} title={`You must allow camera permissions to make ${data?.isForceCheckin ? ' force check out' : ' force check in'}`} btnOneTitle='Proceed' />
+
+            </View>
+            <View className="flex">
+                <ModableModal visible={mapLocationPermissions} setModalVisible={setMapLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />
+
+            </View>
 
             {/* <ModableModal visible={forceCheckInVisible} setModalVisible={setForceCheckInVisible} onSubmit={handleForceCheckIn} title={'Force Checkin detected'} description={"It looks like you're trying to force check in at this time."} btnOneTitle='Proceed' /> */}
             <LoadingModal loadingModalVisible={isLoading} />
