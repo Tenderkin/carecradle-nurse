@@ -86,7 +86,7 @@ const OtpInputBox = ({
                 <TextInput
                     key={index}
                     ref={inputs[index]}
-                    autoFocus={autoFocus && index === 0}
+                    // autoFocus={autoFocus && index === 0}
                     value={codes[index]} // Value now comes from internal state
                     onChangeText={(text) => handleChange(text, index)}
                     onKeyPress={(e) => handleKeyPress(e, index)}
