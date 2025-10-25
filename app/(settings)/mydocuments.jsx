@@ -91,6 +91,7 @@ const Mydocuments = () => {
 
     const handleDownload = async (url) => {
         try {
+            setIsLoading(true)
             const fileName = url.split('/').pop();
             const fileUri = FileSystem.documentDirectory + fileName;
             const { uri } = await FileSystem.downloadAsync(`${process.env.EXPO_PUBLIC_URL}${url}`, fileUri);
@@ -119,9 +120,13 @@ const Mydocuments = () => {
 
                 await Sharing.shareAsync(uri);
             }
+             setIsLoading(false)
         } catch (err) {
             console.log(err)
             Toast.show({ type: 'error', text1: err?.response?.data?.message });
+        }
+        finally {
+            setIsLoading(false)
         }
     }
     console.log(documents);

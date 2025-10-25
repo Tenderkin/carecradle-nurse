@@ -42,7 +42,7 @@ export const AxiosServices = {
     async request(url, method = "POST", data = {}, headers = {}) {
         try {
             const token = await AsyncStorage.getItem("token");
-            // console.log(token)
+            console.log(url)
             const non_verified_token = await AsyncStorage.getItem("non-verified-token");
             // console.log(non_verified_token);
             const finalToken = token || non_verified_token;

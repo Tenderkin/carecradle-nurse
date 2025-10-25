@@ -47,7 +47,7 @@ export default function Home() {
       const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
       const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
       const res5 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-
+    console.log("res5",res5)
       if (res1?.status === 200) setProfileData(res1?.data?.profile);
       if (res2?.status === 200) setRating(res2?.data?.averageRating);
       if (res3?.status === 200) setSummeryData(res3?.data);
@@ -62,7 +62,7 @@ export default function Home() {
           dayjs(item.date).isAfter(fromDate) && dayjs(item.date).isBefore(toDate)
         ).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()).at(0);
 
-        if (Object.keys(filteredData).length > 0) setUpcomingData(filteredData);
+        if ( filteredData && Object.keys(filteredData).length > 0) setUpcomingData(filteredData);
       }
     } catch (err) {
       Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })

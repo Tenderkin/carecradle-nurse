@@ -16,6 +16,7 @@ import { NetworkProvider } from '../context/networkcontext';
 import { NotificationProvider } from '../context/notificationcontext';
 
 import NetworkModal from './../components/modals/network';
+import {ModalProvider} from "../context/modalcontext"
 
 import 'react-native-reanimated';
 import '../global.css';
@@ -75,17 +76,21 @@ export default function RootLayout() {
       <PaperProvider>
         <NetworkProvider>
           <AuthProvider>
-            <NotificationProvider>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name='(onboarding)' />
-                <Stack.Screen name='(auth)' />
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name='(settings)' />
-                <Stack.Screen name='(others)' />
-              </Stack>
-              <NetworkModal />
-              <StatusBar style="dark" backgroundColor='white' />
-            </NotificationProvider>
+            <ModalProvider>
+
+              <NotificationProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name='(onboarding)' />
+                  <Stack.Screen name='(auth)' />
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name='(settings)' />
+                  <Stack.Screen name='(others)' />
+                </Stack>
+                <NetworkModal />
+                <StatusBar style="dark" backgroundColor='white' />
+              </NotificationProvider>
+            </ModalProvider>
+
           </AuthProvider>
           <Toast position="bottom" />
         </NetworkProvider>

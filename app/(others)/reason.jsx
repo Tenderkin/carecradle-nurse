@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, InteractionManager, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { RadioButton } from 'react-native-paper';
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -130,6 +130,13 @@ const Reason = () => {
 
     const handleSubmit = async () => {
         try {
+            if (!checked) {
+                Toast.show({
+                    type: 'error',
+                    text1: "Please select the reason",
+                });
+                return;
+            }
             if (checked === 'Other (please specify)') {
                 const finalReason = text.length > 0 ? text : otherOption;
                 if (!finalReason || finalReason.trim().length < 3) {
@@ -141,7 +148,7 @@ const Reason = () => {
                 }
             }
 
-            setIsLoading(true);
+            // setIsLoading(true);
             const formdata = new FormData();
             formdata.append('subscriptionId', subscriptionId);
             formdata.append('dateId', dateId);
@@ -203,11 +210,12 @@ const Reason = () => {
             const res = await AxiosServices.request(`/nurse/${path}`, 'POST', formdata);
 
             if (res?.status === 200) {
-                console.log(res?.data);
+                console.log(res);
                 if (headerTxt === 'Casual Leave Reason') {
+                    // setIsLoading(false); 
 
                     setModalVisible(true);
-
+                    console.log("yesssss")
 
                 }
                 else {
@@ -238,6 +246,26 @@ const Reason = () => {
 
     return (
         <>
+
+
+            {/* Always rendered */}
+            <View className="flex justify-center items-center">
+                <ModableModal
+                    visible={visible}
+                    setModalVisible={setModalVisible}
+                    onSubmit={() => {
+                        setModalVisible(false);
+                        router.navigate('/slots');
+                    }}
+                    title="Your Leave Request Is Submitted"
+                    description="Leave request has been submitted. We'll keep you updated once it's approved."
+                    btnOneTitle="OK"
+                />
+            </View>
+
+
+
+
             <Stack.Screen options={{
                 header: () => (
                     <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
@@ -318,14 +346,21 @@ const Reason = () => {
                             </View>
                         </View>
                     )}
-                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md">
+
+                        {
+                            isLoading ? <ActivityIndicator size={"small"} color={"white"} className="self-center py-3" /> :
+                                <Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito text-lg py-3 text-center">Submit</Text>
+                        }
+
+                    </TouchableOpacity>
                 </ScrollView>
             </KeyboardAvoidingView>
-            <LoadingModal loadingModalVisible={isLoading} />
-            <View className="flex">
-                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={() => { setModalVisible(false); router.navigate('/slots') }} title={'Your Leave Request Is Submitted'} description="Leave request has been submitted. We'll keep you updated once it's approved." btnOneTitle='OK' />
+            {/* <View className="flex justify-center items-center"> */}
 
-            </View>
+            {/* <LoadingModal loadingModalVisible={isLoading} /> */}
+            {/* </View> */}
+
         </>
     )
 }

@@ -20,7 +20,8 @@ const ModableModal = ({ visible, setModalVisible = undefined, onSubmit, title, d
         return deviceBased * 0.9;
     };
     return (
-        <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)}>
+        <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setModalVisible(false)} statusBarTranslucent={true}  // Add this
+            supportedOrientations={['portrait']}>
             {/* Backdrop that closes the modal */}
             <Pressable
                 onPress={() => setModalVisible(false)}

@@ -48,7 +48,7 @@ const Slots = () => {
 
     const slotFetch = async (label = slotLabel) => {
         try {
-            setDataLoading(true);
+            // setDataLoading(true);
             const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
             const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
             const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
@@ -70,7 +70,7 @@ const Slots = () => {
             Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
             console.log(err)
         } finally {
-            setDataLoading(false);
+            // setDataLoading(false);
             setRefreshing(false);
         }
     };
@@ -278,7 +278,9 @@ const Slots = () => {
                 />
             }
             <LoadingModal loadingModalVisible={dataLoading} />
+            <View className="flex justify-center items-center">
             <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Thank you. We'll update you once your request is processed. Wishing you a quick recovery." btnOneTitle='OK' />
+            </View>
         </View>
     )
 }

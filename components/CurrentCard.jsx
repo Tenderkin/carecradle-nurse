@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
 import Toast from 'react-native-toast-message';
 import LocationIcon from '../assets/SVGs/location';
@@ -47,7 +47,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     // console.log(data);
     const handleCheckInOtp = async (otp) => {
         try {
-            setIsLoading(true);
+            {Platform.OS==="android" &&setIsLoading(true);}
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -84,7 +84,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             // console.log("while checloout", dateid, subid)
             setDateId(dateid);
             setSubId(subid);
-            setIsLoading(true);
+           {Platform.OS==="android" && setIsLoading(true);}
             const formdata = new FormData();
             formdata.append('dateId', dateid);
             formdata.append("subscriptionId", subid)
@@ -99,7 +99,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     const handleCheckOutOtp = async (otp) => {
         try {
-            setIsLoading(true);
+           {Platform.OS==="android" && setIsLoading(true)}
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -130,16 +130,18 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     }
 
     const handleEarlyCheckInSubmit = () => {
+
         setEarlyCheckInModalVisible(false);
         router.navigate({
             pathname: '/reason',
             params: {
                 headerTxt: 'Early Check In',
-                subscriptionId: data.subscriptionId,
-                dateId: data.dateId,
+                subscriptionId: data?.subscriptionId,
+                dateId: data?.dateId,
                 otp
             }
         })
+        
     }
 
     const handleLateCheckInSubmit = () => {

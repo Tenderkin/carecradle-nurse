@@ -14,6 +14,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
     // 🔹 Load expiry time from storage when modal opens
     useEffect(() => {
         if (!visible) return;
+        setOtp("")
 
         const loadTimer = async () => {
             try {

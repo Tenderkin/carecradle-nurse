@@ -139,9 +139,8 @@ const LeaveRequest = () => {
                 </View>
                 <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5F47FF] rounded-md"><Text className="text-white font-nunito text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
             </View>
-            <View className="flex">
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleRequestSubmit} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
-
+            <View className="flex justify-center items-center">
+                <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleRequestSubmit} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
             </View>
         </>
     )
