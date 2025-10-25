@@ -183,7 +183,7 @@ export default function Home() {
                 <SlotIcon size={20} color='#5F47FF' />
               </View>
               <View className='flex justify-between flex-1'>
-                <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-semibold mb-1'>Your Upcoming Scheduled</Text>
+                <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-semibold mb-1'>Tomorrow Scheduled</Text>
                 <Text style={{ fontSize: normalizeFont(12) }} className='text-[#4F4F4F] font-nunito-medium'>Here are the visits and consultations you have planned.</Text>
                 <View className='mt-3 flex-row'>
                   <View className='flex-row gap-x-3 flex-1 items-center'>
@@ -192,6 +192,7 @@ export default function Home() {
                   </View>
                   <View className='flex-row gap-x-3 flex-1 items-center'>
                     <TimeIcon size={14} color='#252525' />
+
                     <Text style={{ fontSize: normalizeFont(10) }} className='text[#4F4F4F] font-nunito'>{upcomingData?.timeSlot}</Text>
                   </View>
                 </View>
@@ -202,7 +203,7 @@ export default function Home() {
           {/* Schedule */}
           <View className="bg-white rounded-lg py-7 px-5">
             <View className="flex-row justify-between items-center">
-              <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">Your Schedule</Text>
+              <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">Today Schedule</Text>
               {todaySlots?.length > 0 && (
                 <TouchableOpacity onPress={() => router.navigate('/slots')}>
                   <Feather name="chevron-right" size={20} color="black" />
