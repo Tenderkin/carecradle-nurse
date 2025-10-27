@@ -92,7 +92,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
 
                         <View>
                             <OtpInputBox
-                                autoFocus
+
                                 digits={4}
                                 value={otp}
                                 onChange={(text) => {
