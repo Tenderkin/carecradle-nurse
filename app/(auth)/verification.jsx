@@ -186,7 +186,7 @@ const Verification = () => {
                             }}
                             onFilled={() => console.log(values.otp)} // Auto-submit when filled
                             error={!!(errors.otp && touched.otp || invalidOtp)} // Combine errors
-                            autoFocus
+                            autoFocus={false}
                         />
                         {errors.otp && touched.otp && (
                             <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {errors.otp}</Text>
