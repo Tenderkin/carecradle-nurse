@@ -155,7 +155,7 @@ const Verification = () => {
 
             <KeyboardAvoidingView
                 className='mx-6'
-                keyboardVerticalOffset={insets.top}
+                keyboardVerticalOffset={15}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
                 style={{ flex: 1 }}
             >

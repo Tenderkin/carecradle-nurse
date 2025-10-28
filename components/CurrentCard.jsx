@@ -14,6 +14,7 @@ import { AxiosServices } from '../services/api';
 import LoadingModal from './modals/loading';
 import ModableModal from './modals/modable';
 import OtpModal from './modals/otp';
+import OtpInputBox from './OtpInputBox';
 
 dayjs.extend(customParseFormat);
 
@@ -47,7 +48,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     // console.log(data);
     const handleCheckInOtp = async (otp) => {
         try {
-            {Platform.OS==="android" &&setIsLoading(true);}
+            { Platform.OS === "android" && setIsLoading(true); }
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -62,7 +63,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 return;
             }
             if (res?.status === 201) {
-                 setCheckInOtpModalVisible(false);
+                setCheckInOtpModalVisible(false);
                 setEarlyCheckInModalVisible(true);
             }
             if (res?.status === 202) {
@@ -84,7 +85,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
             // console.log("while checloout", dateid, subid)
             setDateId(dateid);
             setSubId(subid);
-           {Platform.OS==="android" && setIsLoading(true);}
+            { Platform.OS === "android" && setIsLoading(true); }
             const formdata = new FormData();
             formdata.append('dateId', dateid);
             formdata.append("subscriptionId", subid)
@@ -99,7 +100,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
 
     const handleCheckOutOtp = async (otp) => {
         try {
-           {Platform.OS==="android" && setIsLoading(true)}
+            { Platform.OS === "android" && setIsLoading(true) }
             const formdata = new FormData();
             formdata.append('subscriptionId', subId);
             formdata.append('dateId', dateId);
@@ -113,11 +114,11 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 return;
             }
             if (res2?.status === 201) {
-                  setCheckOutOtpModalVisible(false);
+                setCheckOutOtpModalVisible(false);
                 setEarlyCheckOutModalVisible(true);
             }
             if (res2?.status === 202) {
-                  setCheckOutOtpModalVisible(false);
+                setCheckOutOtpModalVisible(false);
                 setLateCheckOutModalVisible(true);
             }
         } catch (err) {
@@ -141,7 +142,7 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                 otp
             }
         })
-        
+
     }
 
     const handleLateCheckInSubmit = () => {
@@ -384,18 +385,24 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                     </View>
                 </View>
             </View>
-            <View className="flex">
+
+            {Platform.OS === "ios" ? <View className="flex">
                 <OtpModal visible={checkInOtpVisible} loading={isLoading} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} error={incorrectCheckInOtp} setError={setIncorrectCheckInOtp} />
 
-            </View>
-            <View className="flex">
-
-
+            </View> :
+                <OtpModal visible={checkInOtpVisible} loading={isLoading} setModalVisible={setCheckInOtpModalVisible} onSubmit={handleCheckInOtp} title={'Enter OTP For Check-In.'} error={incorrectCheckInOtp} setError={setIncorrectCheckInOtp} />
+            }
+            {Platform.OS === "ios" ?
+                <View className="flex">
+                    <OtpModal visible={checkOutOtpVisible} loading={isLoading} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} error={incorrectCheckOutOtp} setError={setIncorrectCheckOutOtp}
+                        handleResend={() => {
+                            handleResend(dateId, subId);
+                        }} />
+                </View> :
                 <OtpModal visible={checkOutOtpVisible} loading={isLoading} setModalVisible={setCheckOutOtpModalVisible} onSubmit={handleCheckOutOtp} title={'Enter OTP For Check-Out'} error={incorrectCheckOutOtp} setError={setIncorrectCheckOutOtp}
                     handleResend={() => {
                         handleResend(dateId, subId);
-                    }} />
-            </View>
+                    }} />}
             <View className="flex">
                 <ModableModal visible={earlyCheckInVisible} setModalVisible={setEarlyCheckInModalVisible} onSubmit={handleEarlyCheckInSubmit} title={'Early Checkin Detected'} description={"It looks like you're trying to check in before the scheduled time."} btnOneTitle='Confirm' btnTwoTitle='Cancel' />
 

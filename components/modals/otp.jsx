@@ -14,7 +14,6 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
     // 🔹 Load expiry time from storage when modal opens
     useEffect(() => {
         if (!visible) return;
-        setOtp("")
 
         const loadTimer = async () => {
             try {
@@ -92,7 +91,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
 
                         <View>
                             <OtpInputBox
-
+                                autoFocus={false}
                                 digits={4}
                                 value={otp}
                                 onChange={(text) => {

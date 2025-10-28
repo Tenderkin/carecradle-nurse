@@ -105,8 +105,9 @@ const Index = () => {
       className="mx-6"
     >
       <KeyboardAvoidingView
-        keyboardVerticalOffset={insets.top}
+        // keyboardVerticalOffset={insets.top}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
+        
         style={{ flex: 1 }}
       >
         <ScrollView
