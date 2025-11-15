@@ -25,7 +25,6 @@ import {
   View,
 } from "react-native";
 import { Dropdown } from "react-native-element-dropdown";
-import { RadioButton } from "react-native-paper";
 import { RFValue } from "react-native-responsive-fontsize";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
@@ -89,13 +88,14 @@ const MyProfile = () => {
         fullName: data?.fullName || "",
         email: data?.email || "",
         aadharNumber: data?.aadhaarNumber || "",
+        alternatePhoneNumber: data?.alternatePhoneNumber || "",
         gender: data?.gender || "",
         dob: data?.dob || "",
         qualification: data?.qualification || "",
         specialization: data?.specialization || "",
         experience: data?.experience || "",
-        shift: data?.shift || selectedShift || "",
-        preferredWorkingHours: data?.preferredWorkingHours || "",
+        // shift: data?.shift || selectedShift || "",
+        // preferredWorkingHours: data?.preferredWorkingHours || "",
         // time: data?.time || "",
         address: data?.address || "",
       },
@@ -131,11 +131,12 @@ const MyProfile = () => {
           formdata.append("qualification", values.qualification);
           formdata.append("specialization", values.specialization);
           formdata.append("experience", values.experience);
-          formdata.append("shift", selectedShift);
-          formdata.append(
-            "preferredWorkingHours",
-            values.preferredWorkingHours
-          );
+          formdata.append("alternatePhoneNumber", values?.alternatePhoneNumber)
+          // formdata.append("shift", selectedShift);
+          // formdata.append(
+          //   "preferredWorkingHours",
+          //   values.preferredWorkingHours
+          // );
           formdata.append("time", values.time);
           formdata.append("address", values.address);
           if (selectedDocs?.length > 0) {
@@ -196,26 +197,26 @@ const MyProfile = () => {
       },
     });
 
-  useEffect(() => {
-    const getWorkingHrs = async () => {
-      try {
-        if (values.preferredWorkingHours) {
-          const res = await AxiosServices.request(
-            `/nurse/get-time-slots/${values.preferredWorkingHours}`,
-            "GET"
-          );
-          if (res?.status === 200) setSlots(res?.data?.timeSlots);
-        }
-      } catch (err) {
-        Toast.show({
-          type: "error",
-          text1: err?.response?.data?.message || "Network Error",
-        });
-        console.log(err);
-      }
-    };
-    getWorkingHrs();
-  }, [values.preferredWorkingHours]);
+  // useEffect(() => {
+  //   const getWorkingHrs = async () => {
+  //     try {
+  //       if (values.preferredWorkingHours) {
+  //         const res = await AxiosServices.request(
+  //           `/nurse/get-time-slots/${values.preferredWorkingHours}`,
+  //           "GET"
+  //         );
+  //         if (res?.status === 200) setSlots(res?.data?.timeSlots);
+  //       }
+  //     } catch (err) {
+  //       Toast.show({
+  //         type: "error",
+  //         text1: err?.response?.data?.message || "Network Error",
+  //       });
+  //       console.log(err);
+  //     }
+  //   };
+  //   getWorkingHrs();
+  // }, [values.preferredWorkingHours]);
 
   useEffect(() => {
     const fetchNurse = async () => {
@@ -223,7 +224,7 @@ const MyProfile = () => {
         setIsLoading(true);
         const res = await AxiosServices.request("/nurse/get-nurse", "GET");
         if (res?.status === 200) {
-          // console.log("time slot in profile", res?.data?.profile?.time)
+          console.log("time slot in profile", res?.data)
           setData(res?.data?.profile);
           setUserImage(res?.data?.profile?.image);
           setDate(res?.data?.profile?.dob);
@@ -259,7 +260,7 @@ const MyProfile = () => {
 
   const genders = [
     { gender: "Male", value: "Male" },
-    { gender: "Female", value: "Female" }  ];
+    { gender: "Female", value: "Female" }];
 
   const workingHours = Array.from({ length: 24 }, (_, index) => ({
     label: `${index + 1} Hrs`,
@@ -577,6 +578,41 @@ const MyProfile = () => {
                 style={{ fontSize: normalizeFont(14) }}
                 className="text-[#252525] font-nunito"
               >
+                Alternative Mobile Number
+              </Text>
+              <View className="flex-row items-center rounded-md bg-white">
+                <View className="px-2 py-4 border-r-[0.5px]">
+                  <Text
+                    style={{ fontSize: normalizeFont(12) }}
+                    className="text-[#252525] font-nunito-medium"
+                  >
+                    +91
+                  </Text>
+                </View>
+                <TextInput
+                  maxLength={10}
+                  className="flex-1 px-4 py-4 font-nunito"
+                  value={values?.alternatePhoneNumber}
+                  name="alternatePhoneNumber"
+                  onChangeText={(t) => setFieldValue("alternatePhoneNumber", t)}
+                  style={{ fontSize: normalizeFont(12) }}
+                />
+              </View>
+              {errors?.alternatePhoneNumber && touched?.alternatePhoneNumber && (
+                <Text
+                  style={{ fontSize: normalizeFont(10) }}
+                  className="ml-2 font-nunito text-[#DE1616]"
+                >
+                  {errors.alternatePhoneNumber}
+                </Text>
+              )}
+
+            </View>
+            <View className="w-full gap-y-3">
+              <Text
+                style={{ fontSize: normalizeFont(14) }}
+                className="text-[#252525] font-nunito"
+              >
                 Email ID *
               </Text>
               <View className="flex-row items-center rounded-md bg-white">
@@ -831,7 +867,7 @@ const MyProfile = () => {
                 style={{ fontSize: normalizeFont(14) }}
                 className="text-[#252525] font-nunito"
               >
-                Qualififcation *
+                Qualification *
               </Text>
               <View className="flex-row items-center rounded-md bg-white">
                 <TextInput
@@ -912,7 +948,7 @@ const MyProfile = () => {
                 )}
               </View>
             </View>
-            <View className="w-full gap-y-3">
+            {/* <View className="w-full gap-y-3">
               <Text
                 style={{ fontSize: normalizeFont(14) }}
                 className="text-[#252525] font-nunito"
@@ -1026,7 +1062,7 @@ const MyProfile = () => {
                     {errors?.preferredWorkingHours}
                   </Text>
                 )}
-            </View>
+            </View> */}
             {/* {values?.preferredWorkingHours && (
                             <View className='bg-white rounded-md p-4 gap-y-4'>
                                 <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">{fromWhere ? 'Select Time Slot' : 'Change Time Slot'}</Text>
