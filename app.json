@@ -23,6 +23,8 @@
         "NSMicrophoneUsageDescription": "This app may require microphone access for audio communication.",
         "UIBackgroundModes": [
           "fetch",
+          "remote-notification",
+          "fetch",
           "remote-notification"
         ]
       },
@@ -42,7 +44,15 @@
         "googleMaps": {
           "apiKey": "AIzaSyDH80SrnSb-5sJcQHbuuAGQWA8PU6PVKsM"
         }
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -94,6 +104,12 @@
         "projectId": "fa10850c-0f04-44e5-a218-9bcc850e29ad"
       }
     },
-    "owner": "ccnurse"
+    "owner": "ccnurse",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fa10850c-0f04-44e5-a218-9bcc850e29ad"
+    }
   }
 }
