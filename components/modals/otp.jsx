@@ -61,6 +61,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
     // 🔹 Resend OTP
     const handleResendClick = async () => {
         if (handleResend) {
+            setOtp("")
             handleResend();
         }
         const newExpiry = Date.now() + OTP_DURATION * 1000;
@@ -115,7 +116,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                                 <Text style={{ fontSize: normalizeFont(9.5) }} className="text-center font-nunito">{timer}s</Text>
                             ) : (
                                 <TouchableOpacity onPress={handleResendClick}>
-                                    <Text style={{ fontSize: normalizeFont(9.5) }} className="font-nunito text-center">RESEND</Text>
+                                    <Text style={{ fontSize: normalizeFont(9.5) }} className="font-nunito text-center text-[#5F47FF] underline">RESEND</Text>
                                 </TouchableOpacity>
                             )
                         )}
