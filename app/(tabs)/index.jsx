@@ -1,3 +1,4 @@
+import { Entypo } from '@expo/vector-icons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
@@ -9,6 +10,8 @@ import { Dimensions, Platform, RefreshControl, ScrollView, Text, TouchableOpacit
 import { RFValue } from 'react-native-responsive-fontsize';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
+import CausalNurse from '../../assets/SVGs/causaleave';
+import SickLeave from '../../assets/SVGs/SickLeave';
 import SlotIcon from '../../assets/SVGs/slot';
 import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
@@ -47,7 +50,7 @@ export default function Home() {
       const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
       const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
       const res5 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-    console.log("res5",res5)
+      console.log("res5", res5)
       if (res1?.status === 200) setProfileData(res1?.data?.profile);
       if (res2?.status === 200) setRating(res2?.data?.averageRating);
       if (res3?.status === 200) setSummeryData(res3?.data);
@@ -62,7 +65,7 @@ export default function Home() {
           dayjs(item.date).isAfter(fromDate) && dayjs(item.date).isBefore(toDate)
         ).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()).at(0);
 
-        if ( filteredData && Object.keys(filteredData).length > 0) setUpcomingData(filteredData);
+        if (filteredData && Object.keys(filteredData).length > 0) setUpcomingData(filteredData);
       }
     } catch (err) {
       Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
@@ -177,6 +180,15 @@ export default function Home() {
             </View>
           </View>
 
+          <LeaveCard forWhat={"casual"} onPress={() => router.navigate({
+            pathname: "/sickorcasualrequest",
+            params: { requestFor: "Casual Request" }
+          })} />
+          <LeaveCard onPress={() => router.navigate({
+            pathname: "/sickorcasualrequest",
+            params: { requestFor: "Sick Request" }
+          })} />
+
           {Object.keys(upcomingData).length > 0 && (
             <View className='bg-white flex-row items-start gap-x-3 rounded-xl px-4 py-5'>
               <View className='items-center bg-[#ECEEFF] rounded-lg p-2'>
@@ -234,4 +246,25 @@ export default function Home() {
       <LoadingModal loadingModalVisible={dataLoading} />
     </View>
   );
+}
+
+
+const LeaveCard = ({ forWhat, onPress }) => {
+  return (
+    <TouchableOpacity onPress={onPress} className="bg-[#ECEEFF] rounded-lg shadow-lg p-2 flex flex-row justify-between items-center">
+      <View className="flex flex-row items-center gap-x-2">
+        {forWhat === "casual" ? <CausalNurse /> : <SickLeave />}
+
+        <Text className="font-nunito">
+          {forWhat === "casual" ? "Casual Leave" : "Sick Leave"}
+        </Text>
+      </View>
+      <View className="bg-[#5F47FF] rounded-full px-2 py-2" style={{
+        borderRadius: 50
+      }}>
+        <Entypo name="chevron-right" size={24} color="white" />
+      </View>
+
+    </TouchableOpacity>
+  )
 }

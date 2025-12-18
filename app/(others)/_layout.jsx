@@ -10,6 +10,7 @@ const _layout = () => {
             <Stack.Screen name='countdown' options={{ headerShown: false }} />
             <Stack.Screen name='leaverequest' />
             <Stack.Screen name='tracking' options={{ headerShown: false }} />
+                        <Stack.Screen name='sickorcasualrequest' />
         </Stack>
     )
 }
