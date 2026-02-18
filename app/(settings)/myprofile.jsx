@@ -318,9 +318,82 @@ const MyProfile = () => {
     }
   };
 
+  // const pickDocument = async () => {
+  //   try {
+  //     let result = await DocumentPicker.getDocumentAsync({
+  //       multiple: true,
+  //       copyToCacheDirectory: true,
+  //       type: [
+  //         "application/pdf",
+  //         "image/png",
+  //         "image/jpeg",
+  //         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  //         "application/msword",
+  //       ], // restrict to pdf/png/jpg/jpeg
+  //     });
+
+  //     if (!result.canceled) {
+  //       const files = await Promise.all(
+  //         result.assets.map(async (file, index) => {
+  //           const { uri, name, mimeType } = file;
+
+  //           // iOS: sometimes size is missing → fetch manually
+  //           let size = file.size;
+  //           if (!size) {
+  //             const fileInfo = await FileSystem.getInfoAsync(uri);
+  //             size = fileInfo.size;
+  //           }
+
+  //           // Validate MIME type (extra safeguard)
+  //           const allowedTypes = [
+  //             "application/pdf",
+  //             "image/png",
+  //             "image/jpeg",
+  //             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  //             "application/msword",
+  //           ];
+  //           if (!allowedTypes.includes(mimeType)) {
+  //             Toast.show({
+  //               type: "error",
+  //               text1: "Document must be PDF, PNG, JPG, DOC or DOCX",
+  //             });
+  //             return null;
+  //           }
+
+  //           // Restrict file size (10MB max)
+  //           if (size > 10 * 1024 * 1024) {
+  //             Toast.show({
+  //               type: "error",
+  //               text1: "Document should be less than 10MB",
+  //             });
+  //             return null;
+  //           }
+
+  //           return {
+  //             uri,
+  //             type: mimeType || "application/octet-stream",
+  //             name: name || `doc_${Date.now()}_${index}.pdf`,
+  //             size,
+  //           };
+  //         })
+  //       );
+
+  //       // Remove nulls (invalid/oversized files)
+  //       const validFiles = files.filter(Boolean);
+
+  //       setSelectedDocs(validFiles);
+  //     }
+  //   } catch (err) {
+  //     console.log("Document Picker Error:", err);
+  //     Toast.show({ type: "error", text1: "Something went wrong" });
+  //   } finally {
+  //     setDocumentError(false);
+  //   }
+  // };
+
   const pickDocument = async () => {
     try {
-      let result = await DocumentPicker.getDocumentAsync({
+      const result = await DocumentPicker.getDocumentAsync({
         multiple: true,
         copyToCacheDirectory: true,
         type: [
@@ -329,7 +402,7 @@ const MyProfile = () => {
           "image/jpeg",
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           "application/msword",
-        ], // restrict to pdf/png/jpg/jpeg
+        ],
       });
 
       if (!result.canceled) {
@@ -337,14 +410,12 @@ const MyProfile = () => {
           result.assets.map(async (file, index) => {
             const { uri, name, mimeType } = file;
 
-            // iOS: sometimes size is missing → fetch manually
             let size = file.size;
             if (!size) {
               const fileInfo = await FileSystem.getInfoAsync(uri);
               size = fileInfo.size;
             }
 
-            // Validate MIME type (extra safeguard)
             const allowedTypes = [
               "application/pdf",
               "image/png",
@@ -352,6 +423,7 @@ const MyProfile = () => {
               "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
               "application/msword",
             ];
+
             if (!allowedTypes.includes(mimeType)) {
               Toast.show({
                 type: "error",
@@ -360,7 +432,6 @@ const MyProfile = () => {
               return null;
             }
 
-            // Restrict file size (10MB max)
             if (size > 10 * 1024 * 1024) {
               Toast.show({
                 type: "error",
@@ -372,16 +443,16 @@ const MyProfile = () => {
             return {
               uri,
               type: mimeType || "application/octet-stream",
-              name: name || `doc_${Date.now()}_${index}.pdf`,
+              name: name || `doc_${Date.now()}_${index}`,
               size,
             };
           })
         );
 
-        // Remove nulls (invalid/oversized files)
         const validFiles = files.filter(Boolean);
 
-        setSelectedDocs(validFiles);
+        // ✅ APPEND instead of replace
+        setSelectedDocs((prev) => [...prev, ...validFiles]);
       }
     } catch (err) {
       console.log("Document Picker Error:", err);
@@ -390,6 +461,7 @@ const MyProfile = () => {
       setDocumentError(false);
     }
   };
+
 
   const delDocument = (id) => {
     setSelectedDocs(selectedDocs.filter((doc, idx) => idx != id));
@@ -516,7 +588,7 @@ const MyProfile = () => {
                   // placeholder="Enter your name"
                   // placeholderTextColor={'#888888'}
                   value={values.fullName}
-                  style={{ fontSize: normalizeFont(12) }}
+                  style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                   onChangeText={(text) => setFieldValue("fullName", text)}
                 />
                 {!values.fullName && (
@@ -553,7 +625,7 @@ const MyProfile = () => {
               <View className="flex-row items-center rounded-md bg-white">
                 <View className="px-2 py-4 border-r-[0.5px]">
                   <Text
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                     className="text-[#252525] font-nunito-medium"
                   >
                     +91
@@ -563,7 +635,7 @@ const MyProfile = () => {
                   editable={false}
                   className="flex-1 px-4 py-4 font-nunito text-gray-400"
                   value={phoneNumber}
-                  style={{ fontSize: normalizeFont(12) }}
+                  style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                 />
               </View>
               <Text
@@ -578,12 +650,12 @@ const MyProfile = () => {
                 style={{ fontSize: normalizeFont(14) }}
                 className="text-[#252525] font-nunito"
               >
-                Alternative Mobile Number
+                Next of Kin
               </Text>
               <View className="flex-row items-center rounded-md bg-white">
                 <View className="px-2 py-4 border-r-[0.5px]">
                   <Text
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                     className="text-[#252525] font-nunito-medium"
                   >
                     +91
@@ -620,7 +692,7 @@ const MyProfile = () => {
                   className="flex-1 px-4 py-4 font-nunito text-gray-800"
                   // placeholder="Enter your email"
                   // placeholderTextColor={'#888888'}
-                  style={{ fontSize: normalizeFont(12) }}
+                  style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                   value={values.email}
                   onChangeText={(text) =>
                     setFieldValue("email", text.toLowerCase())
@@ -664,7 +736,7 @@ const MyProfile = () => {
                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
                     // placeholder="XXXX XXXX XXXX"
                     // placeholderTextColor={'#888888'}
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                     value={values.aadharNumber}
                     onChangeText={(text) => {
                       setFieldValue("aadharNumber", text);
@@ -677,7 +749,7 @@ const MyProfile = () => {
                     editable={false}
                     className="flex-1 px-4 py-4 font-nunito text-gray-400"
                     value={values.aadharNumber}
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                   />
                 )}
                 {!values.aadharNumber && (
@@ -724,7 +796,7 @@ const MyProfile = () => {
                     color: "#888888", // placeholder text color
                     fontSize:
                       Platform.OS === "ios"
-                        ? normalizeFont(10)
+                        ? normalizeFont(13)
                         : normalizeFont(12),
                     fontFamily: "nunitoMedium",
                   }}
@@ -732,7 +804,7 @@ const MyProfile = () => {
                     color: "#252525", // selected value color
                     fontSize:
                       Platform.OS === "ios"
-                        ? normalizeFont(10)
+                        ? normalizeFont(13)
                         : normalizeFont(12),
                     fontFamily: "nunitoMedium",
                   }}
@@ -740,7 +812,7 @@ const MyProfile = () => {
                     color: "#252525", // dropdown options color
                     fontSize:
                       Platform.OS === "ios"
-                        ? normalizeFont(10)
+                        ? normalizeFont(12)
                         : normalizeFont(12),
                     fontFamily: "nunitoMedium",
                   }}
@@ -796,7 +868,7 @@ const MyProfile = () => {
                       color: date ? "#252525" : "#888888",
                       fontSize:
                         Platform.OS === "ios"
-                          ? normalizeFont(10)
+                          ? normalizeFont(13)
                           : normalizeFont(12),
                       fontFamily: "nunitoMedium",
                     }}
@@ -874,7 +946,7 @@ const MyProfile = () => {
                   className="flex-1 px-4 py-4 font-nunito text-gray-800"
                   placeholder=""
                   placeholderTextColor={"#888888"}
-                  style={{ fontSize: normalizeFont(12) }}
+                  style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                   value={values.qualification}
                   onChangeText={(text) => setFieldValue("qualification", text)}
                 />
@@ -901,7 +973,7 @@ const MyProfile = () => {
                     className="flex-1 px-4 py-4 font-nunito text-gray-800"
                     placeholder=""
                     value={values.specialization}
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                     onChangeText={(text) =>
                       setFieldValue("specialization", text)
                     }
@@ -929,7 +1001,7 @@ const MyProfile = () => {
                     placeholder=""
                     value={values.experience}
                     maxLength={2}
-                    style={{ fontSize: normalizeFont(12) }}
+                    style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                     onChangeText={(text) => {
                       const sanitized = text.replace(/[^0-9]/g, "");
                       setFieldValue("experience", sanitized);
@@ -1100,7 +1172,7 @@ const MyProfile = () => {
                   className="px-4 py-4 font-nunito text-[#252525]"
                   // placeholder="Enter your address"
                   value={values.address}
-                  style={{ fontSize: normalizeFont(12) }}
+                  style={{ fontSize: Platform.OS === "ios" ? normalizeFont(13) : normalizeFont(12) }}
                   onChangeText={(text) => setFieldValue("address", text)}
                   multiline={true}
                   numberOfLines={4}
@@ -1140,7 +1212,7 @@ const MyProfile = () => {
                 </Text>
               </TouchableOpacity>
               <Text
-                style={{ fontSize: normalizeFont(10) }}
+                style={{ fontSize: normalizeFont(12) }}
                 className="text-[#4F4F4F] flex-1 font-nunito"
               >
                 * File Format: JPG, PNG, PDF & DOCX{"\n"}* Recommended Size:

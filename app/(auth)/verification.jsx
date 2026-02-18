@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import ModableModal from '../../components/modals/modable';
 import OtpInputBox from '../../components/OtpInputBox';
+import Timer from '../../components/otptimmer';
 import { verificationValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
@@ -18,10 +19,14 @@ import { AxiosServices } from '../../services/api';
 const Verification = () => {
     const { width } = Dimensions.get('window');
     const insets = useSafeAreaInsets();
-    const [timer, setTimer] = useState(0);
+    const [timer, setTimer] = useState(60);
     const [isLoading, setIsLoading] = useState(false);
     const { nurseVerify } = useAuth();
     const [invalidOtp, setInvalidOtp] = useState(null);
+
+    const [seconds, setSeconds] = useState(60);
+
+
 
     const [sosVisible, setSosModalVisible] = useState(false);
     const normalizeFont = (size) => RFValue(size) * 0.9;
@@ -86,6 +91,18 @@ const Verification = () => {
         }, 1000);
 
         return () => clearInterval(interval);
+    }, [timer]);
+
+    useEffect(() => {
+        if (timer > 0) {
+            const interval = setInterval(() => {
+                setTimer((prev) => prev - 1);
+            }, 1000);
+
+            return () => clearInterval(interval); // Cleanup on unmount
+        } else {
+            // setIsDisabled(false); // Enable button after 60 seconds
+        }
     }, [timer]);
 
     const { values, errors, touched, handleSubmit, setFieldValue } = useFormik({
@@ -213,13 +230,21 @@ const Verification = () => {
                         )}
                     </TouchableOpacity>
 
-                    {timer > 0 ? (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">{`${timer}s`}</Text>
+                    {/* {timer > 0 ? (
+                        <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito">{`${timer}sec`}</Text>
                     ) : (
                         <TouchableOpacity onPress={handleResendOtp}>
                             <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text>
                         </TouchableOpacity>
-                    )}
+                    )} */}
+
+
+                    <Timer
+                        seconds={seconds}
+                        setSeconds={setSeconds}
+                        duration={60}
+                        handleResendOTP={handleResendOtp}
+                    />
                 </ScrollView>
             </KeyboardAvoidingView>
             <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, marginHorizontal: 24, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>

@@ -27,8 +27,8 @@ const LeaveRequest = () => {
             ? params.requestFor[0]
             : '';
 
-    const isSickRequest = requestType === 'Sick Request';
-    const isCasualRequest = requestType === 'Casual Request';
+    const isSickRequest = requestType === 'Sick Leave Request';
+    const isCasualRequest = requestType === 'Casual Leave Request';
 
     /* -------------------- UI -------------------- */
     const insets = useSafeAreaInsets();
@@ -107,7 +107,7 @@ const LeaveRequest = () => {
                         >
                             <TouchableOpacity
                                 onPress={() => router.back()}
-                                className="bg-[#ECEEFF] mr-6 rounded-full p-2"
+                                className="bg-[#ECEEFF] mr-3 rounded-full p-2"
                             >
                                 <Feather name="chevron-left" size={24} />
                             </TouchableOpacity>
@@ -136,14 +136,39 @@ const LeaveRequest = () => {
                                         ? dayjs(fromDate).format('DD-MM-YYYY')
                                         : 'Select Date'}
                                 </Text>
-                                <SlotIcon size={14} color="#888" />
+                                <SlotIcon size={16} color="#5F47FF" />
                             </TouchableOpacity>
 
                             {openFrom && (
                                 <View className="bg-white flex-1 border border-gray-300 rounded-md mt-2 p-2">
                                     <DateTimePicker
                                         mode="single"
-                                        minDate={dayjs().startOf('day')}
+                                        minDate={dayjs().startOf("day")}
+                                        maxDate={dayjs().add(1, "day").endOf("day")}
+                                        date={fromDate ? dayjs(fromDate) : undefined}
+
+                                        styles={{
+                                            selected: {
+                                                backgroundColor: "#5F47FF",
+                                                borderRadius: 6,
+                                            },
+                                            selected_label: {
+                                                color: "#FFFFFF",
+                                                fontFamily: "nunito",
+                                            },
+                                            disabled: {
+                                                backgroundColor: "#F2F2F2",
+                                                borderRadius: 6,
+                                            },
+                                            disabled_label: {
+                                                color: "#9E9E9E",
+                                            },
+
+                                            /* Optional: normal day */
+                                            day_label: {
+                                                color: "#333333",
+                                            },
+                                        }}
                                         onChange={(params) => {
                                             setFromDate(params.date);
                                             setOpenFrom(false);
@@ -158,18 +183,20 @@ const LeaveRequest = () => {
                     {isCasualRequest && (
                         <View className="flex-row gap-x-4">
                             {/* From Date */}
-                            <View className="flex-1">
+                            <View className="flex-1 ">
                                 <TouchableOpacity
-                                    onPress={() => {setOpenFrom(!openFrom)
+                                    onPress={() => {
+                                        setOpenFrom(!openFrom)
                                         setOpenTo(false)
                                     }}
-                                    className="bg-white border border-gray-300 rounded-md px-4 py-4"
+                                    className="bg-white border border-gray-300 rounded-md px-4 py-4 flex flex-row items-center justify-between"
                                 >
                                     <Text className="font-nunito-medium">
                                         {fromDate
                                             ? dayjs(fromDate).format('DD-MM-YYYY')
                                             : 'From Date'}
                                     </Text>
+                                    <SlotIcon size={16} color="#5F47FF" />
                                 </TouchableOpacity>
 
 
@@ -179,16 +206,19 @@ const LeaveRequest = () => {
                             {/* To Date */}
                             <View className="flex-1">
                                 <TouchableOpacity
-                                    onPress={() => {setOpenTo(!openTo)
+                                    onPress={() => {
+                                        setOpenTo(!openTo)
                                         setOpenFrom(false)
                                     }}
-                                    className="bg-white border border-gray-300 rounded-md px-4 py-4"
+                                    className="bg-white border border-gray-300 rounded-md px-4 py-4 flex flex-row items-center justify-between"
                                 >
                                     <Text className="font-nunito-medium">
                                         {toDate
                                             ? dayjs(toDate).format('DD-MM-YYYY')
                                             : 'To Date'}
                                     </Text>
+                                    <SlotIcon size={16} color="#5F47FF" />
+
                                 </TouchableOpacity>
 
 
@@ -202,6 +232,30 @@ const LeaveRequest = () => {
                             <DateTimePicker
                                 mode="single"
                                 minDate={dayjs().startOf('day')}
+                                date={fromDate ? dayjs(fromDate) : undefined}
+
+                                styles={{
+                                    selected: {
+                                        backgroundColor: "#5F47FF",
+                                        borderRadius: 6,
+                                    },
+                                    selected_label: {
+                                        color: "#FFFFFF",
+                                        fontFamily: "nunito",
+                                    },
+                                    disabled: {
+                                        backgroundColor: "#F2F2F2",
+                                        borderRadius: 6,
+                                    },
+                                    disabled_label: {
+                                        color: "#9E9E9E",
+                                    },
+
+                                    /* Optional: normal day */
+                                    day_label: {
+                                        color: "#333333",
+                                    },
+                                }}
                                 onChange={(params) => {
                                     setFromDate(params.date);
                                     setToDate(null);
@@ -210,7 +264,7 @@ const LeaveRequest = () => {
                             />
                         </View>
                     )}
-                    {openTo && (
+                    {openTo && !isSickRequest && (
                         <View className="bg-white border border-gray-300 rounded-md mt-2 p-2">
                             <DateTimePicker
                                 mode="single"
@@ -219,6 +273,30 @@ const LeaveRequest = () => {
                                         ? dayjs(fromDate)
                                         : dayjs().startOf('day')
                                 }
+                                date={toDate ? dayjs(toDate) : undefined}
+
+                                styles={{
+                                    selected: {
+                                        backgroundColor: "#5F47FF",
+                                        borderRadius: 6,
+                                    },
+                                    selected_label: {
+                                        color: "#FFFFFF",
+                                        fontFamily: "nunito",
+                                    },
+                                    disabled: {
+                                        backgroundColor: "#F2F2F2",
+                                        borderRadius: 6,
+                                    },
+                                    disabled_label: {
+                                        color: "#9E9E9E",
+                                    },
+
+                                    /* Optional: normal day */
+                                    day_label: {
+                                        color: "#333333",
+                                    },
+                                }}
                                 onChange={(params) => {
                                     setToDate(params.date);
                                     setOpenTo(false);
@@ -239,6 +317,11 @@ const LeaveRequest = () => {
                                 multiline
                                 placeholder="Please provide a reason..."
                                 className="font-nunito-medium text-sm"
+                                style={{
+                                    height: width * 0.4,
+                                    textAlignVertical: "top"
+
+                                }}
                             />
                         </View>
                     </View>

@@ -223,13 +223,13 @@ const Index = () => {
                 />
                 <View className="flex-row flex-1">
                   <Text
-                    style={{ fontSize: normalizeFont(10) }}
+                    style={{ fontSize: normalizeFont(12) }}
                     className="text-[#252525] font-nunito-medium"
                   >
                     Accept
                   </Text>
                   <Text
-                    style={{ fontSize: normalizeFont(10) }}
+                    style={{ fontSize: normalizeFont(12) }}
                     onPress={() =>
                       router.navigate({
                         pathname: "/otherinfo",

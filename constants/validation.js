@@ -101,18 +101,30 @@ export const profileValidationSchema = new Yup.object({
         .string()
         .required('Enter your address'),
 
-          alternatePhoneNumber: Yup
-    .string()
-    .test(
-      "valid-start",
-      "Phone number must start with 6, 7, 8, or 9",
-      (value) => {
-        if (!value) return false;
-        return /^[6-9]/.test(value);
-      }
-    )
-    .required("Phone number is required")
-    .matches(/^[0-9]{10}$/, "Phone number must be a 10-digit number"),
+    alternatePhoneNumber: Yup
+        .string()
+        .test(
+            "valid-start",
+            "Phone number must start with 6, 7, 8, or 9",
+            (value) => {
+                if (!value) return false;
+                return /^[6-9]/.test(value);
+            }
+        )
+        .required("Phone number is required")
+        .matches(/^[0-9]{10}$/, "Phone number must be a 10-digit number"),
+    alternatePhoneNumber: Yup
+        .string()
+        .test(
+            "valid-start",
+            "Phone number must start with 6, 7, 8, or 9",
+            (value) => {
+                if (!value) return false;
+                return /^[6-9]/.test(value);
+            }
+        )
+        .required("Next of kin phone number is required")
+        .matches(/^[0-9]{10}$/, "Next of kin phone number must be a 10-digit number"),
     // document: Yup
     //     .array()
     //     .of(Yup.string().required('Invalid file'))

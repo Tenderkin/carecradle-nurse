@@ -31,6 +31,7 @@ export default function Home() {
   const [refreshing, setRefreshing] = useState(false);
   const [visible, setModalVisible] = useState(false);
   const [upcomingData, setUpcomingData] = useState({});
+  const [isAssigned, setIsAssigned] = useState(false)
 
   const normalizeFont = (size) => {
     const deviceBased = RFValue(size);
@@ -50,7 +51,17 @@ export default function Home() {
       const res3 = await AxiosServices.request('/nurse/summery-card', 'GET');
       const res4 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
       const res5 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-      console.log("res5", res5)
+      console.log("res5", res1)
+      if (res1?.status === 200) {
+        if (res1?.data?.
+          status === "Assigned"
+        ) {
+          setIsAssigned(true)
+        }
+        else {
+          setIsAssigned(false)
+        }
+      }
       if (res1?.status === 200) setProfileData(res1?.data?.profile);
       if (res2?.status === 200) setRating(res2?.data?.averageRating);
       if (res3?.status === 200) setSummeryData(res3?.data);
@@ -180,14 +191,20 @@ export default function Home() {
             </View>
           </View>
 
-          <LeaveCard forWhat={"casual"} onPress={() => router.navigate({
-            pathname: "/sickorcasualrequest",
-            params: { requestFor: "Casual Request" }
-          })} />
-          <LeaveCard onPress={() => router.navigate({
-            pathname: "/sickorcasualrequest",
-            params: { requestFor: "Sick Request" }
-          })} />
+          {
+            !isAssigned &&
+            <>
+              <LeaveCard forWhat={"casual"} onPress={() => router.navigate({
+                pathname: "/sickorcasualrequest",
+                params: { requestFor: "Casual Leave Request" }
+              })} />
+              <LeaveCard onPress={() => router.navigate({
+                pathname: "/sickorcasualrequest",
+                params: { requestFor: "Sick Leave Request" }
+              })} />
+            </>
+          }
+
 
           {Object.keys(upcomingData).length > 0 && (
             <View className='bg-white flex-row items-start gap-x-3 rounded-xl px-4 py-5'>
@@ -256,7 +273,7 @@ const LeaveCard = ({ forWhat, onPress }) => {
         {forWhat === "casual" ? <CausalNurse /> : <SickLeave />}
 
         <Text className="font-nunito">
-          {forWhat === "casual" ? "Casual Leave" : "Sick Leave"}
+          {forWhat === "casual" ? "Casual Leave Request" : "Sick Leave Request"}
         </Text>
       </View>
       <View className="bg-[#5F47FF] rounded-full px-2 py-2" style={{

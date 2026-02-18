@@ -25,6 +25,7 @@ const Attendance = () => {
     const [startText, setStartText] = useState('');
     const [endText, setEndText] = useState('');
     const [refreshing, setRefreshing] = useState(false);
+    const [leavesData, setLeavesDate] = useState([])
     // const { count } = useAuth();
 
     // Instead of one shared picker state
@@ -67,14 +68,34 @@ const Attendance = () => {
 
             if (optionSelected === 'Current Slots') {
                 const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
+
                 if (res?.status === 200) {
                     setData(res?.data?.todaySlots);
                 }
+
             }
             if (optionSelected === 'Leaves') {
-                const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
-                if (res?.status === 200) {
-                    setData(res?.data?.leaves);
+                // const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
+                //                 const leaves = await AxiosServices.request('/nurse/get-general-leaves', 'GET');
+
+                // if (res?.status === 200) {
+                //     setData(res?.data?.leaves);
+                // }
+                //   if(leaves?.status===200)
+                // {
+                //     console.log("leaves",leaves)
+                //     setLeavesDate(leaves?.data?.data)
+                // }
+                const [res, leaves] = await Promise.all([
+                    AxiosServices.request('/nurse/get-nurse-leaves', 'GET'),
+                    AxiosServices.request('/nurse/get-general-leaves', 'GET'),
+                ]);
+                console.log("leavesleaves", leaves)
+                if (res?.status === 200 || leaves?.status === 200) {
+                    const nurseLeaves = res?.data?.leaves || [];
+                    const generalLeaves = leaves?.data?.data || [];
+
+                    setData([...nurseLeaves, ...generalLeaves]);
                 }
             }
             if (optionSelected === 'Previous Slots') {
@@ -95,45 +116,111 @@ const Attendance = () => {
     // ✅ Memoize today once
     const today = useMemo(() => dayjs(), []);
 
+
+    const getDateRange = (item) => {
+        // Old API
+        if (item?.date) {
+            const d = dayjs(item.date);
+            return { start: d, end: d };
+        }
+
+        // General leaves API
+        if (item?.fromDate && item?.toDate) {
+            return {
+                start: dayjs(item.fromDate),
+                end: dayjs(item.toDate),
+            };
+        }
+
+        return null;
+    };
+
+
     const filteredData = useMemo(() => {
         if (optionSelected === 'Current Slots') return data;
+
         return data
             .filter((item) => {
-                if (!item?.date) return false; // ✅ prevent invalid dates
-                const slotDate = dayjs(item.date);
-                // console.log(slotDate.format('DD-MM-YYYY'));
+                // -------- Normalize date range --------
+                let start, end;
 
+                // OLD API (single date)
+                if (item?.date) {
+                    start = dayjs(item.date);
+                    end = dayjs(item.date);
+                }
+                // GENERAL LEAVES (range)
+                else if (item?.fromDate && item?.toDate) {
+                    start = dayjs(item.fromDate);
+                    end = dayjs(item.toDate);
+                } else {
+                    return false;
+                }
+
+                const isLeave = !!item?.fromDate;
+
+                // -------- WEEKLY --------
                 if (timeLabel === 'Weekly') {
+                    if (isLeave) {
+                        // ✅ NEXT 7 DAYS (for leaves)
+                        return (
+                            start.isBefore(today.add(7, 'day').endOf('day')) &&
+                            end.isAfter(today.startOf('day'))
+                        );
+                    }
+
+                    // ✅ LAST 7 DAYS (for slots – old behavior)
                     return (
-                        slotDate.isAfter(today.subtract(7, 'day')) &&
-                        slotDate.isBefore(today.add(1, 'day'))
+                        end.isAfter(today.subtract(7, 'day')) &&
+                        start.isBefore(today.add(1, 'day'))
                     );
                 }
+
+                // -------- MONTHLY --------
                 if (timeLabel === 'Monthly') {
+                    if (isLeave) {
+                        // ✅ NEXT 30 DAYS (for leaves)
+                        return (
+                            start.isBefore(today.add(30, 'day').endOf('day')) &&
+                            end.isAfter(today.startOf('day'))
+                        );
+                    }
+
+                    // ✅ LAST 30 DAYS (for slots)
                     return (
-                        slotDate.isAfter(today.subtract(30, 'day')) &&
-                        slotDate.isBefore(today.add(1, 'day'))
+                        end.isAfter(today.subtract(30, 'day')) &&
+                        start.isBefore(today.add(1, 'day'))
                     );
                 }
-                if (timeLabel === "Filter") {
+
+                // -------- CUSTOM FILTER --------
+                if (timeLabel === 'Filter') {
                     if (!startText || !endText) return false;
 
-                    // let dayjs auto-parse API date
-                    const slotDate = dayjs(item.date);
-                    const start = dayjs(startText, "DD-MM-YYYY");
-                    const end = dayjs(endText, "DD-MM-YYYY");
+                    const filterStart = dayjs(startText, 'DD-MM-YYYY');
+                    const filterEnd = dayjs(endText, 'DD-MM-YYYY');
 
                     return (
-                        (slotDate.isAfter(start) || slotDate.isSame(start)) &&
-                        (slotDate.isBefore(end) || slotDate.isSame(end))
+                        end.isAfter(filterStart.startOf('day')) &&
+                        start.isBefore(filterEnd.endOf('day'))
                     );
                 }
+
                 return true;
             })
-            .sort(
-                (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
-            );
-    }, [data, timeLabel, today]);
+            .sort((a, b) => {
+                const aStart = a?.date
+                    ? dayjs(a.date)
+                    : dayjs(a.fromDate);
+
+                const bStart = b?.date
+                    ? dayjs(b.date)
+                    : dayjs(b.fromDate);
+
+                return bStart.valueOf() - aStart.valueOf();
+            });
+    }, [data, timeLabel, today, startText, endText, optionSelected]);
+
 
     const handleStartConfirm = (date) => {
         setStartText(dayjs(date).format("DD-MM-YYYY"));
@@ -152,7 +239,7 @@ const Attendance = () => {
     const renderLeaves = useCallback(({ item }) => <LeaveCard data={item} />, []);
 
 
-    // console.log(timeLabel);
+    console.log("datadatadatadata", filteredData);
 
     return (
         <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
@@ -475,10 +562,10 @@ const Attendance = () => {
                         <View className='flex-1 justify-center items-center'>
                             <ActivityIndicator size={'large'} color={'#5F47FF'} />
                         </View>
-                    ) : filteredData?.length > 0 ? (
+                    ) : filteredData?.length > 0  ? (
                         <FlatList
                             key={optionSelected}
-                            data={filteredData}
+                            data={filteredData }
                             keyExtractor={(item, idx) => String(idx)}
                             renderItem={renderLeaves}
                             contentContainerStyle={{ paddingBottom: 10 }}
