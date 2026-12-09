@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Ionicons } from './Icon';
 import { router } from 'expo-router';
 import { Text, TouchableOpacity } from 'react-native';
 import { RFValue } from 'react-native-responsive-fontsize';
@@ -14,9 +14,9 @@ const Notification = () => {
     return (
         <TouchableOpacity onPress={() => router.navigate('(others)/notifications')} className="relative">
             {/* Small Badge */}
-            {count && (
+            {count > 0 && (
                 <Text
-                    className="absolute text-center font-nunito-bold bg-white rounded-full text-black"
+                    className="absolute text-center font-jakarta-bold bg-white rounded-full text-black"
                     style={{ paddingHorizontal: 3, paddingVertical: 0, zIndex: 10, top: 0, right: 0, fontSize: normalizeFont(8) }}
                 >
                     {count}
@@ -24,7 +24,7 @@ const Notification = () => {
             )}
 
             {/* Icon */}
-            <Ionicons name="notifications" size={27} color="black" />
+            <Ionicons name="notifications" size={27} color="#5E49FE" />
         </TouchableOpacity>
 
     )

@@ -1,4 +1,4 @@
-import Feather from "@expo/vector-icons/Feather";
+import { Feather } from '../../components/Icon';
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Text, TouchableOpacity, View } from "react-native";
@@ -46,15 +46,15 @@ const OtherInfo = () => {
                         >
                             <TouchableOpacity
                                 onPress={() => router.back()}
-                                className="mx-6 bg-[#ECEEFF] rounded-full p-2"
+                                className="mx-6 bg-[#DEE5FF] rounded-full p-2"
                             >
                                 <Feather
                                     name="chevron-left"
                                     size={24}
-                                    color="black"
+                                    color="#5E49FE"
                                 />
                             </TouchableOpacity>
-                            <Text className="text-[#252525] text-xl font-nunito-medium">
+                            <Text className="text-[#25283D] text-xl font-jakarta-medium">
                                 {headerTxt}
                             </Text>
                         </View>
@@ -63,7 +63,7 @@ const OtherInfo = () => {
             />
             {isLoading ? (
                 <View className='flex-1 justify-center items-center'>
-                    <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                    <ActivityIndicator size={'large'} color={'#5E49FE'} />
                 </View>
             ) : (
                 <WebView

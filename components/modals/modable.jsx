@@ -26,26 +26,26 @@ const ModableModal = ({ visible, setModalVisible = undefined, onSubmit, title, d
                 onPress={() => setModalVisible(false)}
                 className="flex-1 justify-center "
                 style={{
-                    backgroundColor: "rgba(0,0,0,0.4)"
+                    backgroundColor: "rgba(37,35,50,0.3)"
                 }}
 
             >
                 {/* Catch taps inside modal to prevent closing */}
                 <TouchableWithoutFeedback>
                     <View style={{ rowGap: 20, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
-                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-nunito-medium'>{title}</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-jakarta-medium'>{title}</Text>
                         {description.length > 0 && (
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-center font-nunito'>{description}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-center font-jakarta'>{description}</Text>
                         )}
                         <View className='flex-row justify-between gap-x-3'>
                             {btnTwoTitle && (
-                                <TouchableOpacity onPress={() => setModalVisible(false)} className="bg-white border border-[#5F47FF] flex-1 rounded-md">
-                                    <Text style={{ fontSize: normalizeFont(14) }} className="text-[#5F47FF] font-nunito py-3 text-center">{btnTwoTitle}</Text>
+                                <TouchableOpacity onPress={() => setModalVisible(false)} className="bg-white border border-[#5E49FE] flex-1 rounded-xl">
+                                    <Text style={{ fontSize: normalizeFont(14) }} className="text-[#5E49FE] font-jakarta py-3 text-center">{btnTwoTitle}</Text>
                                 </TouchableOpacity>
                             )}
                             {btnOneTitle && (
-                                <TouchableOpacity style={{ backgroundColor: btnOneTitle === 'Delete' ? '#DE1616' : '#5F47FF' }} onPress={onSubmit} className="flex-1 rounded-md">
-                                    <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">{btnOneTitle}</Text>
+                                <TouchableOpacity style={{ backgroundColor: btnOneTitle === 'Delete' ? '#C34C58' : '#5E49FE' }} onPress={onSubmit} className="flex-1 rounded-xl">
+                                    <Text style={{ fontSize: normalizeFont(14), color: btnOneTitle === 'Delete' ? '#FFFFFF' : '#FFFFFF' }} className="font-jakarta py-3 text-center">{btnOneTitle}</Text>
                                 </TouchableOpacity>
                             )}
                         </View>

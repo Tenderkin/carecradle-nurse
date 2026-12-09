@@ -37,8 +37,11 @@ const Index = () => {
 
     useEffect(() => {
         const getFcmToken = async () => {
-            const token = await registerForPushNotificationsAsync();
-            setFcmToken(token);
+            try {
+                setFcmToken(await registerForPushNotificationsAsync());
+            } catch (e) {
+                console.log('Notifications not set up:', e.message); // sign-in works without them
+            }
         }
         getFcmToken();
     }, []);
@@ -94,20 +97,20 @@ const Index = () => {
                         <Image className="mt-12" style={{ width: width * 0.7, height: width * 0.7 }} contentFit='contain' source={require('../../assets/images/loginImage.png')} />
                     </View>
                     <View className="flex mt-8">
-                        <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-nunito-semibold">Login</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#4F4F4F] flex-1 font-nunito">Log in to continue supporting mothers and their little ones.</Text>
+                        <Text style={{ fontSize: normalizeFont(32) }} className="text-start flex-1 font-jakarta-semibold">Login</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="text-start text-[#646B7D] flex-1 font-jakarta">Log in to continue supporting mothers and their little ones.</Text>
                         <View className="w-full my-8 gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta-medium">
                                 Mobile Number
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 <View className="px-2 py-4 border-r-[0.5px]">
-                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] flex-1 font-nunito-medium">+91</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#25283D] flex-1 font-jakarta-medium">+91</Text>
                                 </View>
                                 <View className="relative flex-1">
                                     <TextInput
                                         maxLength={10}
-                                        className="flex-1 px-4 py-4 font-nunito-semibold text-gray-800"
+                                        className="flex-1 px-4 py-4 font-jakarta-semibold text-[#25283D]"
                                         style={{ fontSize: normalizeFont(12) }}
                                         keyboardType="phone-pad"
                                         value={values.phoneNumber}
@@ -139,8 +142,8 @@ const Index = () => {
                                                 left: 16,
                                                 top: 14,
                                                 fontSize: normalizeFont(12),
-                                                fontFamily: 'nunito',
-                                                color: '#888888',
+                                                fontFamily: 'jakarta',
+                                                color: '#646B7D',
                                             }}
                                         >
                                             Enter your number
@@ -149,21 +152,21 @@ const Index = () => {
                                 </View>
                             </View>
                             {errors.phoneNumber && touched.phoneNumber && (
-                                <Text style={{ fontSize: normalizeFont(12) }} className="font-nunito text-[#E31E25]">{errors.phoneNumber}</Text>
+                                <Text style={{ fontSize: normalizeFont(12) }} className="font-jakarta text-[#C34C58]">{errors.phoneNumber}</Text>
                             )}
                             {submitError && (
-                                <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] flex-1 font-nunito-medium">* {submitError}</Text>
+                                <Text style={{ fontSize: normalizeFont(12) }} className="text-[#C34C58] flex-1 font-jakarta-medium">* {submitError}</Text>
                             )}
                             <Pressable onPress={() => setChecked(!checked)} className="flex-row items-center gap-x-2">
                                 <Checkbox value={checked} onValueChange={() => setChecked(!checked)} style={{ width: 17, height: 17 }} />
                                 <View className='flex-row flex-1'>
-                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#252525] font-nunito-medium">Accept</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#25283D] font-jakarta-medium">Accept</Text>
                                     <Text style={{ fontSize: normalizeFont(10) }} onPress={() => router.navigate({
                                         pathname: '/otherinfo',
                                         params: {
                                             headerTxt: 'Terms & Conditions'
                                         }
-                                    })} className='text-[#5F47FF] font-nunito-medium'> Terms & Conditions</Text>
+                                    })} className='text-[#5E49FE] font-jakarta-medium'> Terms & Conditions</Text>
                                 </View>
                             </Pressable>
                         </View>
@@ -172,7 +175,7 @@ const Index = () => {
                                 onPress={handleSubmit}
                                 disabled={isLoading}
                                 style={{ paddingVertical: isLoading ? 0 : 12 }}
-                                className="bg-[#5F47FF] flex-1 justify-center items-center overflow-hidden rounded-md"
+                                className="bg-[#5E49FE] flex-1 justify-center items-center overflow-hidden rounded-xl"
                             >
                                 {isLoading ? (
                                     <Image
@@ -181,20 +184,20 @@ const Index = () => {
                                         style={{ height: 48, width: width }}
                                     />
                                 ) : (
-                                    <Text className="text-white text-lg font-nunito-medium">Send OTP</Text>
+                                    <Text className="text-[#FFFFFF] text-lg font-jakarta-medium">Send OTP</Text>
                                 )}
                             </TouchableOpacity>
                             {/* <Text className="text-center">or</Text>
-                    <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-md">
+                    <TouchableOpacity className="flex-row items-center py-3 justify-center bg-white border rounded-xl">
                         <Image contentFit='contain' style={{ height: width * 0.075, width: width * 0.075, marginRight: 12 }} source={require('../../assets/images/google.png')} />
-                        <Text className="text-lg font-nunito-medium">Continue with Google</Text>
+                        <Text className="text-lg font-jakarta-medium">Continue with Google</Text>
                     </TouchableOpacity> */}
                         </View>
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, backgroundColor: '#C34C58', position: 'absolute', top: width * 1.9, right: 0 }}>
+                <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-medium text-white'>SOS</Text>
             </TouchableOpacity>
             <ModableModal visible={sosVisible} setModalVisible={setSosModalVisible} onSubmit={handleOk} title={'Are you sure want to send a emergency message?'} btnOneTitle={'OK'} btnTwoTitle={'Cancel'} />
         </View>

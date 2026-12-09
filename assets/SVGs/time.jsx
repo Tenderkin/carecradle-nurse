@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-const TimeIcon = ({ size = 24, color = "black", ...props }) => (
+const TimeIcon = ({ size = 24, color = "#5E49FE", ...props }) => (
   <Svg
     width={size}
     height={size}

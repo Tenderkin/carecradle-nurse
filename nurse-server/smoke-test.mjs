@@ -1,0 +1,90 @@
+// Smoke test for the nurse server, against a TEST copy of the Cradlewell database (never the live one).
+// Run: MYSQL_DATABASE=cradlewell_test npm test   (in the Cradlewell app, `MYSQL_DATABASE=cradlewell_test npm run db:reset` makes it)
+// It starts a fake sign-in server and the nurse server, signs a nurse in, reads her visits and month, checks in and out
+// with the family's PINs, and checks a notification.
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import assert from 'node:assert/strict';
+
+const DB = process.env.MYSQL_DATABASE;
+if (!DB || !/test/.test(DB)) { console.error('Set MYSQL_DATABASE to a test database (its name must contain "test").'); process.exit(1); }
+const { db, visitPin, mobile10 } = await import('./lib.mjs');
+
+// A test visit for an active nurse with a mobile number, on 2030-01-15 from 09:00 to 17:00 (deleted at the end).
+// The demo nurses have no mobile number, so the first one gets a test number for the run (put back at the end).
+const [[p]] = await db().query("SELECT id, phone FROM professionals WHERE kind = 'nurse' AND active = 1 ORDER BY id LIMIT 1");
+assert.ok(p, 'The test database has no active nurse.');
+const testPhone = mobile10(p.phone).length === 10 ? p.phone : '9000000001';
+await db().query('UPDATE professionals SET phone = ? WHERE id = ?', [testPhone, p.id]);
+const s = { nurse_id: p.id, phone: testPhone, booking_id: 'SMOKE-TEST', date: '2030-01-15', start: '09:00', end: '17:00' };
+await db().query('DELETE FROM shift_checks WHERE booking_id = ?', [s.booking_id]);
+await db().query('DELETE FROM nurse_shifts WHERE nurse_id = ? AND date = ?', [s.nurse_id, s.date]);
+await db().query("INSERT INTO nurse_shifts (nurse_id, date, start, end, shift_type, customer_id, booking_id) VALUES (?,?,?,?,'day','SMOKE-FAMILY',?)",
+  [s.nurse_id, s.date, s.start, s.end, s.booking_id]);
+const clock = `${s.date}T09:10`;
+const endClock = `${s.date}T16:45`;
+
+// Fake sign-in server: any token is a nurse with this mobile number.
+const fake = createServer((req, res) => {
+  res.writeHead(req.headers.authorization === 'Bearer good' ? 200 : 401, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ profile: { phoneNumber: mobile10(s.phone), fullName: 'Test nurse' } }));
+}).listen(5196);
+
+const PORT = 5181;
+const base = `http://localhost:${PORT}/api`;
+async function start(fixed) {
+  const p = spawn(process.execPath, ['server.mjs'], { stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, PORT: String(PORT), NURSE_BACKEND_URL: 'http://localhost:5196', NURSE_LINK_TRUST_APP: '1', NURSE_PUSH_TEST: '1', NURSE_FIXED_CLOCK: fixed } });
+  await new Promise((ok) => p.stdout.on('data', (d) => String(d).includes('Nurse server on') && ok()));
+  return p;
+}
+const call = async (path, { method = 'GET', body, token } = {}) => {
+  const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    ...(body && { body: JSON.stringify(body) }) });
+  return { status: r.status, ...(await r.json()) };
+};
+
+let server = await start(clock);
+let passed = 0;
+const ok = (name) => { passed += 1; console.log(`ok  ${name}`); };
+try {
+  assert.equal((await call('/app/nurse/visits')).status, 401); ok('visits need a sign-in');
+  assert.equal((await call('/app/nurse/link', { method: 'POST', body: { token: 'bad' } })).status, 401); ok('a bad sign-in is refused');
+  const { nurse } = await call('/app/nurse/link', { method: 'POST', body: { token: 'good' } });
+  assert.equal(nurse.nurseId, s.nurse_id); ok(`signed in as ${nurse.nurseId}`);
+  const token = nurse.token;
+
+  const v = await call('/app/nurse/visits', { token });
+  const visit = v.visits.find((x) => x.bookingId === s.booking_id && x.date === s.date);
+  assert.ok(visit && visit.step === 'check-in' && visit.open); ok('today\'s visit is listed and check-in is open');
+
+  const month = await call(`/app/nurse/month?month=${s.date.slice(0, 7)}`, { token });
+  assert.ok(month.visits.some((x) => x.bookingId === s.booking_id)); ok('month lists the visit');
+  assert.equal((await call('/app/nurse/month?month=bad', { token })).status, 400); ok('a bad month is refused');
+
+  const body = { bookingId: s.booking_id, date: s.date, step: 'check-in' };
+  const wrong = String((Number(visitPin(s.booking_id, s.date, 'check-in')) + 1) % 10000).padStart(4, '0');
+  assert.equal((await call('/app/nurse/check', { method: 'POST', token, body: { ...body, pin: wrong } })).ok, false); ok('a wrong PIN is refused');
+  const inn = await call('/app/nurse/check', { method: 'POST', token, body: { ...body, pin: visitPin(s.booking_id, s.date, 'check-in') } });
+  assert.equal(inn.ok, true); ok('the family\'s check-in PIN checks her in');
+
+  assert.equal((await call('/app/nurse/device', { method: 'POST', token, body: { pushToken: 'nope' } })).status, 400); ok('a bad push token is refused');
+  const phone = 'ExponentPushToken[smoke-test]';
+  assert.equal((await call('/app/nurse/device', { method: 'POST', token, body: { pushToken: phone } })).ok, true); ok('her phone is saved');
+
+  // 15 minutes before the shift ends: the check-out reminder, then check-out with the family's PIN.
+  server.kill(); server = await start(endClock);
+  const { sent } = await call(`/test/nurse-alerts?to=${encodeURIComponent(phone)}`, { method: 'POST' });
+  assert.ok(sent.some((x) => x.data.kind === 'check-out' && x.data.bookingId === s.booking_id)); ok('the check-out reminder is sent');
+  const out = await call('/app/nurse/check', { method: 'POST', token, body: { ...body, step: 'check-out', pin: visitPin(s.booking_id, s.date, 'check-out') } });
+  assert.equal(out.ok, true); ok('the family\'s check-out PIN checks her out');
+  console.log(`\n${passed} passed`);
+} finally {
+  // Leave the test database as it was.
+  await db().query('DELETE FROM shift_checks WHERE booking_id = ?', [s.booking_id]);
+  await db().query('DELETE FROM nurse_shifts WHERE booking_id = ?', [s.booking_id]);
+  await db().query('DELETE FROM nurse_alerts WHERE booking_id = ?', [s.booking_id]);
+  await db().query('UPDATE professionals SET phone = ? WHERE id = ?', [p.phone, p.id]);
+  await db().query('DELETE FROM nurse_devices WHERE token = ?', ['ExponentPushToken[smoke-test]']);
+  server.kill(); fake.close(); await db().end();
+}

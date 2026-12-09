@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-const LocationIcon = ({ size = 24, color = "#DE1616", ...props }) => (
+const LocationIcon = ({ size = 24, color = "#C34C58", ...props }) => (
     <Svg
         xmlns="http://www.w3.org/2000/svg"
         width={size}

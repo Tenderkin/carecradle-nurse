@@ -1,7 +1,7 @@
-import Feather from '@expo/vector-icons/Feather';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import * as FileSystem from 'expo-file-system';
+import { Feather } from '../../components/Icon';
+import { Ionicons } from '../../components/Icon';
+import { MaterialIcons } from '../../components/Icon';
+import * as FileSystem from 'expo-file-system/legacy'; // SDK 54+: the old file API lives here
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -132,10 +132,10 @@ const Mydocuments = () => {
                 header: () => (
                     <View className='flex-row mx-6 justify-between items-center' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <View className="flex-row items-center gap-x-6">
-                            <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
-                                <Feather name="chevron-left" size={24} color="#5F47FF" />
+                            <TouchableOpacity onPress={() => router.back()} className=" bg-[#DEE5FF] rounded-full p-2">
+                                <Feather name="chevron-left" size={24} color="#5E49FE" />
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>My Documents</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#25283D] font-jakarta-medium'>My Documents</Text>
                         </View>
                     </View>
                 )
@@ -145,14 +145,14 @@ const Mydocuments = () => {
                     {!documents.includes(null) && documents.length > 0 ? documents?.map((doc, idx) => (
                         <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-4'>
                             <View className='flex-row items-start gap-x-3 '>
-                                <View className='items-center bg-[#5F47FF] rounded-full p-2'>
-                                    <Ionicons name="document" size={13} color="white" />
+                                <View className='items-center bg-[#5E49FE] rounded-full p-2'>
+                                    <Ionicons name="document" size={13} color="#FFFFFF" />
                                 </View>
                                 <View className='flex justify-between gap-y-1'>
-                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito font-medium'>{doc.split('/').slice(-1)}</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#25283D] font-jakarta font-medium'>{doc.split('/').slice(-1)}</Text>
                                     <View className='flex-row gap-x-5'>
-                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleView(doc)} className='text-[#252525] font-nunito underline'>View</Text>
-                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleDownload(doc)} className='text-[#252525] font-nunito underline'>Download</Text>
+                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleView(doc)} className='text-[#25283D] font-jakarta underline'>View</Text>
+                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleDownload(doc)} className='text-[#25283D] font-jakarta underline'>Download</Text>
                                     </View>
                                 </View>
                             </View>
@@ -160,13 +160,13 @@ const Mydocuments = () => {
                                 setModalVisible(true);
                                 setSelected(idx);
                             }}>
-                                <MaterialIcons name="delete" size={24} color="black" />
+                                <MaterialIcons name="delete" size={24} color="#5E49FE" />
                             </TouchableOpacity>
                         </View>
                     )) : (
                         <View className="flex-1 justify-center items-center">
                             <Image source={require('../../assets/images/no_schedule.png')} style={{ width: width * 0.5, height: width * 0.5 }} />
-                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium my-5'>No Documents were uploaded.</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#25283D] font-jakarta-medium my-5'>No Documents were uploaded.</Text>
                         </View>
                     )}
                 </ScrollView>

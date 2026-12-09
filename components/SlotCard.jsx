@@ -1,6 +1,6 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
-import Entypo from '@expo/vector-icons/Entypo';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { AntDesign } from './Icon';
+import { Entypo } from './Icon';
+import { MaterialIcons } from './Icon';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import * as Location from 'expo-location';
@@ -52,45 +52,45 @@ const SlotCard = ({ item, onSubmit }) => {
     // console.log(item);
 
     return (
-        <View style={{ backgroundColor: upcoming(item) || today(item) ? '#ECEEFF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
+        <View style={{ backgroundColor: upcoming(item) || today(item) ? '#DEE5FF' : '#FFFFFF', marginBottom: 20 }} className='py-4 px-5 flex-row items-start shadow-black shadow-md justify-between rounded-lg'>
             <View className='gap-y-4 w-full'>
                 <View>
                     <View className='flex-row justify-between items-center flex-wrap'>
-                        <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium'>{item.userName}</Text>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-medium'>{item.userName}</Text>
                         {upcoming(item) ? (
-                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>Upcoming</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-[#5E49FE] text-[#FFFFFF] font-jakarta-semibold px-3 py-2 rounded-full'>Upcoming</Text>
                         ) : today(item) ? (
-                            <Text style={{ fontSize: normalizeFont(9) }} className='bg-[#5F47FF] text-white font-nunito-semibold px-3 py-2 rounded-full'>{item.timeSlot}</Text>
+                            <Text style={{ fontSize: normalizeFont(9) }} className='bg-[#5E49FE] text-[#FFFFFF] font-jakarta-semibold px-3 py-2 rounded-full'>{item.timeSlot}</Text>
                         ) : (
                             <View className='flex-row items-center px-3'>
-                                <Entypo name="dot-single" size={24} color="#189849" />
-                                <Text style={{ fontSize: normalizeFont(10) }} className='text-[#189849] font-nunito-medium'>Completed</Text>
+                                <Entypo name="dot-single" size={24} color="#23864D" />
+                                <Text style={{ fontSize: normalizeFont(10) }} className='text-[#23864D] font-jakarta-medium'>Completed</Text>
                             </View>
                         )}
                     </View>
-                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#4F4F4F] font-nunito'>Service - {item.packageName}</Text>
+                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#646B7D] font-jakarta'>Service - {item.packageName}</Text>
                 </View>
                 <View className='gap-y-2'>
                     {!today(item) && (
                         <>
                             <View className='flex-row items-center gap-x-3'>
-                                <AntDesign name="clockcircle" size={18} color="#4F4F4F" />
-                                <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#4F4F4F]'>{item.timeSlot}</Text>
+                                <AntDesign name="clockcircle" size={18} color="#646B7D" />
+                                <Text style={{ fontSize: normalizeFont(10) }} className='font-jakarta text-[#646B7D]'>{item.timeSlot}</Text>
                             </View>
                             <View className='flex-row items-center gap-x-3'>
-                                <SlotIcon size={18} color='#4F4F4F' />
-                                <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#4F4F4F]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
+                                <SlotIcon size={18} color='#646B7D' />
+                                <Text style={{ fontSize: normalizeFont(10) }} className='font-jakarta text-[#646B7D]'>{dayjs(item.date).format('DD-MM-YYYY')}</Text>
                             </View>
                         </>
                     )}
                     <View className='flex-row items-start justify-between'>
                         <TouchableOpacity onPress={handleMaps} className='flex-row flex-1 items-start gap-x-3'>
-                            <LocationIcon size={18} color='#4F4F4F' />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F] underline'>{item.address}</Text>
+                            <LocationIcon size={18} color='#646B7D' />
+                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-jakarta text-[#646B7D] underline'>{item.address}</Text>
                         </TouchableOpacity>
                         {today(item) && (
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${item.phoneNumber}`)}>
-                                <MaterialIcons style={{ padding: 3 }} className='bg-[#5F47FF] rounded-full' name="phone" size={14} color="#FFFFFF" />
+                                <MaterialIcons style={{ padding: 3 }} className='bg-[#5E49FE] rounded-full' name="phone" size={14} color="#FFFFFF" />
                             </TouchableOpacity>
                         )}
                     </View>
@@ -99,11 +99,11 @@ const SlotCard = ({ item, onSubmit }) => {
                     <TouchableOpacity onPress={() => router.navigate({
                         pathname: "/reason",
                         params: { headerTxt: 'Casual Leave Reason', subscriptionId: item?.subscriptionId, dateId: item?.dateId }
-                    })} className="bg-[#5F47FF] rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito py-3 text-center">Apply For Casual Leave</Text></TouchableOpacity>
+                    })} className="bg-[#5E49FE] rounded-xl"><Text style={{ fontSize: normalizeFont(12) }} className="text-[#FFFFFF] font-jakarta py-3 text-center">Apply For Casual Leave</Text></TouchableOpacity>
                 ) : today(item) && item?.status === 'null' ? (
-                    <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5F47FF' : '#d0cdff' }} className="rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white py-3 font-nunito text-center">Apply For Sick Leave</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => onSubmit(item)} disabled={!canSickLeave()} style={{ backgroundColor: canSickLeave() ? '#5E49FE' : '#DEE5FF' }} className="rounded-xl"><Text style={{ fontSize: normalizeFont(12) }} className="text-[#FFFFFF] py-3 font-jakarta text-center">Apply For Sick Leave</Text></TouchableOpacity>
                 ) : (today(item) || upcoming(item)) && item?.status !== 'null' && (
-                    <View style={{ backgroundColor: '#d0cdff', borderRadius: 6 }}><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito py-3 text-center">Leave Status: {item?.status}</Text></View>
+                    <View style={{ backgroundColor: '#DEE5FF', borderRadius: 6 }}><Text style={{ fontSize: normalizeFont(12) }} className="text-[#646B7D] font-jakarta py-3 text-center">Leave Status: {item?.status}</Text></View>
                 )}
             </View>
             <ModableModal visible={mapLocationPermissions} setModalVisible={setMapLocationPermissions} onSubmit={() => Linking.openSettings()} title={'You must allow location permissions'} btnOneTitle='Proceed' />

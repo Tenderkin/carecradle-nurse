@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-const SettingIcon = ({ size = 24, color = "#888888", ...props }) => (
+const SettingIcon = ({ size = 24, color = "#646B7D", ...props }) => (
     <Svg
         width={size}
         height={size}

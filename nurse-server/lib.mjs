@@ -1,0 +1,129 @@
+// Shared helpers for the nurse server: settings, database, dates, sign-in tokens and visit PINs.
+// The nurse server is separate from the Cradlewell app. It reads the same MySQL database (visits are in nurse_shifts,
+// written by the Cradlewell app) and writes only check-in / check-out times (shift_checks) and its own nurse_* tables.
+import { readFileSync, existsSync, appendFileSync } from 'node:fs';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import mysql from 'mysql2/promise';
+
+// --- settings: environment variables, else nurse-server/.env.local (never committed) ---------------------------------
+const ENV_FILE = new URL('./.env.local', import.meta.url);
+if (existsSync(ENV_FILE)) {
+  for (const line of readFileSync(ENV_FILE, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+// The PINs families see are made by the Cradlewell app with this secret, so it must be the same value as there.
+if (!process.env.VISIT_CODE_SECRET) throw new Error('Set VISIT_CODE_SECRET in nurse-server/.env.local (the same value as in the Cradlewell app).');
+// This server's own secret for nurse sign-ins; made once and kept in .env.local.
+if (!process.env.NURSE_TOKEN_SECRET) {
+  process.env.NURSE_TOKEN_SECRET = randomBytes(32).toString('base64url');
+  appendFileSync(ENV_FILE, `\n# Secret for nurse sign-ins on this server (local only, not committed)\nNURSE_TOKEN_SECRET=${process.env.NURSE_TOKEN_SECRET}\n`);
+}
+
+// The PIN opens this many minutes before the shift starts / ends. Keep it equal to PIN_OPENS_BEFORE_MIN in the Cradlewell
+// app, which shows the family the PIN from then.
+export const PIN_OPENS_BEFORE_MIN = Number(process.env.PIN_OPENS_BEFORE_MIN ?? 60);
+// Reminders to check in / out are sent this many minutes before the shift starts / ends.
+export const REMIND_BEFORE_MIN = Number(process.env.NURSE_REMIND_BEFORE_MIN ?? 30);
+
+// --- database -----------------------------------------------------------------------------------------------------------
+let pool;
+export const db = () => (pool ??= mysql.createPool({
+  host: process.env.MYSQL_HOST || '127.0.0.1', port: Number(process.env.MYSQL_PORT || 3307),
+  user: process.env.MYSQL_USER || 'root', password: process.env.MYSQL_PASSWORD || '', database: process.env.MYSQL_DATABASE || 'cradlewell',
+  dateStrings: true, connectionLimit: 10,
+}));
+
+// This server's own tables. The Cradlewell app's tables (nurse_shifts, shift_checks, professionals, ...) must already exist.
+const SCHEMA = [
+  // The Expo push token of each phone a nurse signed in on.
+  `CREATE TABLE IF NOT EXISTS nurse_devices (
+    token VARCHAR(250) PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, updated_at DATETIME NOT NULL, INDEX (nurse_id))`,
+  // Each nurse's last sign-in. state: 'approved', or 'pending' (not yet approved on the nurse app's sign-in server).
+  `CREATE TABLE IF NOT EXISTS nurse_app_links (
+    nurse_id VARCHAR(20) PRIMARY KEY, state VARCHAR(10) NOT NULL, linked_at DATETIME NOT NULL)`,
+  // Sign-ins whose mobile number and email match no Cradlewell nurse (last 30 days).
+  `CREATE TABLE IF NOT EXISTS nurse_app_unmatched (
+    k VARCHAR(200) PRIMARY KEY, name VARCHAR(120) NULL, email VARCHAR(160) NULL, phone VARCHAR(20) NULL, tried_at DATETIME NOT NULL)`,
+  // Notifications already sent, so each is sent once. kind: new | check-in | check-out.
+  `CREATE TABLE IF NOT EXISTS nurse_alerts (
+    booking_id VARCHAR(30) NOT NULL, date DATE NOT NULL, nurse_id VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, sent_at DATETIME NOT NULL,
+    PRIMARY KEY (booking_id, date, nurse_id, kind), INDEX (date))`,
+];
+export async function setup() {
+  const [[had]] = await db().query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'nurse_alerts'");
+  for (const sql of SCHEMA) await db().query(sql);
+  // First start: visits already assigned count as announced (no flood of "new visit" notifications).
+  if (!had.n) {
+    await db().query(`INSERT IGNORE INTO nurse_alerts (booking_id, date, nurse_id, kind, sent_at)
+      SELECT booking_id, date, nurse_id, 'new', NOW() FROM nurse_shifts WHERE date >= CURDATE() - INTERVAL 1 DAY`);
+  }
+}
+
+// --- dates: 'YYYY-MM-DD' and 'HH:MM' in India time ----------------------------------------------------------------------
+const pad = (n) => String(n).padStart(2, '0');
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const toUTC = (d) => { const [y, m, day] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, day)); };
+export function addDays(d, n) {
+  const t = toUTC(d);
+  t.setUTCDate(t.getUTCDate() + n);
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+const diffDays = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+export const fromMin = (m) => { const x = ((m % 1440) + 1440) % 1440; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
+export function fmtTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+// "7–9 December, 12 December"
+export function fmtDateRuns(dates) {
+  const runs = [];
+  for (const d of [...dates].sort()) {
+    const last = runs[runs.length - 1];
+    if (last && diffDays(last[1], d) === 1) last[1] = d; else runs.push([d, d]);
+  }
+  const day = (d) => toUTC(d).getUTCDate(), mon = (d) => MONTHS[toUTC(d).getUTCMonth()];
+  return runs.map(([a, b]) => a === b ? `${day(a)} ${mon(a)}` : mon(a) === mon(b) ? `${day(a)}–${day(b)} ${mon(b)}` : `${day(a)} ${mon(a)} – ${day(b)} ${mon(b)}`).join(', ');
+}
+// Absolute minutes, to compare times across days (night shifts end the next morning).
+export const absMin = (date, time) => diffDays('2000-01-01', date) * 1440 + toMin(time);
+const shiftEndAbs = (date, start, end) => absMin(date, end) + (toMin(end) <= toMin(start) ? 1440 : 0);
+export const pinOpensAbs = (s, step, before) => (step === 'check-in' ? absMin(s.date, s.start) : shiftEndAbs(s.date, s.start, s.end)) - before;
+
+// Now in India. NURSE_FIXED_CLOCK=YYYY-MM-DDTHH:MM (tests only) fixes the clock.
+export function now() {
+  const fixed = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(process.env.NURSE_FIXED_CLOCK ?? '');
+  if (fixed) return { date: fixed[1], time: fixed[2] };
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
+}
+
+// --- nurse sign-in tokens ------------------------------------------------------------------------------------------------
+// Signed together with the nurse's email and mobile number, so changing either in the Cradlewell dashboard ends the sign-in.
+const TOKEN_DAYS = 30;
+const sign = (s) => createHmac('sha256', process.env.NURSE_TOKEN_SECRET).update(`nurse:${s}`).digest('base64url');
+export const mobile10 = (v) => String(v ?? '').replace(/\D/g, '').slice(-10);
+export const nurseKey = (n) => `${String(n.email ?? '').trim().toLowerCase()}|${mobile10(n.phone)}`;
+export function nurseToken(nurseId, key) {
+  const body = `${nurseId}.${Date.now() + TOKEN_DAYS * 864e5}`;
+  return `${body}.${sign(`${body}|${key}`)}`;
+}
+export function nurseClaim(token) {
+  const m = /^(CW-N-\d+)\.(\d+)\.([\w-]+)$/.exec(token ?? '');
+  return m && Number(m[2]) >= Date.now() ? { id: m[1], body: `${m[1]}.${m[2]}`, sig: m[3] } : null;
+}
+export function nurseTokenValid(claim, key) {
+  const want = sign(`${claim.body}|${key}`);
+  return claim.sig.length === want.length && timingSafeEqual(Buffer.from(claim.sig), Buffer.from(want));
+}
+
+// --- visit PINs: the same formula as the Cradlewell app (server/visit-codes.mjs), so the family's PIN works here ------------
+const SALT = { 'check-in': 'start', 'check-out': 'end' };
+export function visitPin(bookingId, date, step) {
+  const h = createHmac('sha256', process.env.VISIT_CODE_SECRET).update(`${bookingId}|${date}|${SALT[step]}`).digest();
+  return String(h.readUInt32BE(0) % 10000).padStart(4, '0');
+}

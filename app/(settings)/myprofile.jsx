@@ -1,12 +1,12 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
-import Entypo from '@expo/vector-icons/Entypo';
-import Feather from '@expo/vector-icons/Feather';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { AntDesign } from '../../components/Icon';
+import { Entypo } from '../../components/Icon';
+import { Feather } from '../../components/Icon';
+import { Ionicons } from '../../components/Icon';
+import { MaterialCommunityIcons } from '../../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import dayjs from "dayjs";
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy'; // SDK 54+: the old file API lives here
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useFormik } from 'formik';
@@ -164,7 +164,8 @@ const MyProfile = () => {
                 }
             } catch (err) {
                 console.log(err);
-                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+                const status = err?.response?.status;
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || (status ? `Could not load or save the profile (error ${status})` : "Network Error") });
             } finally {
                 setIsLoading(false);
             }
@@ -213,7 +214,8 @@ const MyProfile = () => {
                 }
             } catch (err) {
                 console.log(err);
-                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+                const status = err?.response?.status;
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || (status ? `Could not load or save the profile (error ${status})` : "Network Error") });
             } finally {
                 setIsLoading(false);
             }
@@ -357,10 +359,10 @@ const MyProfile = () => {
             <Stack.Screen options={{
                 header: () => (
                     <View className="flex-row items-center" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-                        <TouchableOpacity onPress={() => fromWhere === 'verification' ? router.replace('(auth)') : router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
-                            <Feather name="chevron-left" size={24} color="#5F47FF" />
+                        <TouchableOpacity onPress={() => fromWhere === 'verification' ? router.replace('(auth)') : router.back()} className="mx-6 bg-[#DEE5FF] rounded-full p-2">
+                            <Feather name="chevron-left" size={24} color="#5E49FE" />
                         </TouchableOpacity>
-                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>{fromWhere ? 'Create Profile' : 'My Profile Details'}</Text>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='text-[#25283D] font-jakarta-medium'>{fromWhere ? 'Create Profile' : 'My Profile Details'}</Text>
                     </View>
                 )
             }} />
@@ -370,40 +372,40 @@ const MyProfile = () => {
                 style={{ flex: 1 }}
             >
                 <ScrollView className='mx-6 mt-4 pt-4' showsVerticalScrollIndicator={false}>
-                    <View className='p-5 gap-y-3 bg-[#ECEEFF] rounded-xl'>
-                        <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-bold'>Personal Information</Text>
-                        <View className='bg-white gap-y-3 py-5 rounded-md items-center w-full'>
+                    <View className='p-5 gap-y-3 bg-[#DEE5FF] rounded-xl'>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-bold'>Personal Information</Text>
+                        <View className='bg-white gap-y-3 py-5 rounded-xl items-center w-full'>
                             {Object.keys(image).length > 0 ? (
                                 <TouchableOpacity onPress={pickImage}>
                                     <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: image.uri }} />
-                                    <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                                    <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#C34C58" />
                                 </TouchableOpacity>
                             ) : !errorImage && userImage ? (
                                 <TouchableOpacity onPress={pickImage}>
                                     <Image style={{ height: width * 0.175, width: width * 0.175 }} className='relative rounded-full' source={{ uri: `${process.env.EXPO_PUBLIC_URL}${userImage}` }} onError={() => setErrorImage(true)} />
-                                    <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                                    <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#C34C58" />
                                 </TouchableOpacity>
                             ) :
                                 (
-                                    <TouchableOpacity onPress={pickImage} style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#ECEEFF] rounded-full'>
-                                        <UserIcon color='#252525' />
-                                        <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#E31E25" />
+                                    <TouchableOpacity onPress={pickImage} style={{ height: width * 0.175, width: width * 0.175 }} className='relative items-center justify-center bg-[#DEE5FF] rounded-full'>
+                                        <UserIcon color='#5E49FE' />
+                                        <AntDesign className='absolute bottom-0 right-0' name="pluscircle" size={20} color="#C34C58" />
                                     </TouchableOpacity>
                                 )}
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Upload your image here *</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">Upload your image here *</Text>
                             {imageError && (
-                                <Text className='text-sm ml-2 font-nunito text-[#DE1616]'>Please select an image to upload</Text>
+                                <Text className='text-sm ml-2 font-jakarta text-[#C34C58]'>Please select an image to upload</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Full Name *
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                     // placeholder="Enter your name"
-                                    // placeholderTextColor={'#888888'}
+                                    // placeholderTextColor={'#646B7D'}
                                     value={values.fullName}
                                     style={{ fontSize: normalizeFont(12) }}
                                     onChangeText={(text) => setFieldValue('fullName', text)}
@@ -415,8 +417,8 @@ const MyProfile = () => {
                                             left: 16,
                                             top: 14,
                                             fontSize: normalizeFont(12),
-                                            fontFamily: 'nunito',
-                                            color: '#888888',
+                                            fontFamily: 'jakarta',
+                                            color: '#646B7D',
                                         }}
                                     >
                                         Enter your name
@@ -424,37 +426,37 @@ const MyProfile = () => {
                                 )}
                             </View>
                             {errors?.fullName && touched?.fullName && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.fullName}</Text>
+                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.fullName}</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Mobile Number
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 <View className="px-2 py-4 border-r-[0.5px]">
-                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#252525] font-nunito-medium">+91</Text>
+                                    <Text style={{ fontSize: normalizeFont(12) }} className="text-[#25283D] font-jakarta-medium">+91</Text>
                                 </View>
                                 <TextInput
                                     editable={false}
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-400"
+                                    className="flex-1 px-4 py-4 font-jakarta text-gray-400"
                                     value={phoneNumber}
                                     style={{ fontSize: normalizeFont(12) }}
                                 />
                             </View>
-                            <Text style={{ fontSize: normalizeFont(10) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(10) }} className="text-[#25283D] font-jakarta">
                                 * Non-editable
                             </Text>
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Email ID *
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                     // placeholder="Enter your email"
-                                    // placeholderTextColor={'#888888'}
+                                    // placeholderTextColor={'#646B7D'}
                                     style={{ fontSize: normalizeFont(12) }}
                                     value={values.email}
                                     onChangeText={(text) => setFieldValue('email', text)}
@@ -466,8 +468,8 @@ const MyProfile = () => {
                                             left: 16,
                                             top: 14,
                                             fontSize: normalizeFont(12),
-                                            fontFamily: 'nunito',
-                                            color: '#888888',
+                                            fontFamily: 'jakarta',
+                                            color: '#646B7D',
                                         }}
                                     >
                                         Enter your email
@@ -475,20 +477,20 @@ const MyProfile = () => {
                                 )}
                             </View>
                             {errors?.email && touched?.email && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.email}</Text>
+                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.email}</Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Aadhaar Number *
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 {fromWhere ? (
                                     <TextInput
                                         maxLength={12}
-                                        className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                        className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                         // placeholder="XXXX XXXX XXXX"
-                                        // placeholderTextColor={'#888888'}
+                                        // placeholderTextColor={'#646B7D'}
                                         style={{ fontSize: normalizeFont(12) }}
                                         value={values.aadharNumber}
                                         onChangeText={(text) => {
@@ -500,7 +502,7 @@ const MyProfile = () => {
                                 ) : (
                                     <TextInput
                                         editable={false}
-                                        className="flex-1 px-4 py-4 font-nunito text-gray-400"
+                                        className="flex-1 px-4 py-4 font-jakarta text-gray-400"
                                         value={values.aadharNumber}
                                         style={{ fontSize: normalizeFont(12) }}
                                     />
@@ -512,8 +514,8 @@ const MyProfile = () => {
                                             left: 16,
                                             top: 14,
                                             fontSize: normalizeFont(12),
-                                            fontFamily: 'nunito',
-                                            color: '#888888',
+                                            fontFamily: 'jakarta',
+                                            color: '#646B7D',
                                         }}
                                     >
                                         XXXX XXXX XXXX
@@ -521,12 +523,12 @@ const MyProfile = () => {
                                 )}
                             </View>
                             {errors?.aadharNumber && touched?.aadharNumber && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className='text-sm ml-2 font-nunito text-[#DE1616]'>{errors.aadharNumber}</Text>
+                                <Text style={{ fontSize: normalizeFont(10) }} className='text-sm ml-2 font-jakarta text-[#C34C58]'>{errors.aadharNumber}</Text>
                             )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                     Gender *
                                 </Text>
                                 <Dropdown
@@ -538,19 +540,19 @@ const MyProfile = () => {
                                         paddingVertical: 14,
                                     }}
                                     placeholderStyle={{
-                                        color: '#888888',           // placeholder text color
+                                        color: '#646B7D',           // placeholder text color
                                         fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12),
-                                        fontFamily: 'nunitoMedium'
+                                        fontFamily: 'jakartaMedium'
                                     }}
                                     selectedTextStyle={{
-                                        color: '#252525',           // selected value color
+                                        color: '#25283D',           // selected value color
                                         fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12),
-                                        fontFamily: 'nunitoMedium'
+                                        fontFamily: 'jakartaMedium'
                                     }}
                                     itemTextStyle={{
-                                        color: '#252525',           // dropdown options color
+                                        color: '#25283D',           // dropdown options color
                                         fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12),
-                                        fontFamily: 'nunitoMedium'
+                                        fontFamily: 'jakartaMedium'
                                     }}
                                     containerStyle={{
                                         marginTop: 8,
@@ -568,11 +570,11 @@ const MyProfile = () => {
                                     }}
                                 />
                                 {errors?.gender && touched?.gender && (
-                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.gender}</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.gender}</Text>
                                 )}
                             </View>
                             <View className="flex-1 gap-y-3">
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Date of Birth *</Text>
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">Date of Birth *</Text>
 
                                 {/* Input-like box */}
                                 <TouchableOpacity
@@ -583,27 +585,27 @@ const MyProfile = () => {
                                         paddingHorizontal: 12,
                                         paddingVertical: 14,
                                         borderWidth: 1,
-                                        borderColor: "#ccc",
+                                        borderColor: "#E5E8F2",
                                         flexDirection: "row",
                                         justifyContent: "space-between",
                                         alignItems: "center",
                                     }}
                                 >
-                                    <Text style={{ color: date ? "#252525" : "#888888", fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12), fontFamily: 'nunitoMedium' }}>
+                                    <Text style={{ color: date ? "#25283D" : "#646B7D", fontSize: Platform.OS === 'ios' ? normalizeFont(10) : normalizeFont(12), fontFamily: 'jakartaMedium' }}>
                                         {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
                                     </Text>
                                     <View className='opacity-85'>
-                                        <SlotIcon size={16} color='#5F47FF' />
+                                        <SlotIcon size={16} color='#5E49FE' />
                                     </View>
                                 </TouchableOpacity>
                                 {errors?.dob && touched?.dob && (
-                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.dob}</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.dob}</Text>
                                 )}
                             </View>
                         </View>
                         {/* Dropdown-style inline calendar */}
                         {open && (
-                            <View className="bg-white rounded-md border border-gray-300 mt-2 p-2">
+                            <View className="bg-white rounded-xl border border-gray-300 mt-2 p-2">
                                 <DateTimePicker
                                     mode="single"
                                     maxDate={dayjs()}
@@ -611,17 +613,17 @@ const MyProfile = () => {
                                     date={date ? dayjs(date) : undefined}
                                     styles={{
                                         selected: {
-                                            backgroundColor: '#5F47FF',
+                                            backgroundColor: '#5E49FE',
                                             borderRadius: 6
                                         },
                                         selected_label: {
                                             color: '#FFFFFF',
-                                            fontFamily: 'nunito'
+                                            fontFamily: 'jakarta'
                                         }
                                     }}
                                     components={{
-                                        IconPrev: <Feather name="chevron-left" size={20} color="#5F47FF" />,
-                                        IconNext: <Feather name="chevron-right" size={20} color="#5F47FF" />
+                                        IconPrev: <Feather name="chevron-left" size={20} color="#5E49FE" />,
+                                        IconNext: <Feather name="chevron-right" size={20} color="#5E49FE" />
                                     }}
                                     onChange={(params) => {
                                         setDate(params.date);
@@ -632,34 +634,34 @@ const MyProfile = () => {
                             </View>
                         )}
                     </View>
-                    <View className='p-5 mt-8 gap-y-3 bg-[#ECEEFF] rounded-xl'>
-                        <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-bold'>Professional Information</Text>
+                    <View className='p-5 mt-8 gap-y-3 bg-[#DEE5FF] rounded-xl'>
+                        <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-bold'>Professional Information</Text>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Qualififcation *
                             </Text>
-                            <View className="flex-row items-center rounded-md bg-white">
+                            <View className="flex-row items-center rounded-xl bg-white">
                                 <TextInput
-                                    className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                    className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                     placeholder=""
-                                    placeholderTextColor={'#888888'}
+                                    placeholderTextColor={'#646B7D'}
                                     style={{ fontSize: normalizeFont(12) }}
                                     value={values.qualification}
                                     onChangeText={(text) => setFieldValue('qualification', text)}
                                 />
                             </View>
                             {errors?.qualification && touched?.qualification && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors?.qualification}</Text>
+                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors?.qualification}</Text>
                             )}
                         </View>
                         <View className='flex-row gap-x-5 justify-between'>
                             <View className="flex-1 gap-y-3">
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                     Specialization *
                                 </Text>
-                                <View className="flex-row items-center rounded-md bg-white">
+                                <View className="flex-row items-center rounded-xl bg-white">
                                     <TextInput
-                                        className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                        className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                         placeholder=""
                                         value={values.specialization}
                                         style={{ fontSize: normalizeFont(12) }}
@@ -667,16 +669,16 @@ const MyProfile = () => {
                                     />
                                 </View>
                                 {errors?.specialization && touched?.specialization && (
-                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.specialization}</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.specialization}</Text>
                                 )}
                             </View>
                             <View className="flex-1 gap-y-3">
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                     Experience *
                                 </Text>
-                                <View className="flex-row items-center rounded-md bg-white">
+                                <View className="flex-row items-center rounded-xl bg-white">
                                     <TextInput
-                                        className="flex-1 px-4 py-4 font-nunito text-gray-800"
+                                        className="flex-1 px-4 py-4 font-jakarta text-[#25283D]"
                                         placeholder=""
                                         value={values.experience}
                                         maxLength={2}
@@ -690,12 +692,12 @@ const MyProfile = () => {
                                     />
                                 </View>
                                 {errors?.experience && touched?.experience && (
-                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors?.experience}</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors?.experience}</Text>
                                 )}
                             </View>
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Preferred Working Hours *
                             </Text>
                             <Dropdown
@@ -707,19 +709,19 @@ const MyProfile = () => {
                                     paddingVertical: 14,
                                 }}
                                 placeholderStyle={{
-                                    color: '#252525',           // placeholder text color
+                                    color: '#25283D',           // placeholder text color
                                     fontSize: normalizeFont(12),
-                                    fontFamily: 'nunitoMedium'
+                                    fontFamily: 'jakartaMedium'
                                 }}
                                 selectedTextStyle={{
-                                    color: '#252525',           // selected value color
+                                    color: '#25283D',           // selected value color
                                     fontSize: normalizeFont(12),
-                                    fontFamily: 'nunitoMedium'
+                                    fontFamily: 'jakartaMedium'
                                 }}
                                 itemTextStyle={{
-                                    color: '#252525',           // dropdown options color
+                                    color: '#25283D',           // dropdown options color
                                     fontSize: normalizeFont(12),
-                                    fontFamily: 'nunitoMedium'
+                                    fontFamily: 'jakartaMedium'
                                 }}
                                 containerStyle={{
                                     marginTop: 8,
@@ -737,41 +739,41 @@ const MyProfile = () => {
                                 }}
                             />
                             {errors?.preferredWorkingHours && touched?.preferredWorkingHours && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors?.preferredWorkingHours}</Text>
+                                <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors?.preferredWorkingHours}</Text>
                             )}
                         </View>
                         {values?.preferredWorkingHours && (
-                            <View className='bg-white rounded-md p-4 gap-y-4'>
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">{fromWhere ? 'Select Time Slot' : 'Change Time Slot'}</Text>
+                            <View className='bg-white rounded-xl p-4 gap-y-4'>
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta-medium">{fromWhere ? 'Select Time Slot' : 'Change Time Slot'}</Text>
                                 <View className='gap-y-3 justify-between flex-row flex-wrap'>
                                     {slots?.length > 0 ? slots?.map((slot, idx) => (
                                         <TouchableOpacity disabled={(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere} onPress={() => {
                                             setFieldValue('time', slot);
                                             setSelectedSlot(slot);
-                                        }} key={idx} style={selectedSlot === slot && { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#DDE0FF' }} className={`flex-row w-[48%] gap-x-2 bg-[#F6F6F6] items-center p-3 rounded-full ${(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere ? "opacity-50 border" : ""}`}>
-                                            <TimeIcon size={18} color={selectedSlot === slot ? '#5F47FF' : '#252525'} />
-                                            <Text style={selectedSlot === slot ? { color: '#5F47FF', fontSize: normalizeFont(9) } : { color: '#252525', fontSize: normalizeFont(9) }} className='font-nunito flex-1'>{slot}</Text>
+                                        }} key={idx} style={selectedSlot === slot && { borderColor: '#5E49FE', borderWidth: 1, backgroundColor: '#DEE5FF' }} className={`flex-row w-[48%] gap-x-2 bg-[#F7F8FC] items-center p-3 rounded-full ${(Object.keys(data).length > 0 && data?.time === slot) && !fromWhere ? "opacity-50 border" : ""}`}>
+                                            <TimeIcon size={18} color={selectedSlot === slot ? '#5E49FE' : '#25283D'} />
+                                            <Text style={selectedSlot === slot ? { color: '#5E49FE', fontSize: normalizeFont(9) } : { color: '#25283D', fontSize: normalizeFont(9) }} className='font-jakarta flex-1'>{slot}</Text>
                                         </TouchableOpacity>
                                     )) : (
                                         <View className='flex-1 justify-center items-center'>
-                                            <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                                            <ActivityIndicator size={'large'} color={'#5E49FE'} />
                                         </View>
                                     )}
 
                                 </View>
                                 {errors?.time && touched?.time && (
-                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>{errors.time}</Text>
+                                    <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>{errors.time}</Text>
                                 )}
                             </View>
                         )}
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Address *
                             </Text>
 
-                            <View className="rounded-md bg-white">
+                            <View className="rounded-xl bg-white">
                                 <TextInput
-                                    className="px-4 py-4 font-nunito text-[#252525]"
+                                    className="px-4 py-4 font-jakarta text-[#25283D]"
                                     // placeholder="Enter your address"
                                     value={values.address}
                                     style={{ fontSize: normalizeFont(12) }}
@@ -782,26 +784,26 @@ const MyProfile = () => {
                                 />
                             </View>
                             {errors?.address && touched?.address && (
-                                <Text style={{ fontSize: normalizeFont(10) }} className="ml-2 font-nunito text-[#DE1616]">
+                                <Text style={{ fontSize: normalizeFont(10) }} className="ml-2 font-jakarta text-[#C34C58]">
                                     {errors.address}
                                 </Text>
                             )}
                         </View>
                         <View className="w-full gap-y-3">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">
                                 Document *
                             </Text>
-                            <TouchableOpacity onPress={pickDocument} className='bg-white flex-row gap-x-3 justify-center py-12 border border-dashed rounded-md items-center w-full'>
-                                <MaterialCommunityIcons name="upload" size={20} color="#252525" />
-                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito">Upload here </Text>
+                            <TouchableOpacity onPress={pickDocument} className='bg-white flex-row gap-x-3 justify-center py-12 border border-dashed rounded-xl items-center w-full'>
+                                <MaterialCommunityIcons name="upload" size={20} color="#5E49FE" />
+                                <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta">Upload here </Text>
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#4F4F4F] flex-1 font-nunito'>* File Format: JPG, PNG, PDF & DOCX{'\n'}* Recommended Size: 10MB</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#646B7D] flex-1 font-jakarta'>* File Format: JPG, PNG, PDF & DOCX{'\n'}* Recommended Size: 10MB</Text>
                         </View>
                         {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
-                            <View key={idx} className='bg-white flex-row items-center justify-between rounded-md px-4 py-3'>
+                            <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl px-4 py-3'>
                                 <View className='flex-row flex-1 gap-x-2 items-center mr-3'>
-                                    <Ionicons className='bg-[#5F47FF] p-2 rounded-full' name="document" size={15} color="white" />
-                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito-medium flex-1'>{doc.name || doc}</Text>
+                                    <Ionicons className='bg-[#5E49FE] p-2 rounded-full' name="document" size={15} color="#FFFFFF" />
+                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#25283D] font-jakarta-medium flex-1'>{doc.name || doc}</Text>
                                 </View>
                                 <TouchableOpacity onPress={() => delDocument(idx)}>
                                     <Entypo style={{ flex: 1 }} name="cross" size={24} color="red" />
@@ -809,19 +811,19 @@ const MyProfile = () => {
                             </View>
                         ))}
                         {documentError && (
-                            <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-nunito text-[#DE1616]'>Select at least one document</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='ml-2 font-jakarta text-[#C34C58]'>Select at least one document</Text>
                         )}
                         {(imageError) && (
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-center mt-2 font-nunito text-[#DE1616]'>Some required fields are missing !</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-center mt-2 font-jakarta text-[#C34C58]'>Some required fields are missing !</Text>
                         )}
                     </View>
                     {fromWhere === 'verification' ? (
                         <View className='flex-row mx-6 gap-x-5 mt-8 mb-16'>
-                            <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5F47FF] rounded-md"><Text style={{ fontSize: normalizeFont(14) }} className="text-[#5F47FF] font-nunito py-3 text-center">Clear</Text></TouchableOpacity>
-                            <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 rounded-md"><Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Submit</Text></TouchableOpacity>
+                            <TouchableOpacity onPress={() => { resetForm(); setSelectedDocs([]); setDate(null); setOpen(false); }} className="bg-transparent flex-1 border border-[#5E49FE] rounded-xl"><Text style={{ fontSize: normalizeFont(14) }} className="text-[#5E49FE] font-jakarta py-3 text-center">Clear</Text></TouchableOpacity>
+                            <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5E49FE] flex-1 rounded-xl"><Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta py-3 text-center">Submit</Text></TouchableOpacity>
                         </View>
                     ) : (
-                        <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5F47FF] flex-1 mx-6 mt-8 mb-20 rounded-md"><Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Update</Text></TouchableOpacity>
+                        <TouchableOpacity disabled={isLoading} onPress={handleSubmit} className="bg-[#5E49FE] flex-1 mx-6 mt-8 mb-20 rounded-xl"><Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta py-3 text-center">Update</Text></TouchableOpacity>
                     )}
                     <ModableModal visible={visible} onSubmit={() => { setModalVisible(false); router.replace('(tabs)'); }} title={'Your Details Are Submited'} description="Thank you! Your information has been received. Our team will review it and get back to you shortly." btnOneTitle='Ok' />
                 </ScrollView >

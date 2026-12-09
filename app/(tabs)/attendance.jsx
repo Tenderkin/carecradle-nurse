@@ -1,499 +1,144 @@
-import Feather from '@expo/vector-icons/Feather';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+// Attendance. Attendance: this month from the Cradlewell server: completed shifts (both PINs confirmed), hours between
+// check-in and check-out, late arrivals, leave days, and a line per visit. Leave: this app's server's leave requests.
+import { Feather } from '../../components/Icon';
+import { MaterialCommunityIcons } from '../../components/Icon';
 import dayjs from 'dayjs';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
-import { Dropdown } from 'react-native-element-dropdown';
-import DateTimePickerModal from "react-native-modal-datetime-picker";
-import { RFValue } from 'react-native-responsive-fontsize';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
-import SlotOptionIcon from '../../assets/SVGs/slotOption';
-import CurrentCard from '../../components/CurrentCard';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import LeaveCard from '../../components/LeaveCard';
-import Notification from '../../components/Notification';
-import PreviousCard from '../../components/PreviousCard';
+import { C, fs, isLate, LATE_AFTER_MIN, ScreenHeader, useMonth, workedMin } from '../../components/ui';
+import { fmtTime } from '../../components/VisitCard';
 import { AxiosServices } from '../../services/api';
 
-const Attendance = () => {
-    const insets = useSafeAreaInsets();
-    const [optionSelected, setOptionSelected] = useState('Current Slots');
-    const [timeLabel, setTimeLabel] = useState('Weekly');
-    const [data, setData] = useState([]);
-    const [dataLoading, setDataLoading] = useState(false);
-    const [startText, setStartText] = useState('');
-    const [endText, setEndText] = useState('');
-    const [refreshing, setRefreshing] = useState(false);
-    // const { count } = useAuth();
+const two = (n) => String(n).padStart(2, '0');
+const hours = (m) => (m % 60 ? `${Math.floor(m / 60)}h ${two(m % 60)}m` : `${m / 60}h`);
 
-    // Instead of one shared picker state
-    const [isStartPickerVisible, setStartPickerVisible] = useState(false);
-    const [isEndPickerVisible, setEndPickerVisible] = useState(false);
-
-    const [selectedDate, setSelectedDate] = useState(null);
-
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
-
-    const options = [
-        { id: 1, name: 'Current Slots' },
-        { id: 2, name: 'Previous Slots' },
-        { id: 3, name: 'Leaves' },
-    ];
-
-    const slotTimeOptions = [
-        { label: 'Weekly', value: 'Weekly' },
-        { label: 'Monthly', value: 'Monthly' },
-        { label: 'Filter', value: 'Filter' },
-    ];
-
-    useFocusEffect(useCallback(() => {
-        fetchAttendance();
-    }, [optionSelected]));
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        fetchAttendance();
-    }, [timeLabel, optionSelected]);
-
-    const fetchAttendance = async () => {
-        try {
-            setData([]);
-            setDataLoading(true);
-            // console.log("Fetching attendance for:", optionSelected);
-
-            if (optionSelected === 'Current Slots') {
-                const res = await AxiosServices.request('/nurse/get-today-slots', 'GET');
-                if (res?.status === 200) {
-                    setData(res?.data?.todaySlots);
-                }
-            }
-            if (optionSelected === 'Leaves') {
-                const res = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
-                if (res?.status === 200) {
-                    setData(res?.data?.leaves);
-                }
-            }
-            if (optionSelected === 'Previous Slots') {
-                const res = await AxiosServices.request('/nurse/attendance', 'GET');
-                if (res?.status === 200) {
-                    setData(res?.data?.previousSlots);
-                }
-            }
-        } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
-            console.log("Error fetching attendance:", err);
-        } finally {
-            setRefreshing(false);
-            setDataLoading(false);
-        }
-    };
-
-    // ✅ Memoize today once
-    const today = useMemo(() => dayjs(), []);
-
-    const filteredData = useMemo(() => {
-        if (optionSelected === 'Current Slots') return data;
-        return data
-            .filter((item) => {
-                if (!item?.date) return false; // ✅ prevent invalid dates
-                const slotDate = dayjs(item.date);
-                // console.log(slotDate.format('DD-MM-YYYY'));
-
-                if (timeLabel === 'Weekly') {
-                    return (
-                        slotDate.isAfter(today.subtract(7, 'day')) &&
-                        slotDate.isBefore(today.add(1, 'day'))
-                    );
-                }
-                if (timeLabel === 'Monthly') {
-                    return (
-                        slotDate.isAfter(today.subtract(30, 'day')) &&
-                        slotDate.isBefore(today.add(1, 'day'))
-                    );
-                }
-                if (timeLabel === "Filter") {
-                    if (!startText || !endText) return false;
-
-                    // let dayjs auto-parse API date
-                    const slotDate = dayjs(item.date);
-                    const start = dayjs(startText, "DD-MM-YYYY");
-                    const end = dayjs(endText, "DD-MM-YYYY");
-
-                    return (
-                        (slotDate.isAfter(start) || slotDate.isSame(start)) &&
-                        (slotDate.isBefore(end) || slotDate.isSame(end))
-                    );
-                }
-                return true;
-            })
-            .sort(
-                (a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()
-            );
-    }, [data, timeLabel, today]);
-
-    const handleStartConfirm = (date) => {
-        setStartText(dayjs(date).format("DD-MM-YYYY"));
-        setStartPickerVisible(false);
-    };
-
-    const handleEndConfirm = (date) => {
-        setEndText(dayjs(date).format("DD-MM-YYYY"));
-        setEndPickerVisible(false);
-    };
-
-
-
-    const renderPrevious = useCallback(({ item }) => <PreviousCard data={item} />, []);
-    const renderCurrent = useCallback(({ item }) => <CurrentCard data={item} fetchAttendance={fetchAttendance} />, [fetchAttendance]);
-    const renderLeaves = useCallback(({ item }) => <LeaveCard data={item} />, []);
-
-
-    // console.log(timeLabel);
-
+function Stat({ icon, label, value, colour, bg }) {
     return (
-        <View className="mx-6 gap-y-6 flex-1" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-            {/* Header */}
-            <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center">
-                    <TouchableOpacity
-                        onPress={() => router.back()}
-                        className="bg-[#ECEEFF] mr-6 rounded-full p-2"
-                    >
-                        <Feather name="chevron-left" size={24} color="black" />
-                    </TouchableOpacity>
-                    <Text style={{ fontSize: normalizeFont(16) }} className="text-[#252525] font-nunito-medium">Attendance</Text>
-                </View>
-                <Notification />
-            </View>
-
-            {/* Options Toggle */}
-            <View className="bg-white flex-row items-center rounded-xl px-4 py-3">
-                {options.map((option) => (
-                    <TouchableOpacity
-                        onPress={() => {
-                            if (optionSelected !== option.name) {
-                                setDataLoading(true);
-                                setData([]);
-                            }
-                            setStartText('');
-                            setEndText('');
-                            setTimeLabel('Weekly');
-                            setOptionSelected(option.name);
-                        }}
-                        key={option.id}
-                        className={
-                            `px-3 flex-1
-                            ${optionSelected === option.name
-                                ? 'bg-[#5F47FF] py-3 rounded-full'
-                                : ''}`
-                        }
-                    >
-                        <Text
-                            className={
-                                optionSelected === option.name
-                                    ? 'text-white font-nunito-medium text-center'
-                                    : 'text-center font-nunito-medium'
-                            }
-                            style={{ fontSize: normalizeFont(10) }}
-                        >
-                            {option.name}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-
-            {/* Previous Slots */}
-            {optionSelected === 'Previous Slots' && (
-                <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex flex-row items-center mb-6 justify-between gap-x-8 flex-wrap">
-                        <Text style={{ fontSize: normalizeFont(14) }} className="text-[#252525] font-nunito-medium">
-                            Attendance History
-                        </Text>
-                        <Dropdown
-                            data={slotTimeOptions}
-                            style={{
-                                flex: 1,
-                                borderRadius: 99,
-                                backgroundColor: '#ECEEFF',
-                                paddingHorizontal: 20,
-                                paddingVertical: 14,
-                                alignItems: "flex-start"
-                            }}
-                            placeholderStyle={{
-                                color: '#252525',           // placeholder text color
-                                fontSize: normalizeFont(10),
-                                fontFamily: 'nunitoMedium'
-                            }}
-                            selectedTextStyle={{
-                                color: '#252525',           // selected value color
-                                fontSize: normalizeFont(10),
-                                fontWeight: 500,
-                                marginLeft: 12,
-                                textAlign: 'center',
-                                fontFamily: 'nunitoMedium'
-                            }}
-                            itemContainerStyle={{
-                                margin: 4
-                            }}
-                            containerStyle={{
-                                marginTop: 4,
-                                padding: 8,
-                                backgroundColor: '#5F47FF',
-                                borderRadius: 16
-                            }}
-                            activeColor="#5F47FF"
-                            labelField='label'
-                            valueField='value'
-                            value={timeLabel}
-
-                            renderLeftIcon={() => <SlotOptionIcon />}
-                            renderRightIcon={() => null}
-                            onChange={(item) => {
-                                setTimeLabel(item.value);
-                                setSelectedDate('');
-                            }}
-                            renderItem={(item) => (
-                                <>
-                                    {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: normalizeFont(10) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
-                                            {item.label}
-                                        </Text>
-                                    )}
-                                </>
-                            )}
-                        />
-                    </View>
-                    {timeLabel === 'Filter' && (
-                        <View className='flex-row gap-x-5'>
-                            {/* Start Date */}
-                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
-                                <TouchableOpacity
-                                    onPress={() => setStartPickerVisible(true)}
-                                    className="pl-8 flex-1"
-                                >
-                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                        {startText ? startText : "From Date"}
-                                    </Text>
-                                </TouchableOpacity>
-                                <DateTimePickerModal
-                                    isVisible={isStartPickerVisible}
-                                    mode="date"
-                                    onConfirm={handleStartConfirm}
-                                    onCancel={() => setStartPickerVisible(false)}
-                                />
-                            </View>
-
-                            {/* End Date */}
-                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
-                                <TouchableOpacity
-                                    onPress={() => setEndPickerVisible(true)}
-                                    className="pl-8 flex-1"
-                                >
-                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                        {endText ? endText : "To Date"}
-                                    </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    className="bg-[#5F47FF] p-4 rounded-full"
-                                    onPress={() => {
-                                        if (startText && endText) {
-                                            fetchAttendance(); // ✅ fetch first, then filter will apply via memo
-                                        } else {
-                                            Toast.show({ type: "info", text1: "Please select both dates" });
-                                        }
-                                    }}
-                                >
-                                    <MaterialIcons name="search" size={15} color="white" />
-                                </TouchableOpacity>
-                                <DateTimePickerModal
-                                    isVisible={isEndPickerVisible}
-                                    mode="date"
-                                    onConfirm={handleEndConfirm}
-                                    onCancel={() => setEndPickerVisible(false)}
-                                />
-                            </View>
-                        </View>
-                    )}
-                    {dataLoading ? (
-                        <View className='flex-1 justify-center items-center'>
-                            <ActivityIndicator size={'large'} color={'#5F47FF'} />
-                        </View>
-                    ) : filteredData?.length > 0 ? (
-                        <FlatList
-                            key={optionSelected}
-                            data={filteredData}
-                            keyExtractor={(item, idx) => String(idx)}
-                            renderItem={renderPrevious}
-                            contentContainerStyle={{ paddingBottom: 10 }}
-                            showsVerticalScrollIndicator={false}
-                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
-                        />
-                    ) : (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
-                    )}
-
-                </View>
-            )}
-
-            {/* Current Slots */}
-            {optionSelected === 'Current Slots' && dataLoading ? (
-                <View className='flex-1 justify-center items-center'>
-                    <ActivityIndicator size={'large'} color={'#5F47FF'} />
-                </View>
-            ) : optionSelected === 'Current Slots' && filteredData?.length > 0 ? (
-                <FlatList
-                    key={optionSelected}
-                    data={filteredData}
-                    keyExtractor={(item, idx) => String(idx)}
-                    renderItem={renderCurrent}
-                    contentContainerStyle={{ paddingBottom: 10, rowGap: 12 }}
-                    showsVerticalScrollIndicator={false}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
-                />
-            ) : optionSelected === 'Current Slots' && (
-                <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
-            )}
-
-            {optionSelected === 'Leaves' && (
-                <View className="bg-white rounded-xl p-4 flex-1">
-                    <View className="flex-row items-center mb-6 justify-between gap-x-12 flex-wrap">
-                        <Text style={{ fontSize: normalizeFont(14) }} className="text-lg font-nunito-medium text-[#252525]">
-                            Leaves History
-                        </Text>
-                        <Dropdown
-                            data={slotTimeOptions}
-
-                            style={{
-                                flex: 1,
-                                borderRadius: 99,
-                                backgroundColor: '#ECEEFF',
-                                paddingHorizontal: 20,
-                                paddingVertical: 14,
-                                alignItems: "flex-start"
-                            }}
-                            placeholderStyle={{
-                                color: '#252525',           // placeholder text color
-                                fontSize: normalizeFont(10),
-                                fontFamily: 'nunitoMedium'
-                            }}
-                            selectedTextStyle={{
-                                color: '#252525',           // selected value color
-                                fontSize: normalizeFont(10),
-                                fontWeight: 500,
-                                marginLeft: 12,
-                                textAlign: 'center',
-                                fontFamily: 'nunitoMedium'
-                            }}
-                            itemContainerStyle={{
-                                margin: 4
-                            }}
-                            containerStyle={{
-                                marginTop: 4,
-                                padding: 8,
-                                backgroundColor: '#5F47FF',
-                                borderRadius: 16
-                            }}
-                            activeColor="#5F47FF"
-                            labelField='label'
-                            valueField='value'
-                            value={timeLabel}
-
-                            renderLeftIcon={() => <SlotOptionIcon />}
-                            renderRightIcon={() => null}
-                            onChange={(item) => {
-                                setTimeLabel(item.value);
-                                setSelectedDate('');
-                            }}
-                            renderItem={(item) => (
-                                <>
-                                    {item.label !== timeLabel && (
-                                        <Text style={{ fontSize: normalizeFont(10) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
-                                            {item.label}
-                                        </Text>
-                                    )}
-                                </>
-                            )}
-                        />
-                    </View>
-
-                    {timeLabel === 'Filter' && (
-                        <View className='flex-row gap-x-5'>
-                            {/* Start Date */}
-                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
-                                <TouchableOpacity
-                                    onPress={() => setStartPickerVisible(true)}
-                                    className="pl-8 flex-1"
-                                >
-                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                        {startText ? startText : "From date"}
-                                    </Text>
-                                </TouchableOpacity>
-                                <DateTimePickerModal
-                                    isVisible={isStartPickerVisible}
-                                    mode="date"
-                                    onConfirm={handleStartConfirm}
-                                    onCancel={() => setStartPickerVisible(false)}
-                                />
-                            </View>
-
-                            {/* End Date */}
-                            <View className="bg-[#F6F6F6] flex-1 mb-6 flex-row justify-between items-center rounded-full">
-                                <TouchableOpacity
-                                    onPress={() => setEndPickerVisible(true)}
-                                    className="pl-8 flex-1"
-                                >
-                                    <Text style={{ fontSize: normalizeFont(10) }} className="text-[#4F4F4F] font-nunito">
-                                        {endText ? endText : "To Date"}
-                                    </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
-                                    className="bg-[#5F47FF] p-4 rounded-full"
-                                    onPress={() => {
-                                        if (startText && endText) {
-                                            fetchAttendance(); // ✅ fetch first, then filter will apply via memo
-                                        } else {
-                                            Toast.show({ type: "info", text1: "Please select both dates" });
-                                        }
-                                    }}
-                                >
-                                    <MaterialIcons name="search" size={15} color="white" />
-                                </TouchableOpacity>
-                                <DateTimePickerModal
-                                    isVisible={isEndPickerVisible}
-                                    mode="date"
-                                    onConfirm={handleEndConfirm}
-                                    onCancel={() => setEndPickerVisible(false)}
-                                />
-                            </View>
-                        </View>
-                    )}
-                    {dataLoading ? (
-                        <View className='flex-1 justify-center items-center'>
-                            <ActivityIndicator size={'large'} color={'#5F47FF'} />
-                        </View>
-                    ) : filteredData?.length > 0 ? (
-                        <FlatList
-                            key={optionSelected}
-                            data={filteredData}
-                            keyExtractor={(item, idx) => String(idx)}
-                            renderItem={renderLeaves}
-                            contentContainerStyle={{ paddingBottom: 10 }}
-                            showsVerticalScrollIndicator={false}
-                            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={'#5F47FF'} colors={['#5F47FF']} />}
-                        />
-                    ) : (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="text-center font-nunito text-gray-500">No records found</Text>
-                    )}
-
-                </View>
-            )}
-            {/* <LoadingModal loadingModalVisible={dataLoading} /> */}
+        <View className="rounded-2xl p-4 gap-y-2" style={{ width: '48%', backgroundColor: bg }}>
+            <MaterialCommunityIcons name={icon} size={22} color={colour} />
+            <Text style={{ fontSize: fs(26), color: colour }} className="font-jakarta-semibold">{value}</Text>
+            <Text style={{ fontSize: fs(13), color: colour }} className="font-jakarta">{label}</Text>
         </View>
     );
-};
+}
 
-export default Attendance;
+// The line under the day: what happened that day.
+function line(v, today) {
+    const late = isLate(v) ? ' · Late arrival' : '';
+    if (!v.checkedInAt) return v.date >= today ? 'Awaiting check-in' : 'No check-in';
+    if (!v.checkedOutAt) return `Checked in ${fmtTime(v.checkedInAt)}${late}${v.date < today ? ' · No check-out' : ''}`;
+    return `${fmtTime(v.checkedInAt)} – ${fmtTime(v.checkedOutAt)}${late || ' · On time'}`;
+}
+
+function Records() {
+    const [month] = useState(dayjs().format('YYYY-MM'));
+    const { data, error, load } = useMonth(month);
+    const [refreshing, setRefreshing] = useState(false);
+    const today = data?.now?.date ?? dayjs().format('YYYY-MM-DD');
+    const first = dayjs(`${month}-01`);
+    // Only days that have started: future visits are not records yet.
+    const past = (data?.visits ?? []).filter((v) => v.date <= today);
+    const done = past.filter((v) => v.checkedInAt && v.checkedOutAt);
+    const late = past.filter(isLate).length;
+    const end = first.endOf('month').format('YYYY-MM-DD');
+    const leaveDays = (data?.leaves ?? []).filter((l) => l.kind === 'leave').reduce((n, l) => {
+        const a = l.from > `${month}-01` ? l.from : `${month}-01`;
+        const b = l.to < end ? l.to : end;
+        return n + Math.max(0, dayjs(b).diff(dayjs(a), 'day') + 1);
+    }, 0);
+
+    const onRefresh = useCallback(() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }, [load]);
+
+    return (
+        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} />}>
+            <View className="gap-y-4">
+                <Text style={{ fontSize: fs(19), color: C.text }} className="font-jakarta-semibold">{first.format('MMMM YYYY')}</Text>
+                {!data && !error && <ActivityIndicator size="large" color={C.blue} />}
+                {!data && !!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
+                {data && (
+                    <>
+                        <View className="flex-row flex-wrap justify-between gap-y-3">
+                            <Stat icon="calendar-check-outline" label="Completed shifts" value={two(done.length)} colour={C.green} bg={C.greenBg} />
+                            <Stat icon="clock-outline" label="Recorded hours" value={hours(done.reduce((m, v) => m + workedMin(v), 0))} colour={C.blue} bg={C.lavender} />
+                            <Stat icon="clock-alert-outline" label="Late arrivals" value={two(late)} colour={C.amber} bg={C.amberBg} />
+                            <Stat icon="calendar-minus" label="Approved leave days" value={two(leaveDays)} colour={C.blue} bg={C.purpleBg} />
+                        </View>
+                        <Text style={{ fontSize: fs(19), color: C.text }} className="font-jakarta-semibold mt-2">Daily records</Text>
+                        {past.length === 0 && <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">No visits in this month yet.</Text>}
+                        {[...past].reverse().map((v) => (
+                            <TouchableOpacity key={`${v.bookingId}|${v.date}`} onPress={() => router.navigate({ pathname: '/slots', params: { date: v.date } })}
+                                className="flex-row items-center bg-white rounded-2xl p-4 gap-x-4 border" style={{ borderColor: C.border }}>
+                                <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: C.lavender }} className="items-center justify-center">
+                                    <Text style={{ fontSize: fs(16), color: C.blue }} className="font-jakarta-semibold">{v.date.slice(8)}</Text>
+                                    <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{dayjs(v.date).format('MMM').toUpperCase()}</Text>
+                                </View>
+                                <View className="flex-1 gap-y-1">
+                                    <Text style={{ fontSize: fs(16), color: C.text }} className="font-jakarta-semibold">{dayjs(v.date).format('dddd')}</Text>
+                                    <Text style={{ fontSize: fs(14), color: C.muted }} className="font-jakarta">{line(v, today)}</Text>
+                                </View>
+                                <Feather name="chevron-right" size={18} color={C.blue} />
+                            </TouchableOpacity>
+                        ))}
+                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">
+                            Attendance records for this month. A shift is completed when both PINs are confirmed; late is more than {LATE_AFTER_MIN} minutes after the start.
+                        </Text>
+                    </>
+                )}
+            </View>
+        </ScrollView>
+    );
+}
+
+function Leaves() {
+    const [leaves, setLeaves] = useState(null);
+    const [error, setError] = useState(null);
+    const load = useCallback(async () => {
+        try {
+            const r = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
+            setLeaves(r?.data?.leaves ?? []);
+            setError(null);
+        } catch (e) {
+            setLeaves([]);
+            setError(e?.response?.status === 404 ? null : (e?.response?.data?.message || 'Could not load your leave requests.'));
+        }
+    }, []);
+    useFocusEffect(useCallback(() => { load(); }, [load]));
+    return (
+        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
+            <View className="gap-y-4">
+                <TouchableOpacity onPress={() => router.navigate('/leaverequest')} style={{ backgroundColor: C.button }} className="rounded-xl flex-row items-center justify-center gap-x-2 py-3">
+                    <Feather name="plus" size={18} color="#FFFFFF" />
+                    <Text style={{ fontSize: fs(14) }} className="text-[#FFFFFF] font-jakarta-bold">Apply for leave</Text>
+                </TouchableOpacity>
+                {leaves === null && <ActivityIndicator size="large" color={C.blue} />}
+                {!!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
+                {leaves?.length === 0 && !error && <Text style={{ fontSize: fs(12), color: C.muted }} className="text-center font-jakarta">No leave requests yet.</Text>}
+                {[...(leaves ?? [])].sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()).map((l, i) => <LeaveCard key={i} data={l} />)}
+            </View>
+        </ScrollView>
+    );
+}
+
+export default function Attendance() {
+    const params = useLocalSearchParams(); // tab=Leaves when opened from Profile > Leave requests
+    const [tab, setTab] = useState('Attendance');
+    useEffect(() => { if (params.tab) setTab(params.tab === 'Leaves' || params.tab === 'Leave' ? 'Leave' : 'Attendance'); }, [params.tab]);
+    return (
+        <View className="flex-1" style={{ backgroundColor: C.page }}>
+            <ScreenHeader title="Attendance" />
+            <View className="mx-5 flex-1 gap-y-5">
+                <View className="flex-row rounded-2xl p-1" style={{ backgroundColor: C.track }}>
+                    {['Attendance', 'Leave'].map((t) => (
+                        <TouchableOpacity key={t} onPress={() => setTab(t)} className="flex-1 rounded-xl py-3 items-center" style={{ backgroundColor: tab === t ? '#fff' : 'transparent' }}>
+                            <Text style={{ fontSize: fs(15), color: tab === t ? C.blue : C.muted }} className="font-jakarta-semibold">{t}</Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+                <View className="flex-1">{tab === 'Attendance' ? <Records /> : <Leaves />}</View>
+            </View>
+        </View>
+    );
+}

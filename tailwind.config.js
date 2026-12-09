@@ -6,10 +6,10 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        nunito: ["nunito"],
-        "nunito-medium": ["nunitoMedium"],
-        "nunito-semibold": ["nunitoSemiBold"],
-        "nunito-bold": ["nunitoBold"],
+        jakarta: ["jakarta"],
+        "jakarta-medium": ["jakartaMedium"],
+        "jakarta-semibold": ["jakartaSemiBold"],
+        "jakarta-bold": ["jakartaBold"],
         fira: ["fira"],
         arvo: ["arvo"]
       }

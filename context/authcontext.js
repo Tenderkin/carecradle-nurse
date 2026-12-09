@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useState } from "react";
 import Toast from "react-native-toast-message";
 import { AxiosServices } from "../services/api";
+import { forgetCradlewell } from "../services/cradlewell";
 
 const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
@@ -54,12 +55,14 @@ export const AuthProvider = ({ children }) => {
         // console.log("veerori", newToken)
         await AsyncStorage.setItem("token", newToken);
         await AsyncStorage.removeItem('non-verified-token');
+        await forgetCradlewell(); // a new sign-in: Cradlewell links again
         setToken(newToken);
     }
 
     const nurseLogout = async () => {
         await AsyncStorage.removeItem("token");
         await AsyncStorage.removeItem('userPhoneNumber');
+        await forgetCradlewell();
         setToken("");
         setPhoneNumber("");
     }

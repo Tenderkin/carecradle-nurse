@@ -13,12 +13,13 @@ Notifications.setNotificationHandler({
 
 export async function registerForPushNotificationsAsync() {
     if (Platform.OS === 'android') {
+        // Expo Go on Android rejects this (no push support since SDK 53); asking permission below still works.
         await Notifications.setNotificationChannelAsync("default", {
             name: 'default',
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
             lightColor: "#FF231F7C"
-        });
+        }).catch(() => {});
     }
 
     if (Device.isDevice) {
@@ -43,7 +44,18 @@ export async function registerForPushNotificationsAsync() {
             // console.log("fcm token", token);
             return token;
         } catch (err) {
-            throw new Error(`${e}`);
+            throw new Error(`${err}`);
         }
     } else throw new Error('Must be a physical device');
+}
+
+// The Expo push token, for notifications from the Cradlewell server (new visits, check-in / check-out reminders).
+// Notification permission is asked on the sign-in screen (registerForPushNotificationsAsync).
+export async function expoPushToken() {
+    if (!Device.isDevice) throw new Error('Must be a physical device');
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') throw new Error('Notifications are not allowed');
+    const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
+    if (!projectId) throw new Error('Project ID not found');
+    return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
 }

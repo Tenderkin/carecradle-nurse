@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg"
 
-const TickIcon = ({ size = 10, color = "#189849", ...props }) => (
+const TickIcon = ({ size = 10, color = "#23864D", ...props }) => (
     <Svg
         xmlns="http://www.w3.org/2000/svg"
         width={size}

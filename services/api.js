@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { router } from "expo-router";
 import Toast from "react-native-toast-message";
+import { forgetCradlewell } from "./cradlewell";
 
 const BASE_URL = process.env.EXPO_PUBLIC_URL;
 // console.log(BASE_URL)
@@ -61,9 +62,11 @@ export const AxiosServices = {
             // console.log("res",response)
             return response;
         } catch (error) {
-            console.log("api error", error)
+            console.log("api error", method, url, error?.response?.status ?? error?.message, JSON.stringify(error?.response?.data ?? null)?.slice(0, 300))
+            // The nurse stays signed in until this server ends her session; then she logs in again (phone number + OTP).
             if (error?.response?.data?.message === 'Nurse not found') {
                 await AsyncStorage.removeItem("token");
+                await forgetCradlewell();
                 router.replace('/(auth)');
             }
             if (
@@ -73,11 +76,13 @@ export const AxiosServices = {
                     error.response?.data?.message === "Token expired")
             ) {
                 await AsyncStorage.removeItem("token");
+                await forgetCradlewell();
                 Toast.show({
                     type: "info",
                     text1: "Session Expired",
                     text2: "Please login again to continue.",
                 });
+                router.replace('/(auth)');
 
 
             }

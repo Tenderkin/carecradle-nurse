@@ -82,12 +82,12 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                     setError(null);
                 }}
                 className="flex-1 justify-center"
-                style={{ backgroundColor: "rgba(0,0,0,0.4)" }}
+                style={{ backgroundColor: "rgba(37,35,50,0.3)" }}
             >
                 {/* Inner modal */}
                 <TouchableWithoutFeedback>
                     <View style={{ rowGap: 20, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
-                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-nunito-medium'>{title}</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-jakarta-medium'>{title}</Text>
 
                         <View>
                             <OtpInputBox
@@ -102,20 +102,20 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                             />
 
                             {error && (
-                                <Text style={{ fontSize: normalizeFont(12), marginLeft: 48, marginTop: 8 }} className="text-[#DE1616] font-nunito-medium">* {error}</Text>
+                                <Text style={{ fontSize: normalizeFont(12), marginLeft: 48, marginTop: 8 }} className="text-[#C34C58] font-jakarta-medium">* {error}</Text>
                             )}
                         </View>
 
-                        <TouchableOpacity disabled={loading} onPress={() => onSubmit(otp)} className="bg-[#5F47FF] rounded-md">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito py-3 text-center">Confirm</Text>
+                        <TouchableOpacity disabled={loading} onPress={() => onSubmit(otp)} className="bg-[#5E49FE] rounded-xl">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta py-3 text-center">Confirm</Text>
                         </TouchableOpacity>
 
-                        {title !== 'Enter OTP For Check-In.' && (
+                        {title !== 'Enter OTP For Check-In.' && handleResend && (
                             timer > 0 ? (
-                                <Text style={{ fontSize: normalizeFont(9.5) }} className="text-center font-nunito">{timer}s</Text>
+                                <Text style={{ fontSize: normalizeFont(9.5) }} className="text-center font-jakarta">{timer}s</Text>
                             ) : (
                                 <TouchableOpacity onPress={handleResendClick}>
-                                    <Text style={{ fontSize: normalizeFont(9.5) }} className="font-nunito text-center">RESEND</Text>
+                                    <Text style={{ fontSize: normalizeFont(9.5) }} className="font-jakarta text-center">RESEND</Text>
                                 </TouchableOpacity>
                             )
                         )}

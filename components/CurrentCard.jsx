@@ -1,5 +1,5 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { AntDesign } from './Icon';
+import { MaterialIcons } from './Icon';
 import dayjs from 'dayjs';
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import * as ImagePicker from 'expo-image-picker';
@@ -286,27 +286,27 @@ const CurrentCard = ({ data, fetchAttendance }) => {
     return (
         <>
             <View className='bg-white rounded-xl p-4 shadow-black shadow-md'>
-                <TouchableOpacity onPress={handleMaps} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#ECEEFF] rounded-xl py-5 px-6 w-full'>
+                <TouchableOpacity onPress={handleMaps} style={{ marginBottom: 15 }} className='gap-y-4 bg-[#DEE5FF] rounded-xl py-5 px-6 w-full'>
                     <View>
                         <View className='flex-row justify-between items-center'>
-                            <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data.userName}</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='font-jakarta-medium'>{data.userName}</Text>
                             <Text
                                 style={{ fontSize: normalizeFont(9.5) }}
-                                className="text-[#5F47FF] font-nunito mt-2"
+                                className="text-[#5E49FE] font-jakarta mt-2"
                             >
                                 (Tap to open Maps)
                             </Text>
                         </View>
-                        <Text style={{ fontSize: normalizeFont(12) }} className='text-[#252525] font-nunito'>Service - {data.packageName}</Text>
+                        <Text style={{ fontSize: normalizeFont(12) }} className='text-[#25283D] font-jakarta'>Service - {data.packageName}</Text>
                     </View>
                     <View className='gap-y-2'>
                         <View className='flex-row items-center gap-x-3'>
-                            <AntDesign name="clockcircle" size={15} color="#252525" />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito text-[#252525]'>{data.timeSlot}</Text>
+                            <AntDesign name="clockcircle" size={15} color="#5E49FE" />
+                            <Text style={{ fontSize: normalizeFont(10) }} className='font-jakarta text-[#25283D]'>{data.timeSlot}</Text>
                         </View>
                         <View className='flex-row items-start gap-x-3'>
-                            <LocationIcon size={17} color='#252525' />
-                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#252525]'>{data.address}</Text>
+                            <LocationIcon size={17} color='#5E49FE' />
+                            <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-jakarta text-[#25283D]'>{data.address}</Text>
                         </View>
                     </View>
                 </TouchableOpacity>
@@ -315,11 +315,11 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                         <View className='flex-row mb-2 items-center justify-between'>
                             {data?.isCheckInCompleted && data?.isCheckoutCompleted ? (
                                 <View className='flex-row items-center gap-x-1'>
-                                    <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>You checked out at</Text>
-                                    <Text style={{ color: '#5E36F5', fontSize: normalizeFont(14) }} className='font-nunito-medium'>{data?.checkOutTime} </Text>
+                                    <Text style={{ fontSize: normalizeFont(14) }} className='font-jakarta-medium'>You checked out at</Text>
+                                    <Text style={{ color: '#5E49FE', fontSize: normalizeFont(14) }} className='font-jakarta-medium'>{data?.checkOutTime} </Text>
                                 </View>
                             ) : (
-                                <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium'>Start Your Shift</Text>
+                                <Text style={{ fontSize: normalizeFont(14) }} className='text-[#25283D] font-jakarta-medium'>Start Your Shift</Text>
                             )}
                             {!data?.isReviewSubmitted && (
                                 <TouchableOpacity disabled={!(data?.isCheckInCompleted && data?.isCheckoutCompleted)} onPress={() => router.navigate({
@@ -330,12 +330,12 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                                         dateId: data?.dateId
                                     }
                                 })}>
-                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#d1d5db' : '#5F47FF', fontSize: normalizeFont(12) }} className='font-nunito-semibold'>Add Review</Text>
+                                    <Text style={{ color: !(data?.isCheckInCompleted && data?.isCheckoutCompleted) ? '#E5E8F2' : '#5E49FE', fontSize: normalizeFont(12) }} className='font-jakarta-semibold'>Add Review</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
                         {!(data?.isCheckInCompleted && data?.isCheckoutCompleted) && (
-                            <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito text-[#4F4F4F]'>*Check in 10 mins before slot time.</Text>
+                            <Text style={{ fontSize: normalizeFont(12) }} className='font-jakarta text-[#646B7D]'>*Check in 10 mins before slot time.</Text>
                         )}
                     </View>
 
@@ -344,16 +344,16 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             setSubId(data?.subscriptionId);
                             setDateId(data?.dateId);
                             generateCheckOutOtp(data?.subscriptionId, data?.dateId);
-                        }} className=" flex-1  rounded-md" style={{ backgroundColor: !data?.isCheckInCompleted || data?.isCheckoutCompleted ? '#d3d3d3' : '#5F47FF' }}>
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium py-3 text-center">Check Out</Text>
+                        }} className=" flex-1  rounded-xl" style={{ backgroundColor: !data?.isCheckInCompleted || data?.isCheckoutCompleted ? '#E5E8F2' : '#5E49FE' }}>
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta-medium py-3 text-center">Check Out</Text>
                         </TouchableOpacity>
                         <TouchableOpacity disabled={data?.isCheckInCompleted} onPress={() => {
                             setSubId(data?.subscriptionId);
                             setDateId(data?.dateId);
                             setCheckInOtpModalVisible(true)
                         }
-                        } style={{ backgroundColor: data?.isCheckInCompleted ? '#d3d3d3' : '#5F47FF' }} className="flex-1 rounded-md">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium py-3 text-center">Check In</Text>
+                        } style={{ backgroundColor: data?.isCheckInCompleted ? '#E5E8F2' : '#5E49FE' }} className="flex-1 rounded-xl">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta-medium py-3 text-center">Check In</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -365,14 +365,14 @@ const CurrentCard = ({ data, fetchAttendance }) => {
                             handleForceCheckIn(data?.isForceCheckin, data?.subscriptionId, data?.dateId);
                         }}
                             // disabled={data?.isForceCheckin}
-                            // style={{ borderColor: data?.isForceCheckin ? '#d3d3d3' : '#5F47FF' }}
-                            className="bg-white border border-[#5F47FF] flex-1 rounded-md">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#5F47FF] font-nunito-medium py-3 text-center">{data?.isForceCheckin ? 'Force Check Out' : 'Force Check In'}</Text>
+                            // style={{ borderColor: data?.isForceCheckin ? '#E5E8F2' : '#6488FF' }}
+                            className="bg-white border border-[#5E49FE] flex-1 rounded-xl">
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#5E49FE] font-jakarta-medium py-3 text-center">{data?.isForceCheckin ? 'Force Check Out' : 'Force Check In'}</Text>
                         </TouchableOpacity>
                     )}
-                    <View className='flex-row bg-[#F6F6F6] py-2 px-4 rounded-md items-center gap-x-2'>
-                        <MaterialIcons name="camera-alt" size={14} color="black" />
-                        <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-nunito text-[#4F4F4F]'>Location capture / selfie at force check in</Text>
+                    <View className='flex-row bg-[#F7F8FC] py-2 px-4 rounded-xl items-center gap-x-2'>
+                        <MaterialIcons name="camera-alt" size={14} color="#5E49FE" />
+                        <Text style={{ fontSize: normalizeFont(10) }} className='flex-1 font-jakarta text-[#646B7D]'>Location capture / selfie at force check in</Text>
                     </View>
                 </View>
             </View>

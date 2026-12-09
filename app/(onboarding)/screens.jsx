@@ -1,4 +1,4 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
+import { AntDesign } from '../../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -45,7 +45,7 @@ const Screens = () => {
     }
     // console.log(screen);
     return (
-        <LinearGradient colors={["#6388FF", "#5F47FF"]}
+        <LinearGradient colors={["#6488FF", "#5E49FE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={{ paddingTop: insets.top, flex: 1, justifyContent: "space-evenly", paddingHorizontal: 24 }}>
@@ -53,11 +53,11 @@ const Screens = () => {
                 await AsyncStorage.setItem('onboarding', 'DONE');
                 router.replace('/(auth)');
             }}>
-                <Text style={{ textAlign: 'right', fontSize: normalizeFont(16) }} className='text-white font-nunito underline'>Skip</Text>
+                <Text style={{ textAlign: 'right', fontSize: normalizeFont(16) }} className='text-white font-jakarta underline'>Skip</Text>
             </TouchableOpacity>
             <View>
-                <Text style={{ fontSize: normalizeFont(36) }} className='text-white font-nunito-semibold mb-2'>{screenContent[screen - 1].heading}</Text>
-                <Text style={{ fontSize: normalizeFont(20) }} className='text-white font-nunito-medium'>{screenContent[screen - 1].subHeading}</Text>
+                <Text style={{ fontSize: normalizeFont(36) }} className='text-white font-jakarta-semibold mb-2'>{screenContent[screen - 1].heading}</Text>
+                <Text style={{ fontSize: normalizeFont(20) }} className='text-white font-jakarta-medium'>{screenContent[screen - 1].subHeading}</Text>
             </View>
             <Image contentFit='contain' style={{ height: width, width: width }} source={screenContent[screen - 1].imageSrc} />
             <View className='flex-row justify-end'>

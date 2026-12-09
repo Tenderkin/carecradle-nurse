@@ -1,286 +1,161 @@
-import Feather from '@expo/vector-icons/Feather';
+// Schedule: a month calendar of this nurse's Cradlewell visits (assigned, completed = both PINs confirmed, leave)
+// and the chosen day's visit below. Check in / Check out is on Home. The calendar icon picks another month.
+import { Feather } from '../../components/Icon';
 import dayjs from 'dayjs';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Dimensions, FlatList, Image, Platform, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
-import { Dropdown } from 'react-native-element-dropdown';
-import { RFValue } from 'react-native-responsive-fontsize';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
-import img from "../../assets/images/no_schedule.png";
-import SlotOptionIcon from '../../assets/SVGs/slotOption';
-import TimeIcon from '../../assets/SVGs/time';
-import LoadingModal from '../../components/modals/loading';
-import ModableModal from '../../components/modals/modable';
-import Notification from '../../components/Notification';
-import SlotCard from '../../components/SlotCard';
-import { useAuth } from '../../context/authcontext';
-import { AxiosServices } from '../../services/api';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { backupLabel, C, fs, onLeave, ScreenHeader, useMonth } from '../../components/ui';
+import { fmtTime } from '../../components/VisitCard';
 
-const Slots = () => {
-    const insets = useSafeAreaInsets();
-    const { width } = Dimensions.get('window');
-    const [slotLabel, setSlotLabel] = useState('All Slots');
-    const [timeLabel, setTimeLabel] = useState('Today');
-    const [data, setData] = useState([]);
-    const [reminders, setReminders] = useState([]);
-    const [dataLoading, setDataLoading] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-    const { count } = useAuth();
-    const [visible, setModalVisible] = useState(false);
+const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const done = (v) => !!(v?.checkedInAt && v?.checkedOutAt);
 
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
-
-    const slotOptions = [
-        { label: 'All Slots', value: 'All Slots' },
-        { label: 'Upcoming', value: 'Upcoming' },
-        { label: 'Completed', value: 'Completed' },
-    ];
-
-    const slotTimeOptions = [
-        { label: 'Today', value: 'Today' },
-        { label: 'Weekly', value: 'Weekly' },
-        { label: 'Monthly', value: 'Monthly' },
-    ];
-
-    const slotFetch = async (label = slotLabel) => {
-        try {
-            setDataLoading(true);
-            const res1 = await AxiosServices.request('/nurse/get-past-slots', 'GET');
-            const res2 = await AxiosServices.request('/nurse/get-upcomming-slots', 'GET');
-            const res3 = await AxiosServices.request('/nurse/get-today-slots', 'GET');
-            const res4 = await AxiosServices.request('/nurse/get-nurse-tomorrow-reminders', 'GET');
-            console.log(label, timeLabel);
-
-            if (res1?.status === 200 && res2?.status === 200 && res3?.status === 200) {
-                if (label === 'All Slots') {
-                    const combinedData = [...res1?.data?.previousSlots, ...res3?.data?.todaySlots, ...res2?.data?.upcomingSlots];
-                    setData(combinedData);
-                } else if (label === 'Upcoming') {
-                    setData(res2?.data?.upcomingSlots);
-                } else {
-                    setData(res1?.data?.previousSlots);
-                }
-            }
-            if (res4?.status === 200) setReminders(res4?.data?.reminders);
-        } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
-            console.log(err)
-        } finally {
-            setDataLoading(false);
-            setRefreshing(false);
-        }
-    };
-
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        slotFetch(slotLabel, timeLabel);
-    }, [slotLabel, timeLabel]);
-
-
-
-    useFocusEffect(useCallback(() => {
-        slotFetch();
-    }, []));
-
-    const filteredData = useMemo(() => {
-        try {
-            const today = dayjs();
-            return data.filter((item) => {
-                const slotDate = dayjs(item.date);
-                if (timeLabel === "Today") {
-                    return slotDate.isSame(today, "day");
-                } else if (timeLabel === "Weekly") {
-                    if (slotLabel === 'Upcoming' || slotLabel === 'All Slots') return slotDate.isAfter(today.subtract(1, "day")) && slotDate.isBefore(today.add(7, "day"));
-                    return slotDate.isAfter(today.subtract(7, "day")) && slotDate.isBefore(today.add(1, "day"));
-                } else if (timeLabel === "Monthly") {
-                    if (slotLabel === 'Upcoming' || slotLabel === 'All Slots') return slotDate.isAfter(today.subtract(1, "day")) && slotDate.isBefore(today.add(30, "day"));
-                    return slotDate.isAfter(today.subtract(30, "day")) && slotDate.isBefore(today.add(1, "day"));
-                }
-                return true;
-            }).sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf());
-        } catch (err) {
-            Toast.show({ type: 'error', text1: err || 'Error filtering data' })
-        }
-    }, [data, timeLabel, slotLabel]);
-
-    const handleSickLeaveSubmit = async (item) => {
-        try {
-            const formdata = new FormData();
-            formdata.append('subscriptionId', item.subscriptionId);
-            formdata.append('dateId', item.dateId);
-            const res = await AxiosServices.request('/nurse/apply-sick-leave', 'POST', formdata);
-            if (res?.status === 200) {
-                setModalVisible(true);
-                slotFetch();
-                // console.log(res?.data);
-            }
-        } catch (err) {
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
-            console.log(err);
-        }
-    }
-
-    // FlatList keyExtractor
-    const keyExtractor = (item, idx) => item?.dateId?.toString() || item?.id?.toString() || `${idx}`;
-
-    // FlatList item renderer
-    const renderSlotCard = useCallback(({ item }) => (
-        timeLabel === 'Today'
-            ? <SlotCard item={item} onSubmit={handleSickLeaveSubmit} />
-            : <SlotCard item={item} />
-    ), [timeLabel]);
-
+function Calendar({ month, setMonth, sel, setSel, visits, leaves, today }) {
+    const [picking, setPicking] = useState(false);
+    const first = dayjs(`${month}-01`);
+    const lead = (first.day() + 6) % 7; // Monday first
+    const cells = [...Array(lead).fill(null), ...Array.from({ length: first.daysInMonth() }, (_, i) => first.add(i, 'day').format('YYYY-MM-DD'))];
+    const months = [-2, -1, 0, 1, 2].map((k) => dayjs(`${today.slice(0, 7)}-01`).add(k, 'month').format('YYYY-MM'));
     return (
-        <View className='mx-6 gap-y-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-            <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
-                        <Feather name="chevron-left" size={24} color="black" />
-                    </TouchableOpacity>
-                    <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>Slots</Text>
-                </View>
-                <Notification count={count} />
+        <View className="bg-white rounded-2xl p-4 border" style={{ borderColor: C.border }}>
+            <View className="flex-row items-center justify-between mb-3">
+                <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">{first.format('MMMM YYYY')}</Text>
+                <TouchableOpacity accessibilityLabel="Choose a month" onPress={() => setPicking((p) => !p)} className="p-1">
+                    <Feather name="calendar" size={20} color={C.blue} />
+                </TouchableOpacity>
             </View>
-            <View className='flex-row justify-between gap-x-12'>
-                <Dropdown
-                    data={slotOptions}
-                    style={{
-                        flex: 1,
-                        borderRadius: 99,
-                        backgroundColor: '#ECEEFF',
-                        paddingHorizontal: 20,
-                        paddingVertical: 14
-                    }}
-                    placeholderStyle={{
-                        color: '#252525',
-                        fontSize: normalizeFont(12),
-                        fontFamily: 'nunitoMedium'
-                    }}
-                    selectedTextStyle={{
-                        color: '#252525',
-                        fontSize: normalizeFont(12),
-                        marginLeft: 12,
-                        textAlign: 'center',
-                        fontFamily: 'nunitoMedium'
-                    }}
-                    itemContainerStyle={{
-                        margin: 4
-                    }}
-                    containerStyle={{
-                        marginTop: 4,
-                        padding: 8,
-                        backgroundColor: '#5F47FF',
-                        borderRadius: 16
-                    }}
-                    activeColor="#5F47FF"
-                    labelField='label'
-                    valueField='value'
-                    value={slotLabel}
-                    renderLeftIcon={() => <SlotOptionIcon />}
-                    renderRightIcon={() => null}
-                    onChange={(item) => {
-                        setSlotLabel(item.value);
-                        slotFetch(item.value);
-                    }}
-                    renderItem={(item) => (
-                        <>
-                            {item.label !== slotLabel && (
-                                <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
-                                    {item.label}
-                                </Text>
-                            )}
-                        </>
-                    )}
-                />
-                <Dropdown
-                    data={slotTimeOptions}
-                    style={{
-                        flex: 1,
-                        borderRadius: 99,
-                        backgroundColor: '#ECEEFF',
-                        paddingHorizontal: 20,
-                        paddingVertical: 14,
-                        alignItems: "flex-start"
-                    }}
-                    placeholderStyle={{
-                        color: '#252525',
-                        fontSize: normalizeFont(12),
-                        fontFamily: 'nunitoMedium'
-                    }}
-                    selectedTextStyle={{
-                        color: '#252525',
-                        fontSize: normalizeFont(12),
-                        marginLeft: 12,
-                        textAlign: 'center',
-                        fontFamily: 'nunitoMedium'
-                    }}
-                    itemContainerStyle={{
-                        margin: 4
-                    }}
-                    containerStyle={{
-                        marginTop: 4,
-                        padding: 8,
-                        backgroundColor: '#5F47FF',
-                        borderRadius: 16
-                    }}
-                    activeColor="#5F47FF"
-                    labelField='label'
-                    valueField='value'
-                    value={timeLabel}
-                    renderLeftIcon={() => <Feather name="chevron-down" size={24} color="black" />}
-                    renderRightIcon={() => null}
-                    onChange={(item) => {
-                        setTimeLabel(item.value);
-                        slotFetch(slotLabel);
-                    }}
-                    renderItem={(item) => (
-                        <>
-                            {item.label !== timeLabel && (
-                                <Text style={{ fontSize: normalizeFont(12) }} className="bg-[#ECEEFF] flex-1 rounded-full font-nunito-medium text-center py-3">
-                                    {item.label}
-                                </Text>
-                            )}
-                        </>)
-                    }
-                />
-            </View>
-            {reminders.length > 0 && (
-                <View className='flex-row relative border border-[#5F47FF] overflow-hidden rounded-xl p-6 bg-white'>
-                    <TimeIcon color='#5F47FF' />
-                    <Image style={{ height: width * 0.25, resizeMode: 'contain' }} className='absolute left-16' source={require('../../assets/images/reminderBg.png')} />
-                    <View className='-mt-1 px-4'>
-                        <Text style={{ fontSize: normalizeFont(14) }} className='font-nunito-medium'>Reminder</Text>
-                        <Text style={{ fontSize: normalizeFont(10) }} className='font-nunito'>{reminders[0]?.message}</Text>
-                    </View>
+            {picking && (
+                <View className="flex-row flex-wrap gap-2 mb-3">
+                    {months.map((m) => (
+                        <TouchableOpacity key={m} onPress={() => { setMonth(m); setPicking(false); }} className="rounded-full px-3 py-1"
+                            style={{ backgroundColor: m === month ? C.button : C.lavender }}>
+                            <Text style={{ fontSize: fs(12), color: m === month ? C.buttonText : C.blue }} className="font-jakarta-medium">{dayjs(`${m}-01`).format('MMM YYYY')}</Text>
+                        </TouchableOpacity>
+                    ))}
                 </View>
             )}
-
-            {filteredData.length === 0 ?
-                <View className="flex-1 justify-center items-center">
-                    <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
-                    <Text style={{ fontSize: normalizeFont(14) }} className='text-[#252525] font-nunito-medium my-5'>No Slots Available</Text>
-                </View>
-                :
-                <FlatList
-                    data={filteredData}
-                    keyExtractor={keyExtractor}
-                    renderItem={renderSlotCard}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#5F47FF']} />}
-                    contentContainerStyle={{
-                        paddingBottom: 30,
-                    }}
-                    showsVerticalScrollIndicator={false}
-                />
-            }
-            <LoadingModal loadingModalVisible={dataLoading} />
-            <ModableModal visible={visible} onSubmit={() => setModalVisible(false)} title={'Your Sick Leave Request Is Submitted.'} description="Thank you. We'll update you once your request is processed. Wishing you a quick recovery." btnOneTitle='OK' />
+            <View className="flex-row flex-wrap">
+                {WD.map((d, i) => (
+                    <View key={`w${i}`} style={{ width: `${100 / 7}%` }} className="items-center pb-2">
+                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{d}</Text>
+                    </View>
+                ))}
+                {cells.map((d, i) => {
+                    if (!d) return <View key={`e${i}`} style={{ width: `${100 / 7}%` }} />;
+                    const v = visits.find((x) => x.date === d);
+                    const leave = !v && onLeave(leaves, d);
+                    const selected = d === sel;
+                    const bg = done(v) ? C.greenBg : v ? C.lavender : leave ? C.leaveBg : selected ? C.soft : 'transparent';
+                    const fg = done(v) ? C.green : v ? C.blue : leave ? C.leave : C.muted;
+                    return (
+                        <View key={d} style={{ width: `${100 / 7}%`, padding: 3 }}>
+                            <TouchableOpacity onPress={() => setSel(d)}
+                                style={{ backgroundColor: bg, height: 44, borderRadius: 12, borderWidth: selected ? 1 : 0, borderColor: C.selBorder }}
+                                className="items-center justify-center"
+                                accessibilityLabel={`${dayjs(d).format('D MMMM')}${done(v) ? ', completed' : v ? ', visit' : leave ? ', leave' : ''}`}>
+                                <Text style={{ fontSize: fs(15), color: fg }} className={v || leave || d === today ? 'font-jakarta-semibold' : 'font-jakarta'}>{Number(d.slice(8))}</Text>
+                                {(v || leave) && <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 2, backgroundColor: done(v) ? C.dotDone : v ? '#5E49FE' : C.dotLeave }} />}
+                            </TouchableOpacity>
+                        </View>
+                    );
+                })}
+            </View>
+            <View className="flex-row justify-center gap-x-5 mt-3">
+                {[['Assigned', C.dotAssigned], ['Completed', C.dotDone], ['Leave', C.dotLeave]].map(([k, c]) => (
+                    <View key={k} className="flex-row items-center gap-x-2">
+                        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c }} />
+                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{k}</Text>
+                    </View>
+                ))}
+            </View>
         </View>
-    )
+    );
 }
 
-export default Slots;
+// The chosen day's visit: status, shift, family, care, time, area; View visit details shows the check-in / check-out times.
+function DayCard({ v, today }) {
+    const [open, setOpen] = useState(false);
+    const [label, colour] = done(v) ? ['Completed', C.green] : v.checkedInAt ? ['On shift', C.green]
+        : v.date < today ? ['Not checked in', C.red] : ['Scheduled', C.blue];
+    return (
+        <View className="bg-white rounded-2xl p-5 gap-y-3 border" style={{ borderColor: C.border }}>
+            <View className="flex-row justify-between items-center">
+                <Text style={{ fontSize: fs(13), color: colour }} className="font-jakarta-medium">{label}</Text>
+                <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{backupLabel(v)}{v.end <= v.start ? 'Night shift' : 'Day shift'}</Text>
+            </View>
+            <Text style={{ fontSize: fs(20), color: C.text }} className="font-jakarta-semibold">{v.family}</Text>
+            <Text style={{ fontSize: fs(14), color: C.muted }} className="font-jakarta">{v.care}</Text>
+            <View className="flex-row items-center gap-x-3">
+                <Feather name="clock" size={16} color={C.blue} />
+                <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta">{fmtTime(v.start)} – {fmtTime(v.end)}</Text>
+            </View>
+            {!!v.area && (
+                <View className="flex-row items-center gap-x-3">
+                    <Feather name="map-pin" size={16} color={C.blue} />
+                    <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta">{v.area}</Text>
+                </View>
+            )}
+            {open && (
+                <View className="flex-row rounded-xl px-4 py-3" style={{ backgroundColor: C.soft }}>
+                    {[['Check-in', v.checkedInAt], ['Check-out', v.checkedOutAt]].map(([k, t]) => (
+                        <View key={k} className="flex-1 gap-y-1">
+                            <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{k}</Text>
+                            <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta-bold">{t ? fmtTime(t) : '—'}</Text>
+                        </View>
+                    ))}
+                </View>
+            )}
+            <View style={{ height: 1, backgroundColor: C.border }} className="my-1" />
+            <TouchableOpacity onPress={() => setOpen((o) => !o)} style={{ backgroundColor: C.details }}
+                className="rounded-xl flex-row items-center justify-center gap-x-2 py-3">
+                <Text style={{ fontSize: fs(15), color: '#FFFFFF' }} className="font-jakarta-semibold">{open ? 'Hide visit details' : 'View visit details'}</Text>
+                <Feather name={open ? 'chevron-up' : 'chevron-right'} size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+        </View>
+    );
+}
+
+export default function Schedule() {
+    const params = useLocalSearchParams(); // date=YYYY-MM-DD when opened from Home or Attendance
+    const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
+    const [sel, setSel] = useState(null);
+    useEffect(() => {
+        if (/^\d{4}-\d\d-\d\d$/.test(params.date ?? '')) { setMonth(params.date.slice(0, 7)); setSel(params.date); }
+    }, [params.date]);
+    const { data, error, load } = useMonth(month);
+    const [refreshing, setRefreshing] = useState(false);
+    const today = data?.now?.date ?? dayjs().format('YYYY-MM-DD');
+    const visits = data?.visits ?? [];
+    // Chosen day: the tapped day, else today if it is in this month, else the month's first visit, else the 1st.
+    const day = sel?.startsWith(month) ? sel : today.startsWith(month) ? today : visits[0]?.date ?? `${month}-01`;
+    const visit = visits.find((v) => v.date === day);
+    const leave = !visit && onLeave(data?.leaves, day);
+
+    const onRefresh = useCallback(() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }, [load]);
+
+    return (
+        <View className="flex-1" style={{ backgroundColor: C.page }}>
+            <ScreenHeader title="Schedule" />
+            <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} />}>
+                <View className="mx-5 gap-y-5">
+                    <Calendar month={month} setMonth={setMonth} sel={day} setSel={setSel} visits={visits} leaves={data?.leaves} today={today} />
+                    {!data && !error && <ActivityIndicator size="large" color={C.blue} />}
+                    {!data && !!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
+                    {data && (
+                        <View className="gap-y-3">
+                            <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">{dayjs(day).format('dddd, D MMMM')}</Text>
+                            {visit ? <DayCard key={day} v={visit} today={today} /> : (
+                                <View className="bg-white rounded-2xl p-5 gap-y-1 border" style={{ borderColor: C.border }}>
+                                    <Text style={{ fontSize: fs(15), color: leave ? C.leave : C.text }} className="font-jakarta-semibold">{leave ? 'On leave' : 'No visit'}</Text>
+                                    <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{leave ? leave.reason : 'No visit is scheduled on this day.'}</Text>
+                                </View>
+                            )}
+                        </View>
+                    )}
+                </View>
+            </ScrollView>
+        </View>
+    );
+}

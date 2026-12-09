@@ -1,0 +1,100 @@
+// The Cradlewell server (EXPO_PUBLIC_CRADLEWELL_URL): this nurse's visits, check-in / check-out with the family's PIN,
+// and phone notifications (new visits, reminders 30 minutes before a shift starts or ends).
+// Sign-in stays on this app's own server (EXPO_PUBLIC_URL). Its sign-in ("token") is handed to POST /api/app/nurse/link,
+// which answers a Cradlewell sign-in, kept here as "cw-token", when her mobile number and email match a Cradlewell nurse
+// and her account is approved on this app's server. Until then she sees only AccessGate (see app/(tabs)/_layout.jsx).
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { expoPushToken } from '../utils/registernotification';
+
+const BASE = (process.env.EXPO_PUBLIC_CRADLEWELL_URL ?? '').replace(/\/$/, '');
+const KEY = 'cw-token';
+const failure = (message, status = 0) => Object.assign(new Error(message), { status });
+
+async function send(path, { method = 'GET', body, token } = {}) {
+    if (!BASE) throw failure('The Cradlewell server address is not set (EXPO_PUBLIC_CRADLEWELL_URL).');
+    let r;
+    try {
+        r = await fetch(`${BASE}/api${path}`, {
+            method,
+            headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+            ...(body && { body: JSON.stringify(body) }),
+        });
+    } catch {
+        throw failure('Could not reach Cradlewell. Check your internet connection.');
+    }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw failure(data.error || `Cradlewell answered ${r.status}.`, r.status);
+    return data;
+}
+
+// The phone's Expo push token goes to Cradlewell, for notifications. Optional: visits work without it.
+async function registerPhone(token) {
+    try {
+        await send('/app/nurse/device', { method: 'POST', token, body: { pushToken: await expoPushToken() } });
+    } catch (e) {
+        console.log('Cradlewell notifications not set up:', e.message);
+    }
+}
+
+// The Cradlewell sign-in: the saved one, or a new one from this app's sign-in (fresh: the saved one has ended).
+async function signIn(fresh = false) {
+    if (!fresh) {
+        const saved = await AsyncStorage.getItem(KEY);
+        if (saved) return saved;
+    }
+    const own = await AsyncStorage.getItem('token');
+    if (!own) throw failure('Please sign in again.', 401);
+    const phone = await AsyncStorage.getItem('userPhoneNumber');
+    const { nurse } = await send('/app/nurse/link', { method: 'POST', body: { token: own, phone } });
+    await AsyncStorage.setItem(KEY, nurse.token);
+    registerPhone(nurse.token);
+    return nurse.token;
+}
+
+// A request with the Cradlewell sign-in. When that sign-in has ended (401), it is made again once.
+async function withSignIn(path, init) {
+    try {
+        return await send(path, { ...init, token: await signIn() });
+    } catch (e) {
+        if (e.status !== 401) throw e;
+        return send(path, { ...init, token: await signIn(true) });
+    }
+}
+
+let phoneSaved = false;
+// { nurse, now: { date, time }, done, visits: [{ bookingId, date, start, end, family, familyPhone, address, care,
+//   coverFor, step: 'check-in' | 'check-out' | 'done', open, opensAt, checkedInAt, checkedOutAt }] }
+export async function getVisits() {
+    const data = await withSignIn('/app/nurse/visits');
+    if (!phoneSaved) { phoneSaved = true; registerPhone(await AsyncStorage.getItem(KEY)); } // once per app start
+    return data;
+}
+
+// One month (YYYY-MM) for Schedule and Attendance: { now, month, visits: [{ bookingId, date, start, end, family, care,
+//   area, coverFor, checkedInAt, checkedOutAt, checkedOutOn }], leaves: [{ from, to, kind, reason }] }
+export const getMonth = (month) => withSignIn(`/app/nurse/month?month=${month}`);
+
+// The PIN the family gives the nurse. Answers { ok: true } (shift started / ended) or { ok: false, error } (wrong PIN).
+export const checkPin = ({ bookingId, date, step, pin }) => withSignIn('/app/nurse/check', { method: 'POST', body: { bookingId, date, step, pin } });
+
+// On sign-out or a new sign-in: the next request links again.
+export const forgetCradlewell = () => AsyncStorage.removeItem(KEY);
+
+// When the app opens: signs in to Cradlewell again, so approval and the mobile number + email match are checked each time.
+// Answers { ok: true } or { ok: false, kind, message }: kind 'pending' (waiting for approval), 'unmatched' (no Cradlewell
+// nurse with her mobile number and email), 'signin' (this app's sign-in has ended) or 'offline'. Offline with an earlier
+// approved sign-in still opens the app.
+export async function checkAccess() {
+    try {
+        await signIn(true);
+        return { ok: true };
+    } catch (e) {
+        if (e.status === 403 || e.status === 404) {
+            await forgetCradlewell();
+            return { ok: false, kind: e.status === 403 ? 'pending' : 'unmatched', message: e.message };
+        }
+        if (e.status === 401) return { ok: false, kind: 'signin', message: e.message };
+        if (await AsyncStorage.getItem(KEY)) return { ok: true };
+        return { ok: false, kind: 'offline', message: e.message };
+    }
+}

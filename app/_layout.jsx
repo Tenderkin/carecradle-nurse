@@ -22,10 +22,11 @@ import '../global.css';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    nunito: require('../assets/fonts/Nunito-Regular.ttf'),
-    nunitoMedium: require('../assets/fonts/Nunito-Medium.ttf'),
-    nunitoSemiBold: require('../assets/fonts/Nunito-SemiBold.ttf'),
-    nunitoBold: require('../assets/fonts/Nunito-Bold.ttf'),
+    // Plus Jakarta Sans (the design spec), used through the font-jakarta classes.
+    jakarta: require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
+    jakartaMedium: require('@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'),
+    jakartaSemiBold: require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
+    jakartaBold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
     fira: require('../assets/fonts/FiraCode-Regular.ttf'),
     arvo: require('../assets/fonts/Arvo-Regular.ttf')
 
@@ -57,7 +58,7 @@ export default function RootLayout() {
 
   if (!loaded) {
     return (
-      <LinearGradient colors={["#6388FF", "#5F47FF"]}
+      <LinearGradient colors={["#6488FF", "#5E49FE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -84,7 +85,7 @@ export default function RootLayout() {
                 <Stack.Screen name='(others)' />
               </Stack>
               <NetworkModal />
-              <StatusBar style="dark" backgroundColor='white' />
+              <StatusBar style="dark" />
             </NotificationProvider>
           </AuthProvider>
           <Toast position="bottom" />

@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     footerText: {
         fontSize: 12,
         fontWeight: "400",
-        color: "#aaa",
+        color: "#646B7D",
         alignSelf: "center",
         textAlign: "center",
     },
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
         fontFamily: "Arvo",
         fontWeight: "500",
         fontSize: 12,
-        color: "#4da6ff",
+        color: "#5E49FE",
         textDecorationLine: "underline",
         paddingTop: 2,
         alignSelf: "center",

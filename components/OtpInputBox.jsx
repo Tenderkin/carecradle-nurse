@@ -94,7 +94,7 @@ const OtpInputBox = ({
                     keyboardType="numeric"
                     inputMode="numeric"
                     style={{ width: 46, height: 42, fontSize: normalizeFont(14) }}
-                    className={`text-center font-nunito-semibold rounded-lg border border-[#4D6C1F]`}
+                    className={`text-center font-jakarta-semibold rounded-lg border border-[#23864D]`}
                 />
             ))}
         </View>

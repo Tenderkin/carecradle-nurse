@@ -43,11 +43,11 @@ const Countdown = () => {
     return (
         <View className='flex-1 justify-center'>
             <View className='flex-1 justify-center mt-12 items-center'>
-                <Text style={{ fontSize: normalizeFont(26) }} className='font-nunito text-center tracking-[3px]'>SOS Call Triggered</Text>
-                <Text style={{ fontSize: normalizeFont(102) }} className='text-[#DE1616] text-center font-nunito-semibold'>{timer}</Text>
+                <Text style={{ fontSize: normalizeFont(26) }} className='font-jakarta text-center tracking-[3px]'>SOS Call Triggered</Text>
+                <Text style={{ fontSize: normalizeFont(102) }} className='text-[#C34C58] text-center font-jakarta-semibold'>{timer}</Text>
             </View>
-            <TouchableOpacity onPress={() => router.back()} className='bg-[#DE1616] mb-12 p-3 mx-5 rounded-md'>
-                <Text style={{ fontSize: normalizeFont(12) }} className='text-white font-nunito-medium text-center'>Cancel</Text>
+            <TouchableOpacity onPress={() => router.back()} className='bg-[#C34C58] mb-12 p-3 mx-5 rounded-xl'>
+                <Text style={{ fontSize: normalizeFont(12) }} className='text-white font-jakarta-medium text-center'>Cancel</Text>
             </TouchableOpacity>
         </View>
     )

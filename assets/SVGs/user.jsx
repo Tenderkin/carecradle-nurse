@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg";
 
-const UserIcon = ({ size = 24, color = "black", ...props }) => (
+const UserIcon = ({ size = 24, color = "#5E49FE", ...props }) => (
     <Svg
         {...props}
         xmlns="http://www.w3.org/2000/svg"

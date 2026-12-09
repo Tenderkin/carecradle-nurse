@@ -34,7 +34,8 @@ export const NotificationProvider = ({ children }) => {
 
             if (Platform.OS === 'android') {
                 const data = response?.notification?.request?.content?.data;
-                if (data?.type === "slotReminder") {
+                // Cradlewell: a new visit opens Slots; a check-in / check-out reminder opens Attendance (today's visits).
+                if (data?.type === "slotReminder" || data?.kind === 'new') {
                     router.replace('/slots');
                 }
                 else {
@@ -44,8 +45,8 @@ export const NotificationProvider = ({ children }) => {
         });
 
         return () => {
-            if (notificationListener.current) Notifications.removeNotificationSubscription(notificationListener.current);
-            if (responseListener.current) Notifications.removeNotificationSubscription(responseListener.current)
+            notificationListener.current?.remove();
+            responseListener.current?.remove();
         };
     }, []);
 

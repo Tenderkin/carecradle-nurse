@@ -1,6 +1,6 @@
 import Svg, { Path } from "react-native-svg"
 
-const WrongIcon = ({ size = 10, color = "#DE1616", ...props }) => {
+const WrongIcon = ({ size = 10, color = "#C34C58", ...props }) => {
 
     return (
         <Svg

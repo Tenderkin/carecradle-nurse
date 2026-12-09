@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import { Feather } from '../../components/Icon';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -237,10 +237,10 @@ const Reason = () => {
                 header: () => (
                     <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
                         <View className="flex-row items-center">
-                            <TouchableOpacity onPress={() => router.back()} className="bg-[#ECEEFF] mr-6 rounded-full p-2">
-                                <Feather name="chevron-left" size={24} color="black" />
+                            <TouchableOpacity onPress={() => router.back()} className="bg-[#DEE5FF] mr-6 rounded-full p-2">
+                                <Feather name="chevron-left" size={24} color="#5E49FE" />
                             </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#252525] font-nunito-medium'>{headerTxt || ''}</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#25283D] font-jakarta-medium'>{headerTxt || ''}</Text>
                         </View>
                     </View>
                 )
@@ -256,8 +256,8 @@ const Reason = () => {
                             setChecked(option);
                             setOtherOption(otherOptions[headerTxt] ? otherOptions[headerTxt][0] : null);
                         }} className='flex-row items-center gap-x-1'>
-                            <RadioButton.Android onPress={() => setChecked(option)} color='#5F47FF' value={option} status={checked === option ? 'checked' : 'unchecked'} />
-                            <Text style={{ fontSize: normalizeFont(12) }} className='font-nunito'>{option}</Text>
+                            <RadioButton.Android onPress={() => setChecked(option)} color='#5E49FE' value={option} status={checked === option ? 'checked' : 'unchecked'} />
+                            <Text style={{ fontSize: normalizeFont(12) }} className='font-jakarta'>{option}</Text>
                         </TouchableOpacity>
                     ))}
                     {checked === 'Other (please specify)' && (
@@ -266,18 +266,18 @@ const Reason = () => {
                                 <TouchableOpacity onPress={() => {
                                     setOtherOption(option);
                                     setText('');
-                                }} key={idx} style={otherOption === option ? { borderColor: '#5F47FF', borderWidth: 1, backgroundColor: '#ECEEFF' } : { backgroundColor: '#ECEEFF' }} className='bg-[#F6F6F6] items-center p-3 rounded-full'>
-                                    <Text style={otherOption === option ? { color: '#5F47FF', fontSize: normalizeFont(10) } : { color: '#252525', fontSize: normalizeFont(10) }} className='font-nunito px-2'>{option}</Text>
+                                }} key={idx} style={otherOption === option ? { borderColor: '#5E49FE', borderWidth: 1, backgroundColor: '#DEE5FF' } : { backgroundColor: '#DEE5FF' }} className='bg-[#F7F8FC] items-center p-3 rounded-full'>
+                                    <Text style={otherOption === option ? { color: '#5E49FE', fontSize: normalizeFont(10) } : { color: '#25283D', fontSize: normalizeFont(10) }} className='font-jakarta px-2'>{option}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>
                     )}
                     {checked === 'Other (please specify)' && (
                         <View className='mx-3 mt-3'>
-                            <Text style={{ fontSize: normalizeFont(16) }} className='mb-3 text-[#252525] font-nunito-medium'>Please Specify Here *</Text>
+                            <Text style={{ fontSize: normalizeFont(16) }} className='mb-3 text-[#25283D] font-jakarta-medium'>Please Specify Here *</Text>
                             <View
                                 style={{
-                                    backgroundColor: "#F6F6F6",
+                                    backgroundColor: "#F7F8FC",
                                     borderRadius: 10,
                                     height: 152,
                                     padding: 10,
@@ -294,18 +294,18 @@ const Reason = () => {
                                         flex: 1,
                                         textAlignVertical: "top", // keeps text starting at top
                                         fontSize: normalizeFont(12),
-                                        color: "#000",
-                                        fontFamily: 'nunitoMedium'
+                                        color: "#25283D",
+                                        fontFamily: 'jakartaMedium'
                                     }}
                                     placeholder="Type your reason..."
-                                    placeholderTextColor="#999"
+                                    placeholderTextColor="#646B7D"
                                 />
                                 <Text
                                     style={{
                                         alignSelf: "flex-end",
-                                        color: "#999",
+                                        color: "#646B7D",
                                         fontSize: normalizeFont(12),
-                                        fontFamily: 'nunitoMedium'
+                                        fontFamily: 'jakartaMedium'
                                     }}
                                 >
                                     {text.length}/500
@@ -313,7 +313,7 @@ const Reason = () => {
                             </View>
                         </View>
                     )}
-                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5F47FF] mt-12 rounded-md"><Text style={{ fontSize: normalizeFont(12) }} className="text-white font-nunito text-lg py-3 text-center">Submit</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={handleSubmit} disabled={isLoading} className="bg-[#5E49FE] mt-12 rounded-xl"><Text style={{ fontSize: normalizeFont(12) }} className="text-[#FFFFFF] font-jakarta text-lg py-3 text-center">Submit</Text></TouchableOpacity>
                 </ScrollView>
             </KeyboardAvoidingView>
             <LoadingModal loadingModalVisible={isLoading} />

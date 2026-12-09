@@ -1,7 +1,7 @@
 import * as React from "react"
 import Svg, { Path } from "react-native-svg"
 
-const WifiOffIcon = ({ size = 64, color = '#E31E25', ...props }) => (
+const WifiOffIcon = ({ size = 64, color = '#C34C58', ...props }) => (
     <Svg
         xmlns="http://www.w3.org/2000/svg"
         width={size}

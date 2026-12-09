@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import { Feather } from '../../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
@@ -99,16 +99,12 @@ const Verification = () => {
 
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
                 if (res?.status === 200) {
-                    if (res?.data?.isProfileSubmitted) {
-                        const token = await AsyncStorage.getItem('non-verified-token');
-                        if (token) await nurseVerify(token);
-                    }
+                    // For now Create profile is skipped: Cradlewell already has the nurse's details, and it decides access.
+                    const token = await AsyncStorage.getItem('non-verified-token');
+                    if (token) await nurseVerify(token);
                     await AsyncStorage.removeItem("verificationOtpExpiry");
                     setTimer(0);
-                    router.replace({
-                        pathname: res?.data?.isProfileSubmitted ? '(tabs)' : '/myprofile',
-                        params: { fromWhere: 'verification' }
-                    });
+                    router.replace('(tabs)');
                 }
             } catch (err) {
                 setInvalidOtp(err?.response?.data?.message || 'Network error');
@@ -146,8 +142,8 @@ const Verification = () => {
             <Stack.Screen options={{
                 header: () => (
                     <View className="flex-row mb-3" style={{ paddingTop: isAndroid ? insets.top + 30 : insets.top }}>
-                        <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#ECEEFF] rounded-full p-2">
-                            <Feather name="chevron-left" size={24} color="black" />
+                        <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#DEE5FF] rounded-full p-2">
+                            <Feather name="chevron-left" size={24} color="#5E49FE" />
                         </TouchableOpacity>
                     </View>
                 )
@@ -170,8 +166,8 @@ const Verification = () => {
                         source={require('../../assets/images/loginImage.png')}
                     />
                     <View className='mt-6'>
-                        <Text style={{ fontSize: normalizeFont(32) }} className="font-nunito-semibold text-center">OTP Verification</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="font-nunito text-center text-[#4F4F4F]">
+                        <Text style={{ fontSize: normalizeFont(32) }} className="font-jakarta-semibold text-center">OTP Verification</Text>
+                        <Text style={{ fontSize: normalizeFont(14) }} className="font-jakarta text-center text-[#646B7D]">
                             Enter the OTP sent to your mobile number to continue securely.
                         </Text>
                     </View>
@@ -189,10 +185,10 @@ const Verification = () => {
                             autoFocus
                         />
                         {errors.otp && touched.otp && (
-                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {errors.otp}</Text>
+                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#C34C58] font-jakarta-medium">* {errors.otp}</Text>
                         )}
                         {invalidOtp && (
-                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#DE1616] font-nunito-medium">* {invalidOtp}</Text>
+                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#C34C58] font-jakarta-medium">* {invalidOtp}</Text>
                         )}
                     </View>
 
@@ -200,7 +196,7 @@ const Verification = () => {
                         onPress={handleSubmit}
                         style={{ paddingVertical: isLoading ? 0 : 12 }}
                         disabled={isLoading}
-                        className="bg-[#5F47FF] w-full mt-14 justify-center items-center overflow-hidden rounded-md"
+                        className="bg-[#5E49FE] w-full mt-14 justify-center items-center overflow-hidden rounded-xl"
                     >
                         {isLoading ? (
                             <Image
@@ -209,21 +205,21 @@ const Verification = () => {
                                 style={{ height: 48, width: width }}
                             />
                         ) : (
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-white font-nunito-medium">Submit</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta-medium">Submit</Text>
                         )}
                     </TouchableOpacity>
 
                     {timer > 0 ? (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito">{`${timer}s`}</Text>
+                        <Text style={{ fontSize: normalizeFont(10) }} className="font-jakarta">{`${timer}s`}</Text>
                     ) : (
                         <TouchableOpacity onPress={handleResendOtp}>
-                            <Text style={{ fontSize: normalizeFont(10) }} className="font-nunito-medium">RESEND</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className="font-jakarta-medium">RESEND</Text>
                         </TouchableOpacity>
                     )}
                 </ScrollView>
             </KeyboardAvoidingView>
-            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, marginHorizontal: 24, backgroundColor: '#E31E25', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text style={{ fontSize: normalizeFont(16) }} className='font-nunito-medium text-white'>SOS</Text>
+            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, marginHorizontal: 24, backgroundColor: '#C34C58', position: 'absolute', top: width * 1.9, right: 0 }}>
+                <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-medium text-white'>SOS</Text>
             </TouchableOpacity>
             <ModableModal
                 visible={sosVisible}

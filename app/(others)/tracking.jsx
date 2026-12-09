@@ -1,5 +1,5 @@
-import Feather from '@expo/vector-icons/Feather';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Feather } from '../../components/Icon';
+import { MaterialIcons } from '../../components/Icon';
 import * as Device from "expo-device";
 import * as Location from "expo-location";
 import { router, useLocalSearchParams } from "expo-router";
@@ -95,7 +95,7 @@ const Tracking = () => {
     if (loading || !coordinates || !latitude || !longitude) {
         return (
             <View className="flex-1 items-center justify-center">
-                <ActivityIndicator size={'large'} color={'#5F47FF'} />
+                <ActivityIndicator size={'large'} color={'#5E49FE'} />
             </View>
         );
     }
@@ -118,8 +118,8 @@ const Tracking = () => {
                 style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}
             >
                 <View className="flex-row items-center gap-x-6">
-                    <TouchableOpacity onPress={() => router.back()} className=" bg-[#ECEEFF] rounded-full p-2">
-                        <Feather name="chevron-left" size={24} color="#5F47FF" />
+                    <TouchableOpacity onPress={() => router.back()} className=" bg-[#DEE5FF] rounded-full p-2">
+                        <Feather name="chevron-left" size={24} color="#5E49FE" />
                     </TouchableOpacity>
                 </View>
             </View>
@@ -137,12 +137,12 @@ const Tracking = () => {
             >
                 {/* Nurse Marker */}
                 <Marker anchor={{ x: 0.5, y: 1 }} coordinate={origin}>
-                    <NurseLocationIcon size={24} color="#5F47FF" />
+                    <NurseLocationIcon size={24} color="#5E49FE" />
                 </Marker>
 
                 {/* Patient Marker */}
                 <Marker anchor={{ x: 0.5, y: 1 }} coordinate={destination}>
-                    <LocationIcon size={24} color="#DE1616" />
+                    <LocationIcon size={24} color="#C34C58" />
                 </Marker>
 
                 {/* Route Directions */}
@@ -151,23 +151,23 @@ const Tracking = () => {
                     destination={destination}
                     apikey={"AIzaSyC9OcC9fR44l7EN2rZAcyfMihus-mPu_dQ"}
                     strokeWidth={4}
-                    strokeColor="#4a90e2"
+                    strokeColor="#5E49FE"
                     optimizeWaypoints={true}
                 />
             </MapView>
 
             {/* Floating User Details Card */}
             <View className="absolute bottom-20 bg-white px-6 py-4 left-4 right-4 rounded-2xl shadow-lg">
-                <Text style={{ fontSize: normalizeFont(14) }} className='text-lg font-nunito-medium mb-2'>User Details</Text>
-                <View className='flex-row gap-x-3 rounded-xl items-start bg-[#5F47FF] py-4 px-8'>
+                <Text style={{ fontSize: normalizeFont(14) }} className='text-lg font-jakarta-medium mb-2'>User Details</Text>
+                <View className='flex-row gap-x-3 rounded-xl items-start bg-[#5E49FE] py-4 px-8'>
                     <UserIcon color="#FFFFFF" />
                     <View className='gap-y-5 flex-1'>
                         <View>
-                            <Text style={{ fontSize: normalizeFont(14) }} className='text-white text-lg font-nunito-medium'>{userName}</Text>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='text-white font-nunito text-sm'>{address}</Text>
+                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#FFFFFF] text-lg font-jakarta-medium'>{userName}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#FFFFFF] font-jakarta text-sm'>{address}</Text>
                         </View>
                         <View className='flex-row gap-x-4 justify-between items-center'>
-                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-white font-nunito text-[#252525] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
+                            <Text style={{ fontSize: normalizeFont(10) }} className='bg-white font-jakarta text-[#25283D] flex-1 rounded-full py-2 px-6'>{phoneNumber}</Text>
                             <TouchableOpacity onPress={() => Linking.openURL(`tel:${phoneNumber}`)}>
                                 <MaterialIcons name="phone" size={20} color="#FFFFFF" />
                             </TouchableOpacity>
