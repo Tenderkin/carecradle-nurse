@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Keyboard, TextInput, View } from "react-native";
-import { RFValue } from "react-native-responsive-fontsize";
+import { M, RADIUS, T } from "./ui";
 
 const OtpInputBox = ({
     digits = 4,
@@ -10,28 +10,19 @@ const OtpInputBox = ({
     error = false,
     autoFocus = false,
 }) => {
-    const inputs = Array.from({ length: digits }, () => useRef(null));
+    // The digit boxes, filled in by their ref callbacks below (one list, not a hook per box).
+    const inputs = useRef([]);
+    const focusBox = (i) => inputs.current[i]?.focus();
 
-    // INTERNAL STATE: An array to hold the OTP digits. This is the source of truth for the UI.
-    const [codes, setCodes] = useState(Array.from({ length: digits }, () => ""));
-
-    // SYNC EFFECT: This keeps the internal state synchronized with the `value` prop.
-    // It's designed to only react to external changes to `value`, preventing feedback loops.
-    useEffect(() => {
-        const propValueAsString = value || "";
-        const internalStateAsString = codes.join("");
-
-        if (propValueAsString !== internalStateAsString) {
-            const newCodes = Array.from({ length: digits }, (_, i) => propValueAsString[i] || "");
-            setCodes(newCodes);
-        }
-    }, [value, codes, digits]);
+    // The digits shown, one per box: kept here so a cleared middle box stays empty instead of the digits shifting.
+    const toCodes = (v) => Array.from({ length: digits }, (_, i) => (v || "")[i] || "");
+    const [codes, setCodes] = useState(() => toCodes(value));
+    // The parent changed the value (cleared it, or filled it from an SMS): follow it. Set during render, React's way
+    // to follow a prop; compared as box contents, so it settles at once.
+    if (toCodes(value).join("") !== codes.join("")) setCodes(toCodes(value));
 
 
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
+    const [focusedIndex, setFocusedIndex] = useState(null);
 
     const handleChange = (text, index) => {
         // Sanitize input to allow only numbers
@@ -48,7 +39,7 @@ const OtpInputBox = ({
                 Keyboard.dismiss();
                 onFilled?.(pastedText);
             } else {
-                inputs[pastedText.length]?.current?.focus();
+                focusBox(pastedText.length);
             }
             return;
         }
@@ -63,7 +54,7 @@ const OtpInputBox = ({
 
         // Move focus forward if a digit was entered.
         if (numericText && index < digits - 1) {
-            inputs[index + 1]?.current?.focus();
+            focusBox(index + 1);
         }
 
         // If all digits are filled, dismiss the keyboard.
@@ -76,27 +67,36 @@ const OtpInputBox = ({
     const handleKeyPress = ({ nativeEvent: { key } }, index) => {
         // If backspace is pressed on an empty input, focus the previous one.
         if (key === "Backspace" && !codes[index] && index > 0) {
-            inputs[index - 1]?.current?.focus();
+            focusBox(index - 1);
         }
     };
 
     return (
-        <View className="flex-row justify-center items-center gap-x-3">
-            {Array.from({ length: digits }).map((_, index) => (
-                <TextInput
-                    key={index}
-                    ref={inputs[index]}
-                    autoFocus={autoFocus && index === 0}
-                    value={codes[index]} // Value now comes from internal state
-                    onChangeText={(text) => handleChange(text, index)}
-                    onKeyPress={(e) => handleKeyPress(e, index)}
-                    maxLength={1}
-                    keyboardType="numeric"
-                    inputMode="numeric"
-                    style={{ width: 46, height: 42, fontSize: normalizeFont(14) }}
-                    className={`text-center font-jakarta-semibold rounded-lg border border-[#23864D]`}
-                />
-            ))}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', columnGap: 12 }}>
+            {Array.from({ length: digits }).map((_, index) => {
+                const focused = focusedIndex === index;
+                return (
+                    <TextInput
+                        key={index}
+                        ref={(el) => { inputs.current[index] = el; }}
+                        autoFocus={autoFocus && index === 0}
+                        value={codes[index]} // Value now comes from internal state
+                        onChangeText={(text) => handleChange(text, index)}
+                        onKeyPress={(e) => handleKeyPress(e, index)}
+                        onFocus={() => setFocusedIndex(index)}
+                        onBlur={() => setFocusedIndex((i) => (i === index ? null : i))}
+                        maxLength={1}
+                        keyboardType="numeric"
+                        inputMode="numeric"
+                        accessibilityLabel={`OTP digit ${index + 1} of ${digits}`}
+                        style={[T.titleLarge, T.number, {
+                            width: 56, height: 56, textAlign: 'center', color: M.onSurface, padding: 0,
+                            borderRadius: RADIUS.inner, borderWidth: focused || error ? 2 : 1,
+                            borderColor: error ? M.error : focused ? M.primary : M.outline, backgroundColor: M.surfaceLowest,
+                        }]}
+                    />
+                );
+            })}
         </View>
     );
 };

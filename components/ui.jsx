@@ -1,57 +1,276 @@
-// Shared look for the tab screens (Home, Schedule, Attendance, Profile): colours, font size and the screen title bar.
-import dayjs from 'dayjs';
+// The app's look: Material Design 3 on the Cradlewell blue, shared by every screen. Colours, type, shapes, and the parts built
+// from them: Card, Button, IconButton, Chip, IconTile, ListRow, InfoLine, EmptyState, SectionTitle, ScreenHeader.
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Text, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
+import { ActivityIndicator, AppState, Dimensions, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMonth, getVisits } from '../services/cradlewell';
+import { Icon } from './Icon';
 import Notification from './Notification';
 
-export const C = {
-    // Original Cradlewell brand colours: brand blue #6488FF, brand violet #5E49FE (the logo gradient runs blue to violet),
-    // logo light blue #DEE5FF, background #F7F8FC, cards white, dark text #25283D. Secondary text #646B7D (5.0:1),
-    // borders #E5E8F2. Status colours are separate. Cards 16px radius, buttons 12px.
-    blue: '#5E49FE', violet: '#5E49FE', indigo: '#25283D', periwinkle: '#B3C3FF', button: '#5E49FE', buttonText: '#FFFFFF',
-    text: '#25283D', muted: '#646B7D', border: '#E5E8F2', page: '#F7F8FC',
-    lavender: '#DEE5FF', banner: '#DEE5FF', soft: '#F0F1F8', track: '#ECEDF5', selBorder: '#5E49FE',
-    green: '#23864D', greenBg: '#C3E7CF', amber: '#B77928', amberBg: '#F5DAAE', red: '#C34C58',
-    purpleBg: '#ECE9FF', leave: '#B77928', leaveBg: '#F5DAAE',
-    dotAssigned: '#B3C3FF', dotDone: '#5BB57E', dotLeave: '#DFAA55',
-    violetBg: '#ECE9FF',
-    details: '#378ADD', // View assignment details / View visit details buttons (white text)
-    logoGradient: ['#6488FF', '#5E49FE'], // splash and onboarding (white logo and text on top)
-    heroGradient: ['#6488FF', '#5E49FE'], // Home welcome card, white text (as the brand card)
-}
-export const fs = (size) => RFValue(size) * 0.9;
-
-// Late arrival: checked in more than this many minutes after the shift start.
-export const LATE_AFTER_MIN = 10;
-const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-export const isLate = (v) => !!v.checkedInAt && mins(v.checkedInAt) - mins(v.start) > LATE_AFTER_MIN && mins(v.checkedInAt) >= mins(v.start);
-// Minutes between check-in and check-out (a night shift ends the next day).
-export const workedMin = (v) => {
-    if (!v.checkedInAt || !v.checkedOutAt) return 0;
-    const days = v.checkedOutOn ? dayjs(v.checkedOutOn).diff(dayjs(v.date), 'day') : (mins(v.checkedOutAt) < mins(v.checkedInAt) ? 1 : 0);
-    return Math.max(0, days * 1440 + mins(v.checkedOutAt) - mins(v.checkedInAt));
+// Material 3 colour roles on the Cradlewell blue #378ADD, light only (no dark fills anywhere). Text on every role meets 4.5:1.
+// Status colours are kept apart: present green, absent red, leave orange, pending amber, off grey.
+export const M = {
+    primary: '#378ADD', onPrimary: '#FFFFFF', primaryContainer: '#E3EFFB', onPrimaryContainer: '#0E3A66',
+    secondary: '#56677A', secondaryContainer: '#E6EDF5', onSecondaryContainer: '#22364B',
+    tertiary: '#FFCC5C', tertiaryContainer: '#FFF5DB', onTertiaryContainer: '#6B4A00', // leave
+    error: '#C62828', errorContainer: '#FDE4E4', onErrorContainer: '#8C1414',
+    success: '#1B7F45', successContainer: '#DAF4E3', onSuccessContainer: '#0B5A2D',
+    warning: '#9A6500', warningContainer: '#FFEFC8', onWarningContainer: '#5A3B00',
+    surface: '#F8FAFD', surfaceDim: '#DFE5EC', surfaceLowest: '#FFFFFF', surfaceLow: '#F3F6FA', surfaceContainer: '#EDF2F8',
+    surfaceHigh: '#E7EDF4', surfaceHighest: '#E0E7EF',
+    onSurface: '#1A2230', onSurfaceVariant: '#526070', outline: '#8593A3', outlineVariant: '#D8E0EA',
+    inverseSurface: '#FFFFFF', inverseOnSurface: '#1A2230',
+    // Status colours (dots, the dashboard bar) and the soft calendar-day fills that match the count cards.
+    present: '#90EE90', absent: '#FF4D4D', leave: '#FFCC5C', assigned: '#73C2FB',
+    assignedContainer: '#E1F1FE', onAssignedContainer: '#0E3A66',
 };
 
-export function ScreenHeader({ title }) {
+// The names every screen already uses, pointing at the Material roles (so every screen follows the theme).
+export const C = {
+    primary: M.primary, blue: M.primary, violet: M.primary, button: M.primary, buttonText: M.onPrimary, selBorder: M.primary,
+    indigo: M.onSurface, text: M.onSurface, muted: M.onSurfaceVariant, border: M.outlineVariant, page: M.surface,
+    lavender: M.primaryContainer, banner: M.primaryContainer, periwinkle: M.primaryContainer,
+    soft: M.surfaceLow, track: M.surfaceHigh,
+    violetBg: M.secondaryContainer, purpleBg: M.secondaryContainer,
+    green: M.success, greenBg: M.successContainer, amber: M.warning, amberBg: M.warningContainer, red: M.error,
+    leave: M.tertiary, leaveBg: M.tertiaryContainer,
+    dotAssigned: M.assigned, dotDone: M.present, dotLeave: M.leave,
+    details: M.secondaryContainer,
+    logoGradient: [M.primary, '#5FA2E6'], heroGradient: [M.primaryContainer, M.surfaceLowest],
+};
+// --- screen size --------------------------------------------------------------------------------------------------------
+// The app is a phone-width column: on a tablet, a phone on its side or a browser it is centred at APP_MAX wide.
+export const APP_MAX = 560;
+export function useAppWidth() {
+    const { width } = useWindowDimensions();
+    return Math.min(width, APP_MAX);
+}
+// Text size: follows the phone's shorter side (small phones a little smaller), capped so big screens never get huge text.
+const { width: W0, height: H0 } = Dimensions.get('window');
+const TYPE_SCALE = Math.min(1.08, Math.max(0.92, Math.min(W0, H0, APP_MAX) / 375));
+const fs = (size) => Math.round(size * TYPE_SCALE * 10) / 10;
+
+// Material type scale. <Text style={T.titleMedium}>
+const face = { regular: 'jakarta', medium: 'jakartaMedium', bold: 'jakartaBold' };
+export const T = {
+    headlineMedium: { fontFamily: face.regular, fontSize: fs(27), lineHeight: fs(35), color: M.onSurface },
+    headlineSmall: { fontFamily: face.regular, fontSize: fs(23), lineHeight: fs(30), color: M.onSurface },
+    titleLarge: { fontFamily: face.regular, fontSize: fs(21), lineHeight: fs(28), color: M.onSurface },
+    titleMedium: { fontFamily: face.medium, fontSize: fs(16), lineHeight: fs(23), color: M.onSurface, letterSpacing: 0.15 },
+    titleSmall: { fontFamily: face.medium, fontSize: fs(14), lineHeight: fs(20), color: M.onSurface, letterSpacing: 0.1 },
+    bodyLarge: { fontFamily: face.regular, fontSize: fs(16), lineHeight: fs(23), color: M.onSurface },
+    bodyMedium: { fontFamily: face.regular, fontSize: fs(14), lineHeight: fs(20), color: M.onSurfaceVariant },
+    labelLarge: { fontFamily: face.medium, fontSize: fs(14), lineHeight: fs(20), letterSpacing: 0.1 },
+    labelMedium: { fontFamily: face.medium, fontSize: fs(12), lineHeight: fs(16), letterSpacing: 0.4 },
+    number: { fontVariant: ['tabular-nums'] },
+};
+
+// --- shapes ------------------------------------------------------------------------------------------------------------
+// Cards 16, inner tiles 12, status labels 8, buttons fully round (Material 3 stadium).
+export const RADIUS = { card: 16, button: 999, inner: 12, chip: 8 };
+const SHADOW = Platform.select({
+    ios: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+    android: { elevation: 1 },
+    default: {},
+});
+export const cardStyle = { backgroundColor: M.surfaceLowest, borderRadius: RADIUS.card, ...SHADOW };
+const RIPPLE = { color: 'rgba(0,0,0,0.08)' };
+
+// Tonal colours: [container, on-container].
+const TONED = {
+    primary: [M.primaryContainer, M.onPrimaryContainer], success: [M.successContainer, M.onSuccessContainer],
+    warning: [M.warningContainer, M.onWarningContainer], error: [M.errorContainer, M.onErrorContainer],
+    tertiary: [M.tertiaryContainer, M.onTertiaryContainer], secondary: [M.secondaryContainer, M.onSecondaryContainer],
+    neutral: [M.surfaceHigh, M.onSurfaceVariant],
+};
+export const toneColors = (tone) => TONED[tone] ?? [M.surfaceLowest, M.onSurface];
+
+// <Card> for every white box (Material elevated card). tone: a tonal hero card ('primary' | 'success' | 'warning' | 'error' | 'tertiary').
+export function Card({ children, style, pad = 16, gap, onPress, tone, accessibilityLabel }) {
+    const s = [cardStyle, tone && { backgroundColor: TONED[tone]?.[0], elevation: 0, shadowOpacity: 0 }, { padding: pad, overflow: 'hidden' }, gap != null && { rowGap: gap }, style];
+    if (!onPress) return <View style={s}>{children}</View>;
+    return <PressableCard s={s} onPress={onPress} accessibilityLabel={accessibilityLabel}>{children}</PressableCard>;
+}
+// Styles on a Pressable are always plain objects, never a ({ pressed }) => ... function: NativeWind drops function styles on
+// the phone (the card or button then loses its background and border). The pressed look on iOS comes from state instead.
+function PressableCard({ s, onPress, accessibilityLabel, children }) {
+    const [pressed, setPressed] = useState(false);
+    return (
+        <Pressable onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel} android_ripple={RIPPLE} style={[...s, Platform.OS === 'ios' && pressed && { opacity: 0.8 }]}>
+            {children}
+        </Pressable>
+    );
+}
+
+// <Button title="Check in" icon="log-in" onPress={...} />  Material 3 common buttons, fully round, 52 high (40 small).
+// kind: primary (filled) | soft (tonal) | outline (outlined) | text | danger (outlined, error) | dangerFilled | light (white, on a coloured card)
+const KIND = {
+    primary: { bg: M.primary, fg: M.onPrimary, border: M.primary, ripple: 'rgba(255,255,255,0.24)' },
+    soft: { bg: M.secondaryContainer, fg: M.onSecondaryContainer, border: M.secondaryContainer, ripple: 'rgba(0,0,0,0.08)' },
+    outline: { bg: M.surfaceLowest, fg: M.primary, border: M.primary, ripple: 'rgba(55,138,221,0.12)' },
+    text: { bg: 'transparent', fg: M.primary, border: 'transparent', ripple: 'rgba(55,138,221,0.12)' },
+    danger: { bg: 'transparent', fg: M.error, border: M.error, ripple: 'rgba(198,40,40,0.12)' },
+    dangerFilled: { bg: M.error, fg: '#FFFFFF', border: M.error, ripple: 'rgba(255,255,255,0.24)' },
+    light: { bg: M.surfaceLowest, fg: M.primary, border: M.surfaceLowest, ripple: 'rgba(55,138,221,0.12)' },
+};
+const OUTER = ['flex', 'width', 'alignSelf', 'marginTop', 'marginBottom', 'marginHorizontal', 'marginVertical', 'margin', 'minWidth'];
+export function Button({ title, onPress, kind = 'primary', icon, iconRight, loading = false, disabled = false, small = false, style, accessibilityLabel }) {
+    const k = KIND[kind] ?? KIND.primary;
+    const off = disabled || loading;
+    const flat = Object.assign({}, ...[].concat(style ?? []));
+    const outer = Object.fromEntries(Object.entries(flat).filter(([key]) => OUTER.includes(key)));
+    const fg = disabled ? 'rgba(26,34,48,0.38)' : k.fg;
+    const ghost = kind === 'text' || kind === 'outline' || kind === 'danger';
+    const [pressed, setPressed] = useState(false);
+    // Colour and border sit on the outer View; the Pressable only lays out its content (see PressableCard).
+    return (
+        <View style={[{
+            borderRadius: RADIUS.button, overflow: 'hidden', borderWidth: 1,
+            borderColor: disabled ? 'rgba(26,34,48,0.12)' : k.border,
+            backgroundColor: disabled ? (ghost ? 'transparent' : 'rgba(26,34,48,0.12)') : k.bg,
+            opacity: Platform.OS === 'ios' && pressed ? 0.85 : 1,
+        }, outer]}>
+            <Pressable onPress={onPress} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)} disabled={off}
+                accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}
+                accessibilityState={{ disabled: off, busy: loading }} android_ripple={{ color: k.ripple }}
+                style={{
+                    minHeight: small ? 38 : 50, paddingHorizontal: kind === 'text' ? 12 : small ? 16 : 24,
+                    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', columnGap: 8,
+                }}>
+                {loading ? <ActivityIndicator color={fg} /> : !!icon && <Icon name={icon} size={small ? 18 : 20} color={fg} />}
+                <Text style={[T.labelLarge, { fontSize: fs(small ? 14 : 15), color: fg }]}>{title}</Text>
+                {!!iconRight && !loading && <Icon name={iconRight} size={small ? 18 : 20} color={fg} />}
+            </Pressable>
+        </View>
+    );
+}
+
+// Round icon-only button with a 48 x 48 touch area. tone: 'plain' | 'tonal' | 'filled'
+export function IconButton({ name, onPress, label, tone = 'plain', size = 22, color, filled = false }) {
+    const bg = tone === 'tonal' ? M.secondaryContainer : tone === 'filled' ? M.primary : 'transparent';
+    const fg = color ?? (tone === 'filled' ? M.onPrimary : tone === 'tonal' ? M.onSecondaryContainer : M.onSurfaceVariant);
+    return (
+        <View style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden' }}>
+            <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} android_ripple={RIPPLE}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: bg }}>
+                <Icon name={name} size={size} color={fg} filled={filled} />
+            </Pressable>
+        </View>
+    );
+}
+
+// <Chip label="Present" tone="green" icon="check-circle" />  A status label: always words, colour only supports them.
+// tone: green | red | amber | violet (primary) | blue (tertiary: leave orange) | grey
+const TONE = {
+    green: [M.successContainer, M.onSuccessContainer], red: [M.errorContainer, M.onErrorContainer], amber: [M.warningContainer, M.onWarningContainer],
+    violet: [M.primaryContainer, M.onPrimaryContainer], blue: [M.tertiaryContainer, M.onTertiaryContainer], grey: [M.surfaceHigh, M.onSurfaceVariant],
+};
+export function Chip({ label, tone = 'violet', icon, style }) {
+    const [bg, fg] = TONE[tone] ?? TONE.violet;
+    return (
+        <View style={[{ backgroundColor: bg, borderRadius: RADIUS.chip, paddingHorizontal: 10, minHeight: 28, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', columnGap: 5 }, style]}>
+            {!!icon && <Icon name={icon} size={14} color={fg} filled />}
+            <Text style={[T.labelMedium, { color: fg }]}>{label}</Text>
+        </View>
+    );
+}
+
+// A leading icon in a round tonal tile (list rows, cards).
+export function IconTile({ name, tone = 'secondary', size = 40, filled = false, square = false }) {
+    const [bg, fg] = toneColors(tone);
+    return (
+        <View style={{ width: size, height: size, borderRadius: square ? Math.round(size * 0.28) : size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={name} size={Math.round(size * 0.5)} color={fg} filled={filled} />
+        </View>
+    );
+}
+
+// One line of a list: leading icon tile, title, supporting text, trailing chevron. Put rows in a <Card pad={0}>.
+export function ListRow({ icon, title, subtitle, onPress, trailing, last = false, danger = false, tone = 'primary' }) {
+    const body = (
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16, paddingHorizontal: 16, minHeight: 64, paddingVertical: 10 }}>
+            {!!icon && <IconTile name={icon} tone={danger ? 'error' : tone} />}
+            <View style={{ flex: 1, rowGap: 2 }}>
+                <Text style={[T.bodyLarge, danger && { color: M.error }]}>{title}</Text>
+                {!!subtitle && <Text style={T.bodyMedium}>{subtitle}</Text>}
+            </View>
+            {trailing ?? (onPress ? <Icon name="chevron-right" size={20} color={M.onSurfaceVariant} /> : null)}
+        </View>
+    );
+    return (
+        <View style={!last ? { borderBottomWidth: 1, borderBottomColor: M.surfaceHigh } : null}>
+            {onPress ? <Pressable onPress={onPress} android_ripple={RIPPLE} accessibilityRole="button" accessibilityLabel={title}>{body}</Pressable> : body}
+        </View>
+    );
+}
+
+// An icon + text line inside a card (time, place, phone).
+export function InfoLine({ icon, children, strong = false, color = M.primary }) {
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12 }}>
+            <Icon name={icon} size={20} color={color} />
+            <Text style={[strong ? T.titleSmall : T.bodyLarge, T.number, { flex: 1, color: M.onSurface }]}>{children}</Text>
+        </View>
+    );
+}
+
+// Nothing to show: an icon, a line, optional text and action.
+export function EmptyState({ icon = 'info', title, text, action, tone = 'secondary' }) {
+    return (
+        <Card pad={24} gap={8} style={{ alignItems: 'center' }}>
+            <IconTile name={icon} tone={tone} size={56} />
+            <Text style={[T.titleMedium, { textAlign: 'center', marginTop: 4 }]}>{title}</Text>
+            {!!text && <Text style={[T.bodyMedium, { textAlign: 'center' }]}>{text}</Text>}
+            {action}
+        </Card>
+    );
+}
+
+// Section title above a group of cards, with an optional action on the right.
+export function SectionTitle({ children, right }) {
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginTop: 4 }}>
+            <Text style={T.titleMedium}>{children}</Text>
+            {right}
+        </View>
+    );
+}
+
+// Material top app bar for a tab: large title, optional line under it, notifications on the right.
+export function ScreenHeader({ title, subtitle, right }) {
     const insets = useSafeAreaInsets();
     return (
-        <View className="flex-row items-center justify-between mx-5 pb-3" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 16 : insets.top }}>
-            <Text style={{ fontSize: fs(22), color: C.indigo }} className="font-jakarta-bold">{title}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, paddingBottom: 8, paddingTop: insets.top + 8, backgroundColor: M.surface }}>
+            <View style={{ flex: 1, rowGap: 2 }}>
+                <Text style={T.headlineSmall} accessibilityRole="header">{title}</Text>
+                {!!subtitle && <Text style={T.bodyMedium}>{subtitle}</Text>}
+            </View>
+            {right}
             <Notification />
+        </View>
+    );
+}
+
+// Top bar for a screen opened from a tab (back arrow, title).
+export function BackHeader({ title, onBack, right }) {
+    const insets = useSafeAreaInsets();
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 4, paddingTop: insets.top + 4, backgroundColor: M.surface, columnGap: 4 }}>
+            <IconButton name="arrow-left" label="Back" onPress={onBack} color={M.onSurface} />
+            <Text style={[T.titleLarge, { flex: 1 }]} numberOfLines={1} accessibilityRole="header">{title}</Text>
+            {right}
         </View>
     );
 }
 
 // Keeps a screen current while it is open: loads when it opens, every REFRESH_MS, and when the app comes back to the
 // front. Date changes and backups made in the CRM then show within seconds.
-export const REFRESH_MS = 15000;
+const REFRESH_MS = 15000;
 export function useLiveRefresh(load) {
     const ref = useRef(load);
-    ref.current = load;
+    useEffect(() => { ref.current = load; }); // the latest load, for the timer and app-state callbacks
     const [focused, setFocused] = useState(false);
     useFocusEffect(useCallback(() => {
         setFocused(true);

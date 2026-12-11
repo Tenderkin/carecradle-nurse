@@ -41,3 +41,5 @@ app-example
 # Expo prebuild native folders
 /android
 /ios
+# Nurse server: photos and documents nurses send with profile changes
+nurse-server/uploads/

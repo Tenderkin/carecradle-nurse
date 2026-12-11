@@ -1,0 +1,200 @@
+// Profile changes need the care team's approval before they count:
+//   1. In the app she edits her details and taps "Send for approval". Nothing on her profile changes yet: this server
+//      keeps the change (her details before and after, and any new photo or documents) as a pending request.
+//   2. The care team compares Previous and New on the dashboard (/admin, Profile edits) and approves or rejects it.
+//   3. Approved: her app saves the change to her profile on the sign-in server (only her own sign-in can do that) the
+//      next time it is open, then reports it here (applied). Rejected: nothing changes; she sees the note.
+// status: pending | approved | applied | rejected | replaced (she sent newer changes before an answer).
+import { randomBytes } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { db } from './lib.mjs';
+import { push } from './visits.mjs';
+
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const NURSE_BACKEND = (process.env.NURSE_BACKEND_URL || 'https://prod.cradlewell.com').replace(/\/$/, '');
+const DIR = process.env.NURSE_UPLOADS_DIR || fileURLToPath(new URL('./uploads/profile-changes', import.meta.url));
+const stamp = (now) => `${now.date} ${now.time}:00`;
+
+// The details she can change, with the dashboard's names for them. Mobile and Aadhaar cannot be changed in the app.
+export const FIELDS = { fullName: 'Full name', email: 'Email', gender: 'Gender', dob: 'Date of birth', qualification: 'Qualification',
+  specialization: 'Specialization', experience: 'Experience (years)', address: 'Address' };
+const MAX = { fullName: 80, email: 120, gender: 10, dob: 10, qualification: 80, specialization: 80, experience: 2, address: 300 };
+const clean = (v, n) => String(v ?? '').trim().replace(/[ \t]+/g, ' ').slice(0, n);
+function fields(x) {
+  const out = {};
+  for (const k of Object.keys(FIELDS)) out[k] = clean(x?.[k], MAX[k]);
+  return out;
+}
+function checkFields(f) {
+  if (!f.fullName) throw fail(400, 'Full name is required.');
+  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) throw fail(400, 'Enter a valid email.');
+  if (f.gender && !['Male', 'Female', 'Other'].includes(f.gender)) throw fail(400, 'Choose a gender from the list.');
+  if (f.dob && !/^\d{4}-\d{2}-\d{2}$/.test(f.dob)) throw fail(400, 'Date of birth must be a date.');
+  if (f.experience && !/^\d{1,2}$/.test(f.experience)) throw fail(400, 'Experience must be a number of years.');
+}
+
+// Files she sends (base64): the photo (JPG, PNG or WebP, up to 5 MB) and documents (PDF, JPG, PNG, DOC, DOCX, up to
+// 10 MB each, 5 at most). The content is checked, not only the name.
+const KINDS = [
+  ['jpg', 'image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  ['png', 'image/png', (b) => b.subarray(0, 4).toString('hex') === '89504e47'],
+  ['webp', 'image/webp', (b) => b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP'],
+  ['pdf', 'application/pdf', (b) => b.subarray(0, 5).toString() === '%PDF-'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', (b) => b.subarray(0, 4).toString('hex') === '504b0304'],
+  ['doc', 'application/msword', (b) => b.subarray(0, 8).toString('hex') === 'd0cf11e0a1b11ae1'],
+];
+function decode(file, allowed, maxMb, what) {
+  const data = Buffer.from(String(file?.data ?? ''), 'base64');
+  if (!data.length) throw fail(400, `The ${what} is empty.`);
+  if (data.length > maxMb * 1024 * 1024) throw fail(413, `The ${what} must be under ${maxMb} MB.`);
+  const kind = KINDS.find(([ext, , is]) => allowed.includes(ext) && is(data));
+  if (!kind) throw fail(400, `The ${what} must be ${allowed.map((x) => x.toUpperCase()).join(', ')}.`);
+  const name = clean(file?.name, 120).replace(/[^\w .()-]/g, '_') || `${what}.${kind[0]}`;
+  return { data, ext: kind[0], type: kind[1], name };
+}
+
+const parse = (s, d) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
+const backend = (p) => (/^https?:\/\//.test(p) ? p : NURSE_BACKEND + p);
+function out(r, fileUrl) {
+  const before = parse(r.before_json, {}), after = parse(r.after_json, {});
+  const photo = parse(r.photo, null), documents = parse(r.documents, null);
+  const changed = Object.keys(FIELDS).filter((k) => (before.fields?.[k] ?? '') !== (after.fields?.[k] ?? ''));
+  return {
+    id: r.id, status: r.status, note: r.note ?? null, createdAt: r.created_at, decidedAt: r.decided_at ?? null, appliedAt: r.applied_at ?? null,
+    before: { fields: before.fields ?? {}, photo: before.photo ? backend(before.photo) : null,
+      documents: (before.documents ?? []).map((p) => ({ name: String(p).split('/').pop(), path: p, url: backend(p) })) },
+    after: { fields: after.fields ?? {},
+      photo: photo && { name: photo.name, type: photo.type, url: fileUrl(r.id, photo.file) },
+      documents: documents && documents.map((d) => ({ name: d.name, type: d.type, url: fileUrl(r.id, d.file) })) },
+    changed: [...changed, ...(photo ? ['photo'] : []), ...(documents ? ['documents'] : [])],
+  };
+}
+const appFile = (id, f) => `/api/app/nurse/profile-change/file?id=${id}&f=${encodeURIComponent(f)}`;
+const adminFile = (id, f) => `/api/admin/profile-changes/file?id=${id}&f=${encodeURIComponent(f)}`;
+
+async function latest(nurseId) {
+  const [[r]] = await db().query("SELECT * FROM nurse_profile_changes WHERE nurse_id = ? AND status <> 'replaced' ORDER BY id DESC LIMIT 1", [nurseId]);
+  return r;
+}
+
+// GET /api/app/nurse/profile-change: { state: none | pending | approved | applied | rejected, change }
+export async function myChange(nurseId) {
+  const r = await latest(nurseId);
+  return r ? { state: r.status, change: out(r, appFile) } : { state: 'none', change: null };
+}
+
+// POST /api/app/nurse/profile-change { before: { fields, photo, documents }, after: { fields }, photo?, documents? }
+// before is what her profile shows now (from the sign-in server), kept so the care team sees Previous and New.
+export async function sendChange(nurseId, body, now) {
+  const after = fields(body?.after?.fields), before = fields(body?.before?.fields);
+  checkFields(after);
+  const prevPhoto = clean(body?.before?.photo, 300) || null;
+  const prevDocs = (Array.isArray(body?.before?.documents) ? body.before.documents : []).slice(0, 10).map((p) => clean(p, 300)).filter(Boolean);
+  const photo = body?.photo ? decode(body.photo, ['jpg', 'png', 'webp'], 5, 'photo') : null;
+  const docsIn = Array.isArray(body?.documents) ? body.documents : null;
+  if (docsIn && (!docsIn.length || docsIn.length > 5)) throw fail(400, 'Send between 1 and 5 documents.');
+  const docs = docsIn && docsIn.map((d) => decode(d, ['pdf', 'jpg', 'png', 'doc', 'docx'], 10, 'document'));
+  if (!photo && !docs && Object.keys(FIELDS).every((k) => before[k] === after[k])) throw fail(400, 'You have not changed anything.');
+
+  if (after.email && after.email.toLowerCase() !== before.email.toLowerCase()) {
+    const [[taken]] = await db().query("SELECT id FROM professionals WHERE LOWER(email) = ? AND id <> ? AND kind = 'nurse' AND active = 1 LIMIT 1", [after.email.toLowerCase(), nurseId]);
+    if (taken) throw fail(409, 'This email is already used by another nurse. Please use your own email.');
+  }
+  const cur = await latest(nurseId);
+  if (cur?.status === 'approved') throw fail(409, 'Your approved changes are still being saved. Open your profile again in a moment.');
+  let files = null;
+  if (photo || docs) {
+    files = randomBytes(6).toString('hex'); // a new folder for each request
+    await mkdir(join(DIR, files), { recursive: true });
+  }
+  const saved = async (f, base) => { const file = `${files}/${base}.${f.ext}`; await writeFile(join(DIR, file), f.data); return { file, name: f.name, type: f.type }; };
+  const photoRow = photo ? await saved(photo, 'photo') : null;
+  const docRows = docs ? await Promise.all(docs.map((d, i) => saved(d, `doc-${i + 1}`))) : null;
+  // Newer changes replace a request still waiting, so the care team only ever answers her latest.
+  if (cur?.status === 'pending') {
+    const [u] = await db().query("UPDATE nurse_profile_changes SET status = 'replaced' WHERE id = ? AND status = 'pending'", [cur.id]);
+    if (u.affectedRows === 1) await dropFiles(cur);
+  }
+  await db().query(`INSERT INTO nurse_profile_changes (nurse_id, before_json, after_json, photo, documents, created_at) VALUES (?,?,?,?,?,?)`,
+    [nurseId, JSON.stringify({ fields: before, photo: prevPhoto, documents: prevDocs }), JSON.stringify({ fields: after }),
+      photoRow && JSON.stringify(photoRow), docRows && JSON.stringify(docRows), stamp(now)]);
+  return { ok: true, ...await myChange(nurseId) };
+}
+async function dropFiles(r) {
+  const dirs = new Set([parse(r.photo, null), ...(parse(r.documents, null) ?? [])].filter(Boolean).map((f) => f.file.split('/')[0]));
+  for (const d of dirs) if (/^[0-9a-f]{12}$/.test(d)) await rm(join(DIR, d), { recursive: true, force: true }).catch(() => {});
+}
+
+// POST /api/app/nurse/profile-change/applied { id }: her app saved the approved change to her profile. Now the Cradlewell
+// dashboard's record of her (name, email, qualification, experience, photo) gets it too. Not earlier: her sign-in here
+// matches that email with the sign-in server's, so both must change together.
+export async function changeApplied(nurseId, body, now) {
+  const id = Number(body?.id);
+  const [u] = await db().query("UPDATE nurse_profile_changes SET status = 'applied', applied_at = ? WHERE id = ? AND nurse_id = ? AND status = 'approved'",
+    [stamp(now), id, nurseId]);
+  if (u.affectedRows !== 1) throw fail(409, 'There is no approved change to save.');
+  const [[r]] = await db().query('SELECT * FROM nurse_profile_changes WHERE id = ?', [id]);
+  await toCradlewell(r);
+  return { ok: true, ...await myChange(nurseId) };
+}
+
+// The changed details onto her professionals row (only what she changed, so edits made in the Cradlewell dashboard
+// to other details stay). A new photo is copied into the Cradlewell app's uploads (CRADLEWELL_DIR).
+export async function toCradlewell(r) {
+  const c = out(r, adminFile), f = c.after.fields, set = {};
+  if (c.changed.includes('fullName') && f.fullName) set.name = f.fullName;
+  if (c.changed.includes('email') && f.email) set.email = f.email.toLowerCase();
+  if (c.changed.includes('qualification') && f.qualification) set.qualification = f.qualification;
+  if (c.changed.includes('experience') && /^\d{1,2}$/.test(f.experience)) set.experience = Number(f.experience);
+  const photo = parse(r.photo, null), dir = process.env.CRADLEWELL_DIR;
+  if (photo && dir) {
+    try {
+      const rel = `assets/uploads/pro-${randomBytes(6).toString('hex')}.${photo.file.split('.').pop()}`;
+      await mkdir(join(dir, 'assets/uploads'), { recursive: true });
+      await writeFile(join(dir, rel), await readFile(join(DIR, photo.file)));
+      set.photo = rel;
+    } catch (e) { console.log(`Profile change ${r.id}: photo not copied to Cradlewell: ${e.message}`); }
+  } else if (photo) console.log('Profile change: set CRADLEWELL_DIR (the main Cradlewell app folder) to copy photos.');
+  if (!Object.keys(set).length) return;
+  await db().query('UPDATE professionals SET ? WHERE id = ?', [set, r.nurse_id]);
+  await db().query("UPDATE meta SET v = v + 1 WHERE k = 'version'"); // the Cradlewell dashboard and app reload
+  console.log(`Profile change ${r.id}: ${Object.keys(set).join(', ')} updated for ${r.nurse_id} in Cradlewell.`);
+}
+
+// A file of a change: her own (app) or any (care team). Only names stored with the change are served.
+export async function changeFile(id, f, nurseId) {
+  const [[r]] = await db().query('SELECT * FROM nurse_profile_changes WHERE id = ?' + (nurseId ? ' AND nurse_id = ?' : ''), nurseId ? [Number(id), nurseId] : [Number(id)]);
+  const file = r && [parse(r.photo, null), ...(parse(r.documents, null) ?? [])].find((x) => x?.file === f);
+  if (!file) throw fail(404, 'File not found.');
+  try { return { data: await readFile(join(DIR, file.file)), type: file.type, name: file.name }; }
+  catch { throw fail(404, 'File not found.'); }
+}
+
+// --- the care team's side (page /admin) ---------------------------------------------------------------------------------
+export async function allChanges() {
+  const [rows] = await db().query(`SELECT c.*, p.name, p.phone FROM nurse_profile_changes c LEFT JOIN professionals p ON p.id = c.nurse_id
+    WHERE c.status <> 'replaced' ORDER BY c.status = 'pending' DESC, c.created_at DESC LIMIT 200`);
+  return rows.map((r) => ({ ...out(r, adminFile), nurseId: r.nurse_id, nurseName: r.name ?? r.nurse_id, nursePhone: r.phone ?? '' }));
+}
+
+// { id, decision: 'approve' | 'reject', note }. The nurse gets a notification.
+export async function decideChange(body, now) {
+  const id = Number(body?.id), decision = body?.decision, note = clean(body?.note, 200) || null;
+  if (!Number.isInteger(id) || !['approve', 'reject'].includes(decision)) throw fail(400, "id and decision ('approve' or 'reject') are required.");
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  const [u] = await db().query("UPDATE nurse_profile_changes SET status = ?, note = ?, decided_at = ? WHERE id = ? AND status = 'pending'",
+    [status, note, stamp(now), id]);
+  if (u.affectedRows !== 1) throw fail(409, 'This request was already answered or replaced by newer changes.');
+  const [[r]] = await db().query('SELECT * FROM nurse_profile_changes WHERE id = ?', [id]);
+  try {
+    const [devices] = await db().query('SELECT token FROM nurse_devices WHERE nurse_id = ?', [r.nurse_id]);
+    if (devices.length) await push(devices.map((d) => ({ to: d.token, sound: 'default', channelId: 'default', priority: 'high',
+      title: status === 'approved' ? 'Profile changes approved' : 'Profile changes not approved',
+      body: status === 'approved' ? 'Open the app to finish updating your profile.'
+        : `Your profile was not changed.${note ? ` ${note}` : ''}`,
+      data: { kind: 'profile-edit', id } })));
+  } catch (e) { console.log('Profile change notification not sent:', e.message); }
+  return { ok: true, change: out(r, adminFile) };
+}

@@ -5,7 +5,6 @@ import Toast from "react-native-toast-message";
 import { forgetCradlewell } from "./cradlewell";
 
 const BASE_URL = process.env.EXPO_PUBLIC_URL;
-// console.log(BASE_URL)
 const api = axios.create({
     baseURL: `${BASE_URL}`,
     timeout: 30000,
@@ -23,7 +22,6 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
-        // console.error("API Error:", error?.response || error.message);
 
         if (error.response?.status === 503) {
             Toast.show({ type: "error", text1: "Service Unavailable" });
@@ -43,12 +41,9 @@ export const AxiosServices = {
     async request(url, method = "POST", data = {}, headers = {}) {
         try {
             const token = await AsyncStorage.getItem("token");
-            // console.log(token)
             const non_verified_token = await AsyncStorage.getItem("non-verified-token");
-            // console.log(non_verified_token);
             const finalToken = token || non_verified_token;
             const isFormData = data instanceof FormData;
-            // console.log(isFormData)
             const response = await api({
                 url,
                 method,
@@ -59,7 +54,6 @@ export const AxiosServices = {
                     ...(isFormData ? { "Content-Type": "multipart/form-data" } : {}),
                 },
             });
-            // console.log("res",response)
             return response;
         } catch (error) {
             console.log("api error", method, url, error?.response?.status ?? error?.message, JSON.stringify(error?.response?.data ?? null)?.slice(0, 300))

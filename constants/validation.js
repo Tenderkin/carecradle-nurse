@@ -1,8 +1,6 @@
 import dayjs from 'dayjs';
 import * as Yup from 'yup';
 
-const nameregex = /^[A-Z][a-zA-Z\s]*$/;
-
 export const loginValidationSchema = new Yup.object({
     phoneNumber: Yup
         .string()
@@ -25,14 +23,6 @@ export const verificationValidationSchema = new Yup.object({
 });
 
 export const profileValidationSchema = new Yup.object({
-    // image: Yup.object({
-    //     uri: Yup.string().nullable(),
-    //     name: Yup.string().nullable(),
-    //     type: Yup.string().nullable(),
-    //     size: Yup.number()
-    //         .max(5 * 1024 * 1024, "Image size must be less than 5MB") // optional size validation
-    //         .nullable(),
-    // }).required("Profile image is required"),
     fullName: Yup
         .string()
         .required('Full name is required'),
@@ -88,18 +78,10 @@ export const profileValidationSchema = new Yup.object({
     experience: Yup
         .string()
         .required('Enter your experience (only numbers)'),
-    preferredWorkingHours: Yup
-        .string()
-        .required('Select your shift'),
-    time: Yup
-        .string()
-        .required('Select your slot'),
+    // Set by the care team, not by the nurse: shown on the profile, never asked for.
+    preferredWorkingHours: Yup.string(),
+    time: Yup.string(),
     address: Yup
         .string()
         .required('Enter your address'),
-    // document: Yup
-    //     .array()
-    //     .of(Yup.string().required('Invalid file'))
-    //     .min(1, 'Upload at least one document')
-    //     .required('Submit document')
 })

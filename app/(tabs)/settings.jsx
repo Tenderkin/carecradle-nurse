@@ -1,28 +1,23 @@
-// Profile: the nurse's name and Cradlewell ID (from the Cradlewell server), her account screens, support and policies, Log out.
-import { Feather } from '../../components/Icon';
+// Profile: the nurse's photo, name and Cradlewell ID (from the Cradlewell server), her account screens,
+// support and policies, and Log out. Editing her details needs the care team's approval (see myprofile.jsx).
 import Constants from "expo-constants";
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useCradlewellVisits } from '../../components/CradlewellVisits';
 import ModableModal from '../../components/modals/modable';
-import { C, fs, ScreenHeader } from '../../components/ui';
+import { Button, Card, Chip, ListRow, M, ScreenHeader, SectionTitle, T } from '../../components/ui';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
 function Rows({ items }) {
     return (
-        <View className="bg-white rounded-2xl px-4 border" style={{ borderColor: C.border }}>
-            {items.map(([icon, label, onPress], i) => (
-                <TouchableOpacity key={label} onPress={onPress} className="flex-row items-center gap-x-4 py-4"
-                    style={i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: C.border } : null}>
-                    <Feather name={icon} size={20} color={C.blue} />
-                    <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta flex-1">{label}</Text>
-                    <Feather name="chevron-right" size={18} color={C.muted} />
-                </TouchableOpacity>
+        <Card pad={0}>
+            {items.map(([icon, title, subtitle, onPress, tone, danger], i) => (
+                <ListRow key={title} icon={icon} title={title} subtitle={subtitle} onPress={onPress} tone={tone} danger={danger} last={i === items.length - 1} />
             ))}
-        </View>
+        </Card>
     );
 }
 
@@ -49,52 +44,52 @@ export default function Profile() {
     const policy = (headerTxt) => () => router.navigate({ pathname: '/otherinfo', params: { headerTxt } });
 
     return (
-        <View className="flex-1" style={{ backgroundColor: C.page }}>
+        <View style={{ flex: 1, backgroundColor: M.surface }}>
             <ScreenHeader title="Profile" />
-            <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-                <View className="mx-5 gap-y-5">
-                    <View className="bg-white rounded-2xl py-6 px-4 items-center gap-y-2 border" style={{ borderColor: C.border }}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 140, paddingHorizontal: 16, paddingTop: 8, rowGap: 16 }} showsVerticalScrollIndicator={false}>
+                {/* Who she is */}
+                <Card tone="primary" pad={24} gap={14} style={{ alignItems: 'center' }}>
+                    <View style={{ padding: 4, borderRadius: 52, backgroundColor: M.surfaceLowest }}>
                         {photo ? (
-                            <Image contentFit="cover" style={{ height: 84, width: 84, borderRadius: 42 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${photo}` }} />
+                            <Image contentFit="cover" style={{ height: 92, width: 92, borderRadius: 46 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${photo}` }} accessibilityLabel="Your photo" />
                         ) : (
-                            <View style={{ height: 84, width: 84, borderRadius: 42, backgroundColor: C.lavender }} className="items-center justify-center">
-                                <Text style={{ fontSize: fs(24), color: C.blue }} className="font-jakarta-semibold">{initials || '?'}</Text>
-                            </View>
-                        )}
-                        <Text style={{ fontSize: fs(20), color: C.text }} className="font-jakarta-bold">{nurse?.name ?? ' '}</Text>
-                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">Newborn Care Nurse{nurse?.id ? ` · ${nurse.id}` : ''}</Text>
-                        {nurse && (
-                            <View className="flex-row items-center gap-x-1">
-                                <Feather name="shield" size={14} color={C.green} />
-                                <Text style={{ fontSize: fs(12), color: C.green }} className="font-jakarta-medium">Verified nurse</Text>
+                            <View style={{ height: 92, width: 92, borderRadius: 46, backgroundColor: M.secondaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+                                <Text style={[T.headlineMedium, { color: M.primary }]}>{initials || '?'}</Text>
                             </View>
                         )}
                     </View>
-
-                    <Text style={{ fontSize: fs(17), color: C.text }} className="font-jakarta-semibold">My account</Text>
-                    <Rows items={[
-                        ['user', 'Personal details', () => router.navigate('/myprofile')],
-                        ['file-text', 'My documents', () => router.navigate('/mydocuments')],
-                        ['calendar', 'Leave requests', () => router.navigate({ pathname: '/attendance', params: { tab: 'Leaves' } })],
-                    ]} />
-
-                    <Text style={{ fontSize: fs(17), color: C.text }} className="font-jakarta-semibold">Support & policies</Text>
-                    <Rows items={[
-                        ['headphones', 'Help & Support', () => router.navigate({ pathname: '/contact', params: { phoneNumber: help?.contactSupport, email: help?.emailSupport } })],
-                        ['shield', 'Terms & Conditions', policy('Terms & Conditions')],
-                        ['lock', 'Privacy Policy', policy('Privacy Policies')],
-                    ]} />
-
-                    <TouchableOpacity onPress={() => setLogoutOpen(true)} className="rounded-xl flex-row items-center justify-center gap-x-2 py-3 border" style={{ borderColor: '#C34C58' }}>
-                        <Feather name="log-out" size={18} color="#C34C58" />
-                        <Text style={{ fontSize: fs(15), color: '#C34C58' }} className="font-jakarta-bold">Log out</Text>
-                    </TouchableOpacity>
-                    <View className="items-center gap-y-1">
-                        <Text style={{ fontSize: fs(11), color: C.muted }} className="font-jakarta">Cradlewell Nurse · Version {version}</Text>
-                        <TouchableOpacity onPress={() => Linking.openURL('https://analogueitsolutions.com/')}>
-                            <Text style={{ fontSize: fs(10), color: C.muted }} className="font-jakarta">Developed by <Text style={{ color: C.blue }} className="underline">Analogue IT Solutions</Text></Text>
-                        </TouchableOpacity>
+                    <View style={{ alignItems: 'center', rowGap: 4 }}>
+                        <Text style={[T.headlineSmall, { color: M.onPrimaryContainer, textAlign: 'center' }]} numberOfLines={2}>{nurse?.name ?? ' '}</Text>
+                        <Text style={[T.bodyMedium, { color: M.onPrimaryContainer }]}>Newborn Care Nurse</Text>
                     </View>
+                    {nurse && (
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+                            {!!nurse.id && <Chip label={`ID ${nurse.id}`} tone="grey" icon="id-card" style={{ backgroundColor: M.surfaceLowest }} />}
+                            <Chip label="Verified nurse" tone="green" icon="verified" />
+                        </View>
+                    )}
+                    <Button small kind="light" icon="edit" title="Edit profile" onPress={() => router.navigate('/myprofile')} />
+                </Card>
+
+                <SectionTitle>My account</SectionTitle>
+                <Rows items={[
+                    ['id-card', 'Personal details', 'Photo, contact and address', () => router.navigate('/myprofile'), 'primary'],
+                    ['files', 'My documents', 'Your uploaded files', () => router.navigate('/mydocuments'), 'primary'],
+                    ['leave', 'Leave requests', 'Apply and track approval', () => router.navigate('/leave'), 'tertiary'],
+                    ['attendance', 'Attendance', 'Your monthly record', () => router.navigate('/attendance'), 'success'],
+                ]} />
+
+                <SectionTitle>Support & policies</SectionTitle>
+                <Rows items={[
+                    ['headphones', 'Help & Support', 'Call or email the care team', () => router.navigate({ pathname: '/contact', params: { phoneNumber: help?.contactSupport, email: help?.emailSupport } }), 'primary'],
+                    ['shield', 'Terms & Conditions', null, policy('Terms & Conditions'), 'secondary'],
+                    ['lock', 'Privacy Policy', null, policy('Privacy Policies'), 'secondary'],
+                ]} />
+
+                <Rows items={[['log-out', 'Log out', null, () => setLogoutOpen(true), 'error', true]]} />
+
+                <View style={{ alignItems: 'center', rowGap: 2, paddingTop: 4 }}>
+                    <Text style={T.bodyMedium}>Cradlewell Nurse · Version {version}</Text>
                 </View>
             </ScrollView>
             <ModableModal visible={logoutOpen} setModalVisible={setLogoutOpen} onSubmit={logout} title='Log out?' description="You will need your mobile number and a code to sign in again." btnOneTitle='Log out' btnTwoTitle='Cancel' />

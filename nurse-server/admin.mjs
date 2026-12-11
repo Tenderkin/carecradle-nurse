@@ -1,0 +1,108 @@
+// The care team's page on this server: http://<server>/admin. Signed in on its own page /admin/login with the email
+// NURSE_ADMIN_EMAIL and password NURSE_ADMIN_PASSWORD (both in .env.local). Signing in sets a session cookie for 12 hours.
+// Shows today's attendance and visits and the nurse list, and the leave and profile edit requests to approve or reject.
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const SESSION_HOURS = 12;
+export const COOKIE = 'nurse_admin';
+
+function settings() {
+  const password = process.env.NURSE_ADMIN_PASSWORD ?? '';
+  if (password.length < 8) throw fail(503, 'Set NURSE_ADMIN_PASSWORD (8 characters or more) in nurse-server/.env.local to use the admin page.');
+  return { password, email: (process.env.NURSE_ADMIN_EMAIL ?? '').trim().toLowerCase() };
+}
+// Email and password, both checked every time.
+export function rightLogin(email, password) {
+  const want = settings();
+  return Boolean(same(String(password ?? ''), want.password) & (!want.email || same(String(email ?? '').trim().toLowerCase(), want.email)));
+}
+// Session: expiry + signature. Changing the admin email or password ends every session.
+const sign = (exp) => {
+  const { email, password } = settings();
+  return createHmac('sha256', process.env.NURSE_TOKEN_SECRET).update(`admin|${exp}|${email}|${password}`).digest('base64url');
+};
+export function sessionCookie() {
+  const exp = Date.now() + SESSION_HOURS * 3600e3;
+  return `${COOKIE}=${exp}.${sign(exp)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 3600}`;
+}
+export const signOutCookie = `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
+function sessionOk(req) {
+  const v = (req.headers.cookie ?? '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1) ?? '';
+  const m = /^(\d+)\.([\w-]+)$/.exec(v);
+  return Boolean(m && Number(m[1]) > Date.now() && same(m[2], sign(m[1])));
+}
+// Basic auth (email:password) is still accepted for scripts and tests; the browser never shows its pop-up.
+function basicOk(req) {
+  const m = /^Basic (\S+)$/.exec(req.headers.authorization ?? '');
+  const pair = m ? Buffer.from(m[1], 'base64').toString('utf8') : '';
+  return pair.includes(':') && rightLogin(pair.slice(0, pair.indexOf(':')), pair.slice(pair.indexOf(':') + 1));
+}
+export const signedIn = (req) => { settings(); return sessionOk(req) || basicOk(req); };
+
+// POSTs must also carry X-Admin: 1, which another website cannot add (no CORS for it), so a page elsewhere cannot use
+// the admin's session to approve anything.
+export function adminOnly(req, write = false) {
+  if (!signedIn(req)) throw fail(401, 'Please sign in again.');
+  if (write && req.headers['x-admin'] !== '1') throw fail(403, 'Not allowed.');
+}
+
+export const LOGIN_PAGE = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin sign in · Cradlewell Nurse</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1F1D26;
+    background: linear-gradient(160deg, #EFE7F7 0%, #F7F6FA 55%); }
+  main { width: 100%; max-width: 400px; background: #fff; border: 1px solid #E7E4EE; border-radius: 20px; padding: 32px 28px;
+    box-shadow: 0 12px 32px rgba(79,53,119,.10); }
+  .brand { margin-bottom: 26px; color: #6B4C9A; font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+  .brand small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; color: #6A6677; }
+  h1 { font-size: 22px; margin: 0 0 4px; } p.sub { margin: 0 0 24px; color: #6A6677; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
+  .field { position: relative; margin-bottom: 16px; }
+  input { width: 100%; height: 48px; padding: 0 14px; font: inherit; color: inherit; border: 1px solid #A9A4B5; border-radius: 12px; background: #fff; }
+  input:focus { outline: none; border: 2px solid #6B4C9A; padding: 0 13px; }
+  .show { position: absolute; right: 6px; bottom: 6px; height: 36px; padding: 0 10px; border: 0; background: none; color: #6B4C9A; font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; }
+  .show:hover { background: #EFE7F7; }
+  button.go { width: 100%; height: 50px; margin-top: 8px; border: 0; border-radius: 999px; background: #6B4C9A; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button.go:hover { background: #4F3577; } button.go:disabled { opacity: .6; cursor: default; }
+  #err { min-height: 20px; margin: 0 0 8px; color: #C62828; font-size: 14px; }
+  .foot { margin: 20px 0 0; text-align: center; color: #6A6677; font-size: 13px; }
+</style></head>
+<body><main>
+  <div class="brand">cradlewell.<small>Admin workspace</small></div>
+  <h1>Admin sign in</h1>
+  <p class="sub">Attendance, visits, leave and profile edits for your nurses.</p>
+  <form id="f" novalidate>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+      <button type="button" class="show" id="show" aria-label="Show password">Show</button></div>
+    <p id="err" role="alert"></p>
+    <button class="go" id="go" type="submit">Sign in</button>
+  </form>
+  <p class="foot">For the Cradlewell care team only.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$('show').onclick = () => { const p = $('password'); const hide = p.type === 'text'; p.type = hide ? 'password' : 'text'; $('show').textContent = hide ? 'Show' : 'Hide'; $('show').setAttribute('aria-label', hide ? 'Show password' : 'Hide password'); };
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $('email').value.trim(), password = $('password').value;
+  if (!email || !password) { $('err').textContent = 'Enter your email and password.'; return; }
+  $('go').disabled = true; $('go').textContent = 'Signing in…'; $('err').textContent = '';
+  try {
+    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': '1' }, body: JSON.stringify({ email, password }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) { location.replace('/admin'); return; }
+    $('err').textContent = data.error || 'Could not sign in. Please try again.';
+  } catch { $('err').textContent = 'Could not reach the server. Please try again.'; }
+  $('go').disabled = false; $('go').textContent = 'Sign in';
+};
+</script></body></html>`;
+
+// The dashboard itself: admin-page.html (Overview, Nurses, Schedules, Attendance, Leave requests, Profile edits).
+export const ADMIN_PAGE = readFileSync(new URL('./admin-page.html', import.meta.url), 'utf8');

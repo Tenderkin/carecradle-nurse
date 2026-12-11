@@ -1,147 +1,177 @@
-import { Feather } from '../../components/Icon';
+// Apply for leave: type (personal, sick, emergency), first and last day, and the reason. Sent to the nurse server,
+// where the care team approves or rejects it; the Leave tab shows the answer.
 import dayjs from 'dayjs';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
-import { Dimensions, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import DateTimePicker from 'react-native-ui-datepicker';
-import SlotIcon from '../../assets/SVGs/slot';
-import WrongIcon from '../../assets/SVGs/wrong';
-import ModableModal from '../../components/modals/modable';
+import Toast from 'react-native-toast-message';
+import { Icon } from '../../components/Icon';
+import { BackHeader, Button, Card, M, RADIUS, T } from '../../components/ui';
+import { applyLeave, getLeaves, leaveDayCount, offSet } from '../../services/cradlewell';
 
-const LeaveRequest = () => {
-    const insets = useSafeAreaInsets();
-    const { width } = Dimensions.get('screen');
-    const [date, setDate] = useState(null);
-    const [open, setOpen] = useState(null);
-    const [dates, setDates] = useState([]);
-    const [text, setText] = useState('');
-    const [error, setError] = useState(false);
-    const [visible, setModalVisible] = useState(false);
+const TYPES = [['personal', 'Personal', 'personal'], ['sick', 'Sick', 'sick'], ['emergency', 'Emergency', 'emergency']];
+const iso = (d) => dayjs(d).format('YYYY-MM-DD');
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-    const handleDateAdd = () => {
-        if (dates.length < 3 && date) setDates((prev) => [...prev, dayjs(date).format("DD-MM-YYYY")]);
-        else if (dates.length >= 3 && date) setError(true);
-        setDate(null);
-    }
+// The calendar in the Material colours.
+const PICKER = {
+    selected: { backgroundColor: M.primary, borderRadius: 999 },
+    selected_label: { color: M.onPrimary, fontFamily: 'jakartaMedium' },
+    today: { borderWidth: 1, borderColor: M.primary, borderRadius: 999 },
+    today_label: { color: M.primary },
+    day_label: { color: M.onSurface, fontFamily: 'jakarta' },
+    disabled_label: { color: M.outlineVariant },
+    weekday_label: { color: M.onSurfaceVariant, fontFamily: 'jakartaMedium' },
+    month_selector_label: { color: M.onSurface, fontFamily: 'jakartaMedium', fontSize: 16 },
+    year_selector_label: { color: M.onSurface, fontFamily: 'jakartaMedium', fontSize: 16 },
+};
 
-    const handleDateRemove = (removeDate) => {
-        const filteredDates = dates.filter((item) => item != removeDate);
-        setDates(filteredDates);
-    }
-
-    const handleRequestSubmit = () => {
-        setModalVisible(false);
-    }
-
-    // console.log(dates);
-    return (
-        <>
-            <Stack.Screen options={{
-                header: () => (
-                    <View className="flex-row items-center justify-between mx-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-                        <View className="flex-row items-center">
-                            <TouchableOpacity onPress={() => router.back()} className="bg-[#DEE5FF] mr-6 rounded-full p-2">
-                                <Feather name="chevron-left" size={24} color="#5E49FE" />
-                            </TouchableOpacity>
-                            <Text className='text-[#25283D] text-xl font-jakarta-medium'>Leave Request</Text>
-                        </View>
-                    </View>
-                )
-            }} />
-            <View className='mx-6 gap-y-6 my-6'>
-                <Text className='text-lg font-jakarta'>*You can take leave up to 3 days.</Text>
-                <View className='gap-y-4'>
-                    <Text className='font-jakarta-medium'>Select upto 3 dates</Text>
-                    <View className='flex-row items-center gap-x-5'>
-                        <View className="flex-1">
-                            <TouchableOpacity
-                                onPress={() => setOpen(!open)}
-                                style={{
-                                    borderRadius: 8,
-                                    backgroundColor: "#FFFFFF",
-                                    paddingHorizontal: 12,
-                                    paddingVertical: 14,
-                                    borderWidth: 1,
-                                    borderColor: "#E5E8F2",
-                                    flexDirection: "row",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                }}
-                            >
-                                <Text style={{ color: "#25283D", fontSize: 14, fontFamily: 'jakartaMedium' }}>
-                                    {date ? dayjs(date).format("DD-MM-YYYY") : "dd-mm-yyyy"}
-                                </Text>
-                                <SlotIcon size={14} color='#646B7D' />
-                            </TouchableOpacity>
-                        </View>
-                        <TouchableOpacity onPress={handleDateAdd} style={{ width: width * 0.175 }} className='bg-[#5E49FE] rounded-xl'>
-                            <Text className='text-center text-[#FFFFFF] font-jakarta-medium py-[15px]'>Add</Text>
-                        </TouchableOpacity>
-                    </View>
-                    {open && (
-                        <View className="bg-white rounded-xl border border-gray-300 mt-2 p-2">
-                            <DateTimePicker
-                                mode="single"
-                                // date={values.dob ? dayjs(values.dob) : dayjs()}
-                                components={{
-                                    IconPrev: <Feather name="chevron-left" size={20} color="#5E49FE" />,
-                                    IconNext: <Feather name="chevron-right" size={20} color="#5E49FE" />
-                                }}
-                                onChange={(params) => {
-                                    setDate(params.date);
-                                    // setFieldValue('dob', dayjs(params.date).format("DD/MM/YYYY"));
-                                    setOpen(false);
-                                }}
-                            />
-                        </View>
-                    )}
-                    {dates?.length > 0 && dates.map((item, idx) => (
-                        <View key={idx} className='flex-row justify-between items-center bg-[#DEE5FF] py-3 px-8 rounded-xl'>
-                            <Text className='text-lg font-jakarta-medium'>{item}</Text>
-                            <TouchableOpacity onPress={() => handleDateRemove(item)}>
-                                <WrongIcon size={14} />
-                            </TouchableOpacity>
-                        </View>
-                    ))}
-                    {error && (
-                        <Text className='text-sm font-jakarta text-[#C34C58]'>Only upto 3 days !</Text>
-                    )}
-                </View>
-                <View>
-                    <Text className='mb-3 text-[#25283D] text-lg font-jakarta-medium'>Please Specify Here *</Text>
-                    <View
-                        style={{
-                            backgroundColor: "#FFFFFF",
-                            borderRadius: 10,
-                            height: width * 0.4,
-                            padding: 10,
-                            justifyContent: "space-between",
-                        }}
-                    >
-                        <TextInput
-                            value={text}
-                            onChangeText={setText}
-                            multiline
-                            maxLength={500}
-                            onPress={() => setError(false)}
-                            style={{
-                                flex: 1,
-                                textAlignVertical: "top", // keeps text starting at top
-                                fontSize: 12,
-                                color: "#25283D",
-                                fontFamily: 'jakartaMedium'
-                            }}
-                            placeholder="Please provide a reason for pausing the service..."
-                            placeholderTextColor="#646B7D"
-                        />
-                    </View>
-                </View>
-                <TouchableOpacity onPress={() => setModalVisible(true)} className="bg-[#5E49FE] rounded-xl"><Text className="text-[#FFFFFF] font-jakarta text-lg py-3 text-center">Submit Request</Text></TouchableOpacity>
-            </View>
-            <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleRequestSubmit} title={'Your Leave Request Is Submitted'} description='Lorem ipsum dolor sit amet consectetur.' btnOneTitle='OK' />
-        </>
-    )
+function Label({ children }) {
+    return <Text style={[T.titleSmall, { marginBottom: 8 }]}>{children}</Text>;
 }
 
-export default LeaveRequest
+function DateField({ label, value, open, onOpen }) {
+    return (
+        <View style={{ flex: 1 }}>
+            <Label>{label}</Label>
+            <View style={{ borderRadius: RADIUS.inner, overflow: 'hidden' }}>
+                <Pressable onPress={onOpen} android_ripple={{ color: 'rgba(55,138,221,0.12)' }} accessibilityRole="button" accessibilityLabel={`${label}: ${value ? dayjs(value).format('D MMMM YYYY') : 'not chosen'}`}
+                    style={{ minHeight: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', columnGap: 10, backgroundColor: M.surfaceLowest,
+                        borderRadius: RADIUS.inner, borderWidth: open ? 2 : 1, borderColor: open ? M.primary : M.outline }}>
+                    <Icon name="calendar" size={20} color={open ? M.primary : M.onSurfaceVariant} />
+                    <Text style={[T.bodyLarge, T.number, { flex: 1, color: value ? M.onSurface : M.onSurfaceVariant }]} numberOfLines={1}>
+                        {value ? dayjs(value).format('D MMM YYYY') : 'Choose'}
+                    </Text>
+                </Pressable>
+            </View>
+        </View>
+    );
+}
+
+export default function LeaveRequest() {
+    const today = iso(new Date());
+    const [type, setType] = useState(null);
+    const [from, setFrom] = useState(null);
+    const [to, setTo] = useState(null);
+    const [picker, setPicker] = useState(null); // 'from' | 'to'
+    const [reason, setReason] = useState('');
+    const [focused, setFocused] = useState(false);
+    const [error, setError] = useState(null);
+    const [busy, setBusy] = useState(false);
+    // Her weekly off days: greyed out in the calendar and never counted as leave. Sunday until the server says.
+    const [off, setOff] = useState(() => offSet());
+    // Days already on leave (waiting, approved, or set by the care team): not offered again.
+    const [taken, setTaken] = useState([]);
+    useEffect(() => {
+        getLeaves().then((r) => { setOff(offSet(r.weeklyOff)); setTaken(r.taken ?? []); }).catch(() => {});
+    }, []);
+    const isTaken = (d) => taken.some((x) => d >= x.from && d <= x.to);
+    // The last day can go up to the day before the next leave already there.
+    const nextTaken = from ? taken.filter((x) => x.from > from).map((x) => x.from).sort()[0] : null;
+    const offNames = [...off].sort().map((d) => `${DAY_NAMES[d]}s`).join(' and ');
+
+    const pickFrom = (d) => {
+        setFrom(d);
+        const next = taken.filter((x) => x.from > d).map((x) => x.from).sort()[0];
+        if (!to || to < d || (next && to >= next)) setTo(d);
+        setPicker(null); setError(null);
+    };
+    const pickTo = (d) => { setTo(d); setPicker(null); setError(null); };
+    const days = from && to ? leaveDayCount(from, to, off) : 0;
+    const skipped = from && to ? dayjs(to).diff(dayjs(from), 'day') + 1 - days : 0;
+
+    const submit = async () => {
+        if (!type) return setError('Choose the type of leave.');
+        if (!from || !to) return setError('Choose the first and last day of your leave.');
+        if (reason.trim().length < 3) return setError('Please write the reason for your leave.');
+        setBusy(true);
+        setError(null);
+        try {
+            await applyLeave({ from, to, type, reason: reason.trim() });
+            Toast.show({ type: 'success', text1: 'Leave request sent', text2: 'You will be notified when the care team answers.' });
+            router.back();
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <>
+            <Stack.Screen options={{ header: () => <BackHeader title="Apply for leave" onBack={() => router.back()} /> }} />
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: M.surface }}>
+                <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60, rowGap: 24 }} keyboardShouldPersistTaps="handled">
+                    <View>
+                        <Label>Type of leave</Label>
+                        <View style={{ flexDirection: 'row', columnGap: 8 }}>
+                            {TYPES.map(([k, label, icon]) => {
+                                const on = type === k;
+                                return (
+                                    <View key={k} style={{ flex: 1, borderRadius: RADIUS.inner, overflow: 'hidden' }}>
+                                        <Pressable onPress={() => { setType(k); setError(null); }} android_ripple={{ color: 'rgba(55,138,221,0.12)' }}
+                                            accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${label} leave`}
+                                            style={{ minHeight: 84, alignItems: 'center', justifyContent: 'center', rowGap: 6, borderRadius: RADIUS.inner,
+                                                backgroundColor: on ? M.secondaryContainer : M.surfaceLowest, borderWidth: on ? 2 : 1, borderColor: on ? M.primary : M.outlineVariant }}>
+                                            <Icon name={icon} size={26} color={on ? M.onSecondaryContainer : M.onSurfaceVariant} filled={on} />
+                                            <Text style={[T.labelLarge, { color: on ? M.onSecondaryContainer : M.onSurface }]}>{label}</Text>
+                                        </Pressable>
+                                    </View>
+                                );
+                            })}
+                        </View>
+                    </View>
+
+                    <View style={{ rowGap: 12 }}>
+                        <View style={{ flexDirection: 'row', columnGap: 12 }}>
+                            <DateField label="From" value={from} open={picker === 'from'} onOpen={() => setPicker(picker === 'from' ? null : 'from')} />
+                            <DateField label="To" value={to} open={picker === 'to'} onOpen={() => setPicker(picker === 'to' ? null : 'to')} />
+                        </View>
+                        {!!picker && (
+                            <Card pad={8}>
+                                <DateTimePicker key={picker} mode="single" date={(picker === 'from' ? from : to) ? dayjs(picker === 'from' ? from : to) : undefined}
+                                    minDate={dayjs(picker === 'from' ? today : (from ?? today))} styles={PICKER}
+                                    maxDate={picker === 'to' && nextTaken ? dayjs(nextTaken).subtract(1, 'day') : undefined}
+                                    disabledDates={(d) => off.has(dayjs(d).day()) || isTaken(iso(d))}
+                                    components={{
+                                        IconPrev: <Icon name="chevron-left" size={22} color={M.onSurfaceVariant} />,
+                                        IconNext: <Icon name="chevron-right" size={22} color={M.onSurfaceVariant} />,
+                                    }}
+                                    onChange={({ date }) => date && (picker === 'from' ? pickFrom : pickTo)(iso(date))} />
+                            </Card>
+                        )}
+                        {days > 0 && (
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 }}>
+                                <Icon name="timer" size={18} color={M.primary} />
+                                <Text style={[T.labelLarge, { color: M.primary }]}>{days} {days === 1 ? 'day' : 'days'} of leave</Text>
+                                {skipped > 0 && <Text style={T.bodyMedium}>({offNames} are weekly off, not counted)</Text>}
+                            </View>
+                        )}
+                    </View>
+
+                    <View>
+                        <Label>Reason</Label>
+                        <TextInput value={reason} onChangeText={(t) => { setReason(t); setError(null); }} multiline maxLength={300}
+                            onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} accessibilityLabel="Reason"
+                            placeholder="For example: family function, fever, hospital visit" placeholderTextColor={M.onSurfaceVariant}
+                            style={[T.bodyLarge, { backgroundColor: M.surfaceLowest, borderRadius: RADIUS.inner, borderWidth: focused ? 2 : 1, borderColor: focused ? M.primary : M.outline,
+                                padding: 16, minHeight: 128, textAlignVertical: 'top' }]} />
+                        <Text style={[T.bodyMedium, T.number, { textAlign: 'right', marginTop: 4 }]}>{reason.length}/300</Text>
+                    </View>
+
+                    {!!error && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, backgroundColor: M.errorContainer, borderRadius: RADIUS.inner, padding: 12 }}>
+                            <Icon name="warning-circle" size={20} color={M.onErrorContainer} />
+                            <Text style={[T.bodyMedium, { flex: 1, color: M.onErrorContainer }]}>{error}</Text>
+                        </View>
+                    )}
+                    <View style={{ rowGap: 12 }}>
+                        <Button title="Send request" icon="check-circle" onPress={submit} loading={busy} />
+                        <Text style={[T.bodyMedium, { textAlign: 'center' }]}>Until it is approved, attendance is still required on these days.</Text>
+                    </View>
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </>
+    );
+}

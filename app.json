@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "carecradlenurseapp",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.aits.ccnurse",
@@ -17,11 +17,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "This app requires camera access to take profile and document photos.",
         "NSPhotoLibraryUsageDescription": "This app requires photo library access to upload and select images.",
-        "NSLocationWhenInUseUsageDescription": "This app needs location access to show nurse locations and directions.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "We use your location to provide continuous service updates.",
         "NSMicrophoneUsageDescription": "This app may require microphone access for audio communication.",
         "UIBackgroundModes": [
-          "location",
           "fetch",
           "remote-notification"
         ]
@@ -61,12 +58,6 @@
         }
       ],
       [
-        "expo-location",
-        {
-          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
-        }
-      ],
-      [
         "expo-document-picker",
         {
           "iCloudContainerEnvironment": "Production"
@@ -84,7 +75,6 @@
           "experimentalLauncherActivity": true
         }
       ],
-      "@react-native-community/datetimepicker",
       "expo-font",
       "expo-image",
       "expo-sharing",

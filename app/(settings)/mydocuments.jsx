@@ -1,65 +1,34 @@
-import { Feather } from '../../components/Icon';
-import { Ionicons } from '../../components/Icon';
-import { MaterialIcons } from '../../components/Icon';
 import * as FileSystem from 'expo-file-system/legacy'; // SDK 54+: the old file API lives here
-import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import LoadingModal from '../../components/modals/loading';
 import ModableModal from '../../components/modals/modable';
+import { BackHeader, Button, Card, EmptyState, IconButton, IconTile, M, T } from '../../components/ui';
 import { AxiosServices } from '../../services/api';
 
 const Mydocuments = () => {
-    const insets = useSafeAreaInsets();
     const [selected, setSelected] = useState(null);
     const [documents, setDocuments] = useState([]);
     const [visible, setModalVisible] = useState(false);
-    const [isLoading, setIsLoading] = useState(false);
-    const { width } = Dimensions.get('window');
+    const [isLoading, setIsLoading] = useState(true); // the list loads when the screen opens
 
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
+    // Callers that reload show the spinner first (delete does); on opening it is already showing.
+    const fetchDocuments = () => AxiosServices.request('/nurse/get-nurse-docs', 'GET')
+        .then((res) => { if (res?.status === 200) setDocuments(res?.data?.document); },
+            (err) => {
+                console.log(err);
+                Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
+            })
+        .finally(() => setIsLoading(false));
 
     useEffect(() => {
         fetchDocuments();
     }, []);
 
-    const fetchDocuments = async () => {
-        try {
-            setIsLoading(true);
-            const res = await AxiosServices.request('/nurse/get-nurse-docs', 'GET');
-            if (res?.status === 200) setDocuments(res?.data?.document);
-        } catch (err) {
-            console.log(err);
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" });
-        } finally {
-            setIsLoading(false);
-        }
-    }
-
-    // const handleLongPress = (id) => {
-    //     if (!selected.includes(id)) {
-    //         setSelected(prev => [...prev, id]);
-    //     }
-    // };
-
-    // const handlePress = (id) => {
-    //     if (selected.includes(id)) {
-    //         setSelected(prev => prev.filter(item => item !== id));
-    //     } else {
-    //         if (!selected.includes(id) && selected.length > 0) {
-    //             setSelected(prev => [...prev, id]);
-    //         }
-    //     }
-    // };
 
     const handleSubmit = async () => {
         try {
@@ -126,51 +95,36 @@ const Mydocuments = () => {
     }
     console.log(documents);
 
+    const hasDocs = !documents.includes(null) && documents.length > 0;
+
     return (
         <>
             <Stack.Screen options={{
-                header: () => (
-                    <View className='flex-row mx-6 justify-between items-center' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-                        <View className="flex-row items-center gap-x-6">
-                            <TouchableOpacity onPress={() => router.back()} className=" bg-[#DEE5FF] rounded-full p-2">
-                                <Feather name="chevron-left" size={24} color="#5E49FE" />
-                            </TouchableOpacity>
-                            <Text style={{ fontSize: normalizeFont(16) }} className='text-[#25283D] font-jakarta-medium'>My Documents</Text>
-                        </View>
-                    </View>
-                )
+                header: () => <BackHeader title="My Documents" onBack={() => router.back()} />,
+                contentStyle: { backgroundColor: M.surface },
             }} />
-            <View className='flex-1 mt-2' >
-                <ScrollView showsVerticalScrollIndicator={false} className='mx-6 mt-3' contentContainerStyle={{ rowGap: 12, paddingBottom: 50, flex: (documents.includes(null) || documents?.length === 0) && 1 }}>
-                    {!documents.includes(null) && documents.length > 0 ? documents?.map((doc, idx) => (
-                        <View key={idx} className='bg-white flex-row items-center justify-between rounded-xl p-4'>
-                            <View className='flex-row items-start gap-x-3 '>
-                                <View className='items-center bg-[#5E49FE] rounded-full p-2'>
-                                    <Ionicons name="document" size={13} color="#FFFFFF" />
-                                </View>
-                                <View className='flex justify-between gap-y-1'>
-                                    <Text style={{ fontSize: normalizeFont(12) }} className='text-[#25283D] font-jakarta font-medium'>{doc.split('/').slice(-1)}</Text>
-                                    <View className='flex-row gap-x-5'>
-                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleView(doc)} className='text-[#25283D] font-jakarta underline'>View</Text>
-                                        <Text style={{ fontSize: normalizeFont(12) }} onPress={() => handleDownload(doc)} className='text-[#25283D] font-jakarta underline'>Download</Text>
-                                    </View>
-                                </View>
+            <View style={{ flex: 1, backgroundColor: M.surface }}>
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ rowGap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 50 }}>
+                    {hasDocs ? documents?.map((doc, idx) => (
+                        <Card key={idx} pad={0}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16, paddingLeft: 16, paddingRight: 4, paddingVertical: 12 }}>
+                                <IconTile name="file-text" tone="primary" />
+                                <Text style={[T.bodyLarge, { flex: 1 }]} numberOfLines={2}>{doc.split('/').slice(-1)}</Text>
+                                <IconButton name="delete" label="Delete document" color={M.error} onPress={() => {
+                                    if (isLoading) return;
+                                    setModalVisible(true);
+                                    setSelected(idx);
+                                }} />
                             </View>
-                            <TouchableOpacity disabled={isLoading} onPress={() => {
-                                setModalVisible(true);
-                                setSelected(idx);
-                            }}>
-                                <MaterialIcons name="delete" size={24} color="#5E49FE" />
-                            </TouchableOpacity>
-                        </View>
+                            <View style={{ flexDirection: 'row', columnGap: 8, paddingHorizontal: 16, paddingBottom: 12 }}>
+                                <Button title="View" icon="eye" kind="soft" small onPress={() => handleView(doc)} />
+                                <Button title="Download" icon="download" kind="outline" small onPress={() => handleDownload(doc)} />
+                            </View>
+                        </Card>
                     )) : (
-                        <View className="flex-1 justify-center items-center">
-                            <Image source={require('../../assets/images/no_schedule.png')} style={{ width: width * 0.5, height: width * 0.5 }} />
-                            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#25283D] font-jakarta-medium my-5'>No Documents were uploaded.</Text>
-                        </View>
+                        <EmptyState icon="files" title="No Documents were uploaded." />
                     )}
                 </ScrollView>
-
             </View>
             <ModableModal visible={visible} setModalVisible={setModalVisible} onSubmit={handleSubmit} title={'Are You Sure Want To Delete Documents'} description='Deleting will permanently remove the selected documents from the record.' btnOneTitle='Delete' btnTwoTitle='Cancel' />
             <LoadingModal loadingModalVisible={isLoading} />

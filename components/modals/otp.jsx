@@ -1,17 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
+import { Modal, Pressable, Text, View } from 'react-native';
+import { Icon } from '../Icon';
 import OtpInputBox from '../OtpInputBox';
+import { Button, M, T } from '../ui';
 
 const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = undefined, loading, error, setError }) => {
     const [otp, setOtp] = useState('');
     const [timer, setTimer] = useState(0);
 
-    const normalizeFont = (size) => RFValue(size) * 0.9;
     const OTP_DURATION = 60;
 
-    // 🔹 Load expiry time from storage when modal opens
+    // Load expiry time from storage when modal opens
     useEffect(() => {
         if (!visible) return;
 
@@ -40,7 +40,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
         loadTimer();
     }, [visible]);
 
-    // 🔹 Countdown effect
+    // Countdown effect
     useEffect(() => {
         if (timer === 0) return;
 
@@ -58,7 +58,7 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
         return () => clearInterval(interval);
     }, [timer]);
 
-    // 🔹 Resend OTP
+    // Resend OTP
     const handleResendClick = async () => {
         if (handleResend) {
             handleResend();
@@ -81,46 +81,45 @@ const OtpModal = ({ visible, setModalVisible, onSubmit, title, handleResend = un
                     setOtp('');
                     setError(null);
                 }}
-                className="flex-1 justify-center"
-                style={{ backgroundColor: "rgba(37,35,50,0.3)" }}
+                accessibilityLabel="Close"
+                style={{ flex: 1, justifyContent: 'center', backgroundColor: 'rgba(14,58,102,0.24)', paddingHorizontal: 24 }}
             >
-                {/* Inner modal */}
-                <TouchableWithoutFeedback>
-                    <View style={{ rowGap: 20, paddingVertical: 22, paddingHorizontal: 20 }} className="bg-white rounded-xl mx-6">
-                        <Text style={{ fontSize: normalizeFont(14) }} className='text-center font-jakarta-medium'>{title}</Text>
+                {/* Taps inside the dialog do not close it */}
+                <Pressable onPress={() => {}} accessible={false}
+                    style={{ backgroundColor: M.surfaceHigh, borderRadius: 28, padding: 24, rowGap: 20, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
+                    <Text style={[T.headlineSmall, { textAlign: 'center' }]} accessibilityRole="header">{title}</Text>
 
-                        <View>
-                            <OtpInputBox
-                                autoFocus
-                                digits={4}
-                                value={otp}
-                                onChange={(text) => {
-                                    setError(null);
-                                    setOtp(text);
-                                }}
-                                onFilled={(code) => console.log("Filled OTP:", code)}
-                            />
+                    <View style={{ rowGap: 8, alignItems: 'center' }}>
+                        <OtpInputBox
+                            autoFocus
+                            digits={4}
+                            value={otp}
+                            error={!!error}
+                            onChange={(text) => {
+                                setError(null);
+                                setOtp(text);
+                            }}
+                            onFilled={(code) => console.log("Filled OTP:", code)}
+                        />
 
-                            {error && (
-                                <Text style={{ fontSize: normalizeFont(12), marginLeft: 48, marginTop: 8 }} className="text-[#C34C58] font-jakarta-medium">* {error}</Text>
-                            )}
-                        </View>
-
-                        <TouchableOpacity disabled={loading} onPress={() => onSubmit(otp)} className="bg-[#5E49FE] rounded-xl">
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta py-3 text-center">Confirm</Text>
-                        </TouchableOpacity>
-
-                        {title !== 'Enter OTP For Check-In.' && handleResend && (
-                            timer > 0 ? (
-                                <Text style={{ fontSize: normalizeFont(9.5) }} className="text-center font-jakarta">{timer}s</Text>
-                            ) : (
-                                <TouchableOpacity onPress={handleResendClick}>
-                                    <Text style={{ fontSize: normalizeFont(9.5) }} className="font-jakarta text-center">RESEND</Text>
-                                </TouchableOpacity>
-                            )
+                        {error && (
+                            <Text style={[T.bodyMedium, { color: M.error, textAlign: 'center' }]}>{error}</Text>
                         )}
                     </View>
-                </TouchableWithoutFeedback>
+
+                    <Button title="Confirm" onPress={() => onSubmit(otp)} disabled={loading} loading={loading} />
+
+                    {title !== 'Enter OTP For Check-In.' && handleResend && (
+                        timer > 0 ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', columnGap: 8, minHeight: 48 }}>
+                                <Icon name="timer" size={18} color={M.onSurfaceVariant} />
+                                <Text style={[T.bodyMedium, T.number]}>{`Resend OTP in ${timer}s`}</Text>
+                            </View>
+                        ) : (
+                            <Button title="Resend OTP" kind="text" icon="refresh" onPress={handleResendClick} />
+                        )
+                    )}
+                </Pressable>
             </Pressable>
         </Modal>
     );

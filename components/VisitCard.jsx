@@ -1,17 +1,16 @@
 // One Cradlewell visit: day, time, family, address, and Check in / Check out with the PIN the family gives the nurse.
 // The shift starts (or ends) only when the server accepts the PIN.
-import { Feather } from './Icon';
+import { Icon } from './Icon';
 import dayjs from 'dayjs';
 import { useState } from 'react';
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
+import { Linking, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { checkPin } from '../services/cradlewell';
 import OtpModal from './modals/otp';
+import { Button, Card, Chip, InfoLine, M, T } from './ui';
 
-const normalizeFont = (size) => RFValue(size) * 0.9;
 export const fmtTime = (t) => (t ? dayjs(`2000-01-01T${t}`).format('h:mm A') : '');
-export function dayLabel(date, today) {
+function dayLabel(date, today) {
     if (date === today) return 'Today';
     const d = dayjs(date).diff(dayjs(today), 'day');
     if (d === 1) return 'Tomorrow';
@@ -63,39 +62,31 @@ export default function VisitCard({ visit: v, today, onChanged }) {
         : v.step === 'check-out' ? `Checked in at ${fmtTime(v.checkedInAt)}` : null;
 
     return (
-        <View className="bg-[#DEE5FF] rounded-xl p-4 gap-y-2 w-full">
-            <View className="flex-row justify-between items-center">
-                <Text style={{ fontSize: normalizeFont(12) }} className="text-[#5E49FE] font-jakarta-semibold">
+        <Card gap={10} style={{ width: '100%' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 8 }}>
+                <Text style={[T.labelLarge, T.number, { color: M.primary, flexShrink: 1 }]}>
                     {dayLabel(v.date, today)} · {fmtTime(v.start)} – {fmtTime(v.end)}
                 </Text>
-                {v.coverFor && (
-                    <Text style={{ fontSize: normalizeFont(9) }} className="bg-[#DEE5FF] rounded-full px-2 py-[2px] font-jakarta">{`Backup for ${(v.coverForName ?? 'a colleague').split(' ')[0]}`}</Text>
-                )}
+                {v.coverFor && <Chip label={`Backup for ${(v.coverForName ?? 'a colleague').split(' ')[0]}`} tone="violet" />}
             </View>
-            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#25283D] font-jakarta-bold">{v.family}</Text>
-            {!!v.address && <Text style={{ fontSize: normalizeFont(11) }} className="text-[#646B7D] font-jakarta">{v.address}</Text>}
-            <Text style={{ fontSize: normalizeFont(11) }} className="text-[#646B7D] font-jakarta">{v.care}</Text>
+            <Text style={T.titleMedium}>{v.family}</Text>
+            {!!v.address && <InfoLine icon="map-pin" color={M.onSurfaceVariant}>{v.address}</InfoLine>}
+            <InfoLine icon="baby" color={M.onSurfaceVariant}>{v.care}</InfoLine>
             {!!v.familyPhone && (
-                <TouchableOpacity onPress={() => Linking.openURL(`tel:${v.familyPhone}`)} className="flex-row items-center gap-x-2">
-                    <Feather name="phone" size={14} color="#5E49FE" />
-                    <Text style={{ fontSize: normalizeFont(11) }} className="text-[#5E49FE] font-jakarta-medium">Call the family</Text>
-                </TouchableOpacity>
+                <Button kind="text" small icon="phone" title="Call the family" onPress={() => Linking.openURL(`tel:${v.familyPhone}`)} style={{ alignSelf: 'flex-start', marginHorizontal: -12 }} />
             )}
-            {status && <Text style={{ fontSize: normalizeFont(11) }} className="text-[#23864D] font-jakarta-semibold">{status}</Text>}
+            {status && <Chip label={status} tone="green" icon="check-circle" />}
 
             {v.step !== 'done' && (v.open ? (
-                <TouchableOpacity onPress={open} className="bg-[#5E49FE] rounded-xl mt-1">
-                    <Text style={{ fontSize: normalizeFont(13) }} className="text-[#FFFFFF] font-jakarta-semibold py-3 text-center">
-                        {checkIn ? 'Check in' : 'Check out'}
-                    </Text>
-                </TouchableOpacity>
+                <Button title={checkIn ? 'Check in' : 'Check out'} icon={checkIn ? 'log-in' : 'log-out'} onPress={open} style={{ marginTop: 4 }} />
             ) : (
-                <Text style={{ fontSize: normalizeFont(10) }} className="text-[#646B7D] font-jakarta">
-                    {checkIn ? 'Check-in' : 'Check-out'} opens at {fmtTime(v.opensAt)}.
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8 }}>
+                    <Icon name="hourglass" size={16} color={M.onSurfaceVariant} />
+                    <Text style={T.bodyMedium}>{checkIn ? 'Check-in' : 'Check-out'} opens at {fmtTime(v.opensAt)}.</Text>
+                </View>
             ))}
 
             {modal}
-        </View>
+        </Card>
     );
 }

@@ -1,33 +1,29 @@
 import { Tabs } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
-import AccessGate from '../../components/AccessGate';
+import Toast from 'react-native-toast-message';
 import CustomTabBar from '../../components/CustomTabBar';
-import { checkAccess } from '../../services/cradlewell';
+import { applyApprovedChange } from '../../services/profilechange';
 
-// The app opens only for an approved nurse whose mobile number and email match a Cradlewell nurse.
-// Checked each time the app opens, and again when it comes back to the screen while she is still waiting.
-export default function _layout() {
-  const [access, setAccess] = useState(null);
-  const check = useCallback(async () => {
-    setAccess(null);
-    setAccess(await checkAccess());
-  }, []);
+// Profile changes the care team approved are saved to her profile when the app opens or comes back to the front.
+const saveApproved = () => applyApprovedChange().then(
+    (saved) => saved && Toast.show({ type: 'success', text1: 'Your approved profile changes are saved' }),
+    (e) => console.log('Approved profile change not saved yet:', e?.message),
+);
 
-  useEffect(() => { check(); }, [check]);
+// Reached through /access, which lets in only an approved nurse whose details match a Cradlewell nurse.
+export default function TabsLayout() {
   useEffect(() => {
-    if (!access || access.ok) return;
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
+    saveApproved();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') saveApproved(); });
     return () => sub.remove();
-  }, [access, check]);
-
-  if (!access?.ok) return <AccessGate access={access} onRetry={check} />;
-
+  }, []);
   return (
     <Tabs tabBar={(props) => <CustomTabBar {...props} />}>
       <Tabs.Screen name='index' options={{ headerShown: false }} />
       <Tabs.Screen name='slots' options={{ headerShown: false }} />
       <Tabs.Screen name='attendance' options={{ headerShown: false }} />
+      <Tabs.Screen name='leave' options={{ headerShown: false }} />
       <Tabs.Screen name='settings' options={{ headerShown: false }} />
     </Tabs>
   );

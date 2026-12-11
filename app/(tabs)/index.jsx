@@ -1,22 +1,26 @@
-import { Feather } from '../../components/Icon';
 import dayjs from 'dayjs';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { RFValue } from 'react-native-responsive-fontsize';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AttendanceCard from '../../components/AttendanceCard';
+import CalendarArt from '../../components/CalendarArt';
 import { useCradlewellVisits } from '../../components/CradlewellVisits';
+import { Icon } from '../../components/Icon';
 import Notification from '../../components/Notification';
 import TodayVisit from '../../components/TodayVisit';
-import { backupLabel, C, fs } from '../../components/ui';
+import { backupLabel, Button, Card, EmptyState, M, RADIUS, SectionTitle, T } from '../../components/ui';
 import { fmtTime } from '../../components/VisitCard';
 import { AxiosServices } from '../../services/api';
 
-const normalizeFont = (size) => RFValue(size) * 0.9;
+const ACTIONS = [
+  ['calendar-check', 'Attendance history', 'View your records', '/attendance'],
+  ['calendar-plus', 'Apply for leave', 'Manage time off', '/leaverequest'],
+];
 
-// Home: greeting, today at a glance, today's visit with Check in / Check out, the next visit and quick actions. Visits come from the Cradlewell server; the photo from this app's server.
+// Home: her name, today's attendance, today's visit with Check in / Check out, the next visit and quick actions.
+// Visits come from the Cradlewell server; the photo from this app's server.
 export default function Home() {
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(null);
@@ -35,110 +39,91 @@ export default function Home() {
   const now = data?.now ?? { date: dayjs().format('YYYY-MM-DD'), time: dayjs().format('HH:mm') };
   const visits = data?.visits ?? [];
   const today = visits.filter((v) => v.date <= now.date); // today's, and a night shift from yesterday still going
-  const done = today.filter((v) => v.step === 'done').length;
   const next = visits.find((v) => v.date > now.date);
   const name = (data?.nurse?.name ?? '').trim();
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
   return (
-    <View className="flex-1" style={{ backgroundColor: C.page }}>
+    <View style={{ flex: 1, backgroundColor: M.surface }}>
+      {/* Top app bar: photo, her name, notifications */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, paddingLeft: 20, paddingRight: 8, paddingTop: insets.top + 8, paddingBottom: 8 }}>
+        {photo ? (
+          <Image contentFit="cover" style={{ height: 44, width: 44, borderRadius: 22 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${photo}` }} accessibilityLabel="Your photo" />
+        ) : (
+          <View style={{ height: 44, width: 44, borderRadius: 22, backgroundColor: M.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={[T.titleMedium, { color: M.onPrimaryContainer }]}>{initials || '?'}</Text>
+          </View>
+        )}
+        {/* Home opens only for a nurse the care team approved, so she is shown as verified. */}
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+          <Text style={[T.titleLarge, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header" accessibilityLabel={`${name}, verified nurse`}>{name}</Text>
+          {!!name && <Icon name="verified" size={20} color={M.primary} filled />}
+        </View>
+        <Notification />
+      </View>
+
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 110 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140, rowGap: 24 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={M.primary} colors={[M.primary]} />}
       >
-        <View className="mx-5 gap-y-6" style={{ paddingTop: Platform.OS === 'android' ? insets.top + 20 : insets.top }}>
-          {/* Greeting */}
-          <View className="flex-row items-center gap-x-4">
-            {photo ? (
-              <Image contentFit="cover" style={{ height: 56, width: 56, borderRadius: 28 }} source={{ uri: `${process.env.EXPO_PUBLIC_URL}${photo}` }} />
-            ) : (
-              <View style={{ height: 56, width: 56, borderRadius: 28, backgroundColor: C.lavender }} className="items-center justify-center">
-                <Text style={{ fontSize: normalizeFont(17), color: C.blue }} className="font-jakarta-semibold">{initials || '?'}</Text>
-              </View>
-            )}
-            <View className="flex-1">
-              <Text style={{ fontSize: normalizeFont(19), color: C.indigo }} className="font-jakarta-semibold">
-                Hello{name ? `, ${name.split(/\s+/)[0]}` : ''}!
-              </Text>
-              <Text style={{ fontSize: normalizeFont(13) }} className="text-[#646B7D] font-jakarta">{dayjs(now.date).format('dddd, D MMMM')}</Text>
-            </View>
-            <View style={{ height: 48, width: 48, borderRadius: 24 }} className="bg-white items-center justify-center">
-              <Notification />
-            </View>
-          </View>
+        {/* Today's attendance (marked 7-9 AM), gone after 9 AM */}
+        <AttendanceCard hideAfterClose />
 
-          {/* Today at a glance */}
-          <LinearGradient colors={C.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', columnGap: 16 }}>
-            <View style={{ height: 52, width: 52, borderRadius: 14 }} className="bg-white items-center justify-center">
-              <Feather name={today.length && done === today.length ? 'check-circle' : 'sun'} size={22} color={C.violet} />
-            </View>
-            <View className="flex-1 gap-y-1">
-              <Text style={{ fontSize: fs(17), color: '#FFFFFF' }} className="font-jakarta-semibold">
-                {!data ? 'Loading your day…' : today.length === 0 ? 'No visit today' : done === today.length ? 'All done for today' : "You're scheduled today"}
-              </Text>
-              <Text style={{ fontSize: fs(13), color: 'rgba(255,255,255,0.9)' }} className="font-jakarta">
-                {!data ? ' ' : today.length === 0 ? (next ? 'Your next visit is shown below.' : 'No visits are scheduled yet.')
-                  : done === today.length ? 'Thank you. Both PINs are confirmed.' : `You have ${today.length === 1 ? 'one nursing assignment' : `${today.length} nursing assignments`}.`}
-              </Text>
-            </View>
-          </LinearGradient>
-
-          {/* Today's visit */}
-          <View className="gap-y-3">
-            <View className="flex-row justify-between items-center">
-              <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">Today's visit{today.length > 1 ? 's' : ''}</Text>
-              <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{dayjs(now.date).format('DD MMM')}</Text>
-            </View>
-            {!data && !error && <ActivityIndicator className="my-6" size="large" color={C.blue} />}
-            {!data && !!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
-            {data && today.length === 0 && (
-              <View className="bg-white rounded-2xl p-5 border" style={{ borderColor: C.border }}>
-                <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta-semibold">No visit today</Text>
-                <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">Enjoy your day off.</Text>
-              </View>
-            )}
-            {today.map((v) => <TodayVisit key={`${v.bookingId}|${v.date}`} visit={v} now={now} onChanged={load} />)}
-          </View>
-
-          {/* Next visit */}
-          {next && (
-            <View className="gap-y-3">
-              <View className="flex-row justify-between items-center">
-                <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">Next visit</Text>
-                <TouchableOpacity onPress={() => router.navigate('/slots')}>
-                  <Text style={{ fontSize: fs(13), color: C.blue }} className="font-jakarta-semibold">View schedule</Text>
-                </TouchableOpacity>
-              </View>
-              <TouchableOpacity onPress={() => router.navigate({ pathname: '/slots', params: { date: next.date } })} className="flex-row items-center bg-white rounded-2xl p-4 gap-x-4 border" style={{ borderColor: C.border }}>
-                <View style={{ height: 54, width: 54, borderRadius: 12, backgroundColor: C.lavender }} className="items-center justify-center">
-                  <Text style={{ fontSize: fs(17), color: C.blue }} className="font-jakarta-semibold">{next.date.slice(8)}</Text>
-                  <Text style={{ fontSize: fs(11), color: C.blue }} className="font-jakarta">{dayjs(next.date).format('MMM').toUpperCase()}</Text>
-                </View>
-                <View className="flex-1">
-                  <Text style={{ fontSize: fs(16), color: C.text }} className="font-jakarta-semibold">{next.family}</Text>
-                  <Text style={{ fontSize: fs(14), color: C.muted }} className="font-jakarta">{backupLabel(next)}{fmtTime(next.start)} – {fmtTime(next.end)}</Text>
-                </View>
-                <Feather name="chevron-right" size={20} color={C.blue} />
-              </TouchableOpacity>
-            </View>
+        {/* Today's schedule */}
+        <View style={{ rowGap: 12 }}>
+          <SectionTitle right={data ? <Text style={[T.bodyMedium, T.number]}>{today.length === 1 ? '1 visit' : `${today.length} visits`}</Text> : null}>
+            {"Today's schedule"}
+          </SectionTitle>
+          {!data && !error && <ActivityIndicator style={{ marginVertical: 24 }} size="large" color={M.primary} />}
+          {!data && !!error && (
+            <EmptyState icon="offline" tone="error" title="Couldn't load your visits" text={error}
+              action={<Button small kind="soft" icon="refresh" title="Try again" onPress={load} style={{ marginTop: 8 }} />} />
           )}
+          {data && today.length === 0 && (
+            <Card pad={20} gap={6} style={{ alignItems: 'center', borderWidth: 1, borderColor: M.outlineVariant, elevation: 0, shadowOpacity: 0 }}>
+              <CalendarArt size={136} />
+              <Text style={[T.titleLarge, { textAlign: 'center', marginTop: 4 }]}>No visits today</Text>
+              <Text style={[T.bodyMedium, { textAlign: 'center' }]}>New bookings will appear here automatically.</Text>
+              <Button kind="outline" title="View schedules" onPress={() => router.navigate('/slots')} style={{ alignSelf: 'stretch', marginTop: 14 }} />
+            </Card>
+          )}
+          {today.map((v) => <TodayVisit key={`${v.bookingId}|${v.date}`} visit={v} now={now} onChanged={load} />)}
+        </View>
 
-          {/* Quick actions */}
-          <View className="gap-y-3">
-            <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">Quick actions</Text>
-            <View className="flex-row gap-x-3">
-              {[['calendar', 'Apply for leave', 'Request time off', '/leaverequest', C.lavender],
-                ['headphones', 'Get support', 'Contact operations', '/contact', C.violetBg]].map(([icon, title, sub, to, bg], i) => (
-                <TouchableOpacity key={title} onPress={() => router.navigate(to)} style={{ backgroundColor: bg }} className="flex-1 rounded-2xl p-4 gap-y-2">
-                  <View style={{ height: 40, width: 40, borderRadius: 12 }} className="bg-white items-center justify-center">
-                    <Feather name={icon} size={20} color={C.buttonText} />
-                  </View>
-                  <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta-semibold">{title}</Text>
-                  <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{sub}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+        {/* Next visit */}
+        {next && (
+          <View style={{ rowGap: 12 }}>
+            <SectionTitle right={<Button kind="text" small title="View schedule" onPress={() => router.navigate('/slots')} />}>Next visit</SectionTitle>
+            <Card onPress={() => router.navigate({ pathname: '/slots', params: { date: next.date } })} accessibilityLabel={`Next visit, ${next.family}`}
+              style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16 }}>
+              <View style={{ height: 56, width: 56, borderRadius: RADIUS.inner, backgroundColor: M.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={[T.titleLarge, T.number, { color: M.onPrimaryContainer, lineHeight: 26 }]}>{next.date.slice(8)}</Text>
+                <Text style={[T.labelMedium, { color: M.onPrimaryContainer }]}>{dayjs(next.date).format('MMM')}</Text>
+              </View>
+              <View style={{ flex: 1, rowGap: 2 }}>
+                <Text style={T.titleMedium} numberOfLines={1}>{next.family}</Text>
+                <Text style={[T.bodyMedium, T.number]}>{backupLabel(next)}{fmtTime(next.start)} – {fmtTime(next.end)}</Text>
+              </View>
+              <Icon name="chevron-right" size={20} color={M.onSurfaceVariant} />
+            </Card>
+          </View>
+        )}
+
+        {/* Quick access */}
+        <View style={{ rowGap: 12 }}>
+          <SectionTitle>Quick access</SectionTitle>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            {ACTIONS.map(([icon, title, line, to]) => (
+              <Card key={title} onPress={() => router.navigate(to)} accessibilityLabel={title} pad={14} gap={14}
+                style={{ flex: 1, borderWidth: 1, borderColor: M.outlineVariant, elevation: 0, shadowOpacity: 0 }}>
+                <Icon name={icon} size={28} color={M.primary} />
+                <View style={{ rowGap: 4 }}>
+                  <Text style={T.titleMedium}>{title}</Text>
+                  <Text style={T.bodyMedium}>{line}</Text>
+                </View>
+              </Card>
+            ))}
           </View>
         </View>
       </ScrollView>

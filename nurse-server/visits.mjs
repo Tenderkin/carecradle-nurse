@@ -1,5 +1,5 @@
 // A nurse's visits, her month, check-in / check-out with the family's PIN, and phone notifications.
-import { db, addDays, absMin, pinOpensAbs, fromMin, fmtTime, fmtDateRuns, visitPin, PIN_OPENS_BEFORE_MIN, REMIND_BEFORE_MIN } from './lib.mjs';
+import { db, addDays, absMin, pinOpensAbs, fromMin, fmtTime, fmtDateRuns, visitPin, PIN_OPENS_BEFORE_MIN, REMIND_BEFORE_MIN, OVERDUE_AFTER_MIN } from './lib.mjs';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
@@ -23,7 +23,7 @@ export async function nurseVisits(nurseId, now) {
       bookingId: r.booking_id, date: r.date, start: r.start, end: r.end, shiftType: r.shift_type,
       coverFor: r.original_nurse_id ?? null, coverForName: r.cover_name ?? null,
       family: r.family ?? 'Family', familyPhone: r.mobile ?? '', care: r.option_label ?? 'Newborn nursing',
-      address: a ? [a.line1, a.area, a.city].filter(Boolean).join(', ') : '',
+      address: a ? [a.line1, a.area, a.city].filter(Boolean).join(', ') : '', ...spot(a),
       step, open: opens !== null && nowAbs >= opens, opensAt: opens === null ? null : fromMin(opens),
       checkedInAt: r.checked_in_at?.slice(11, 16) ?? null, checkedOutAt: r.checked_out_at?.slice(11, 16) ?? null,
       endsAbs: pinOpensAbs(s, 'check-out', 0),
@@ -32,6 +32,14 @@ export async function nurseVisits(nurseId, now) {
     // Yesterday's visits only while a night shift is still going (or not yet checked out).
     .filter((v) => v.date !== addDays(now.date, -1) || v.step === 'check-out' || (v.step === 'check-in' && v.endsAbs > nowAbs))
     .map(({ endsAbs: _e, ...v }) => v);
+}
+
+// The exact spot of the family's home for Client location on Home, when the family saved it with "Use my current
+// location" in the Cradlewell app; null otherwise (the map then searches the address).
+function spot(a) {
+  const lat = Number(a?.lat), lng = Number(a?.lng);
+  const ok = a?.lat != null && a?.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  return { lat: ok ? lat : null, lng: ok ? lng : null };
 }
 
 // One month (YYYY-MM) of her visits with check-in / check-out times, and her leaves.
@@ -111,12 +119,17 @@ export async function verifyPin({ bookingId, date, nurseId, pin, step = 'check-i
 //   'new'       a visit assigned to her that has not ended (new booking, backup or replacement)
 //   'check-in'  from REMIND_BEFORE_MIN before the start until the end, while she has not checked in
 //   'check-out' from REMIND_BEFORE_MIN before the end until the end, once she has checked in and not yet out
+//   'overdue'   OVERDUE_AFTER_MIN after the end, when she checked in and has still not checked out
 export function dueAlerts(visits, now) {
   const at = absMin(now.date, now.time);
   const due = [];
   for (const v of visits) {
     const end = pinOpensAbs(v, 'check-out', 0);
-    if (end <= at || v.checkedOut) continue;
+    if (v.checkedOut) continue;
+    if (end <= at) {
+      if (v.checkedIn && at >= end + OVERDUE_AFTER_MIN) due.push({ ...v, kind: 'overdue' });
+      continue;
+    }
     if (!v.checkedIn) due.push({ ...v, kind: 'new' });
     if (!v.checkedIn && at >= pinOpensAbs(v, 'check-in', REMIND_BEFORE_MIN)) due.push({ ...v, kind: 'check-in' });
     if (v.checkedIn && at >= end - REMIND_BEFORE_MIN) due.push({ ...v, kind: 'check-out' });
@@ -133,12 +146,13 @@ function message(kind, visits) {
     return { title: visits.length > 1 ? `${visits.length} new visits assigned` : 'New visit assigned',
       body: `${v.family}, ${fmtDateRuns(visits.map((x) => x.date))}, ${fmtTime(v.start)} – ${fmtTime(v.end)}.` };
   }
+  if (kind === 'overdue') return { title: 'Visit still open', body: `Your visit with ${v.family} ended at ${fmtTime(v.end)}. Ask them for the check-out PIN and check out now.` };
   if (kind === 'check-in') return { title: `Visit at ${fmtTime(v.start)}`, body: `Ask ${v.family} for the check-in PIN and enter it in the app to start the shift.` };
   return { title: `Visit ends at ${fmtTime(v.end)}`, body: `Ask ${v.family} for the check-out PIN and enter it in the app to end the shift.` };
 }
 
 // Expo takes up to 100 messages per request. A phone that no longer takes notifications is forgotten.
-async function push(messages) {
+export async function push(messages) {
   if (process.env.NURSE_PUSH_TEST === '1') { testPushes.push(...messages); return; }
   for (let i = 0; i < messages.length; i += 100) {
     const batch = messages.slice(i, i + 100);

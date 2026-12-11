@@ -34,7 +34,8 @@ The nurse app finds it through `EXPO_PUBLIC_CRADLEWELL_URL` in the app's `.env` 
 | `NURSE_APPROVAL_FIELD` | which profile field there means "approved" (optional) |
 | `PIN_OPENS_BEFORE_MIN` | default 60, keep equal to the Cradlewell app's setting |
 | `NURSE_REMIND_BEFORE_MIN` | default 30 |
-| `NURSE_LINK_TRUST_APP` | `1` for testing only: skips approval. **Remove before real nurses use the app.** |
+| `NURSE_ADMIN_EMAIL`, `NURSE_ADMIN_PASSWORD` | sign-in for the care team's page `/admin/login`, then `/admin` (leave and profile edit requests). Password 8 characters or more. A sign-in lasts 12 hours. |
+| `NURSE_LINK_TRUST_APP` | `1` for tests only: skips approval and may match by the mobile number the phone sends. **Never set it on the live server.** |
 
 ## Test
 

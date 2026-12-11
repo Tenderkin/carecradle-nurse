@@ -1,0 +1,373 @@
+// Daily attendance and leave requests.
+//   Attendance: the nurse marks it in the app between ATTENDANCE_OPENS and ATTENDANCE_CLOSES (India time). A working day
+//   she did not mark is absent. Weekly off days (weekly_off in the Cradlewell dashboard) and approved leave need no mark.
+//   Leave: she asks in the app (personal, sick or emergency, from - to, reason). The care team approves or rejects it on
+//   this server's page /admin. Approved leave is also added to the Cradlewell leaves table, so the dashboard plans cover.
+//   Approved leave can be cancelled there too: its days from today (before the attendance window closes) or tomorrow.
+import { db, addDays, dow, diffDays, fmtTime, fmtDateRuns, fromMin } from './lib.mjs';
+import { push } from './visits.mjs';
+
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+const hhmm = (v, d) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? '') ? v : d);
+export const OPENS = hhmm(process.env.ATTENDANCE_OPENS, '07:00');
+export const CLOSES = hhmm(process.env.ATTENDANCE_CLOSES, '09:00');
+// Nurses who have not marked attendance get one reminder this many minutes before the window closes.
+const closeMin = Number(CLOSES.slice(0, 2)) * 60 + Number(CLOSES.slice(3));
+export const REMIND_AT = fromMin(closeMin - Math.min(Number(process.env.ATTENDANCE_REMIND_BEFORE_MIN ?? 30), closeMin - (Number(OPENS.slice(0, 2)) * 60 + Number(OPENS.slice(3)))));
+export const LEAVE_TYPES = { personal: 'Personal', sick: 'Sick', emergency: 'Emergency' };
+const MAX_LEAVE_DAYS = 30;
+const isDate = (d) => /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d ?? '') && addDays(d, 0) === d;
+const inRange = (ranges, d) => ranges.some((r) => d >= r.from && d <= r.to);
+
+// Attendance counts from the first day she opens the app with attendance (that day if the window has not closed yet).
+async function startDate(nurseId, now) {
+  await db().query('INSERT IGNORE INTO nurse_attendance_start (nurse_id, from_date) VALUES (?,?)',
+    [nurseId, now.time < CLOSES ? now.date : addDays(now.date, 1)]);
+  const [[r]] = await db().query('SELECT from_date FROM nurse_attendance_start WHERE nurse_id = ?', [nurseId]);
+  return r.from_date;
+}
+export const startAttendance = (nurseId, now) => startDate(nurseId, now);
+
+// Her weekly off days (0 = Sunday) from professionals.weekly_off; Sunday when none is set.
+export function offDays(weeklyOff) {
+  const off = json(weeklyOff);
+  return new Set((Array.isArray(off) ? off : [0]).map(Number));
+}
+export async function weeklyOff(nurseId) {
+  const [[p]] = await db().query('SELECT weekly_off FROM professionals WHERE id = ?', [nurseId]);
+  return offDays(p?.weekly_off);
+}
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// The days from..to that are not her weekly off: leave never covers a weekly off day.
+const workDays = (from, to, off) => {
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) if (!off.has(dow(d))) out.push(d);
+  return out;
+};
+
+// Her leave and absence between two dates, from the Cradlewell leaves table only. Her approved requests are added there
+// when approved, so deleting or shortening that leave in the Cradlewell dashboard changes her attendance at once
+// (and syncLeaves updates the request she sees).
+async function away(nurseId, from, to) {
+  const [rows] = await db().query('SELECT from_date, to_date, kind FROM leaves WHERE pro_id = ? AND from_date <= ? AND to_date >= ?', [nurseId, to, from]);
+  const r = (x) => ({ from: x.from_date, to: x.to_date });
+  return {
+    leave: rows.filter((x) => x.kind !== 'absence').map(r),
+    absence: rows.filter((x) => x.kind === 'absence').map(r),
+  };
+}
+
+// One day: present | absent | leave | off | pending (today, window not closed) | future | none (before attendance started).
+// The one rule for the nurse app and the admin dashboard. leave, absence: [{ from, to }]; marks: Map date -> { status }.
+export function dayStatus(d, { now, start, off, leave, absence, marks }) {
+  const m = marks.get(d);
+  if (m?.status === 'present') return 'present';
+  if (inRange(leave, d)) return 'leave';
+  if (off.has(dow(d))) return 'off';
+  if (d > now.date) return 'future';
+  if (d < start) return 'none';
+  if (inRange(absence, d) || m?.status === 'absent') return 'absent';
+  if (d === now.date && now.time < CLOSES) return 'pending';
+  return 'absent';
+}
+
+// GET /api/app/nurse/attendance?month=YYYY-MM: { month, window, today, days, counts }.
+// today.state: open (mark now) | before (opens later today) | marked | closed (absent) | off | leave.
+export async function attendanceMonth(nurseId, month, now) {
+  const from = `${month}-01`;
+  const to = addDays(`${addDays(from, 31).slice(0, 7)}-01`, -1);
+  const lo = from < now.date ? from : now.date, hi = to > now.date ? to : now.date;
+  const [start, off, { leave, absence }] = await Promise.all([startDate(nurseId, now), weeklyOff(nurseId), away(nurseId, lo, hi)]);
+  const [rows] = await db().query('SELECT date, status, marked_at FROM nurse_attendance WHERE nurse_id = ? AND date BETWEEN ? AND ?', [nurseId, lo, hi]);
+  const marks = new Map(rows.map((r) => [r.date, r]));
+  const ctx = { now, start, off, leave, absence, marks };
+  const mark = (d) => marks.get(d)?.marked_at?.slice(11, 16) ?? null;
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push({ date: d, status: dayStatus(d, ctx), markedAt: mark(d) });
+  const upTo = days.filter((x) => x.date <= now.date);
+  const count = (list, s) => list.filter((x) => x.status === s).length;
+  const t = dayStatus(now.date, ctx);
+  const state = t === 'present' ? 'marked' : t === 'leave' || t === 'off' ? t
+    : t === 'absent' || t === 'none' ? 'closed' : now.time < OPENS ? 'before' : 'open';
+  return {
+    month, window: { opens: OPENS, closes: CLOSES },
+    today: { date: now.date, state, markedAt: mark(now.date) },
+    days,
+    counts: { present: count(upTo, 'present'), absent: count(upTo, 'absent'), leave: count(days, 'leave'), off: count(upTo, 'off') },
+  };
+}
+
+// POST /api/app/nurse/attendance: marks today present, only inside the window, on a working day without leave.
+export async function markAttendance(nurseId, now) {
+  const start = await startDate(nurseId, now);
+  const [[m]] = await db().query('SELECT status, marked_at FROM nurse_attendance WHERE nurse_id = ? AND date = ?', [nurseId, now.date]);
+  if (m?.status === 'present') return { ok: true, already: true, markedAt: m.marked_at.slice(11, 16) };
+  const { leave } = await away(nurseId, now.date, now.date);
+  if (inRange(leave, now.date)) throw fail(409, 'You are on approved leave today. No attendance is needed.');
+  if ((await weeklyOff(nurseId)).has(dow(now.date))) throw fail(409, 'Today is your weekly off. No attendance is needed.');
+  if (now.time < OPENS) throw fail(409, `Attendance opens at ${fmtTime(OPENS)}.`);
+  if (now.date < start) throw fail(409, `Attendance closed at ${fmtTime(CLOSES)} today. You can mark it from tomorrow, ${fmtTime(OPENS)} – ${fmtTime(CLOSES)}.`);
+  if (now.time >= CLOSES || m?.status === 'absent') {
+    throw fail(409, `Attendance closed at ${fmtTime(CLOSES)}. Today is marked absent. Please contact the care team.`);
+  }
+  await db().query('INSERT INTO nurse_attendance (nurse_id, date, status, marked_at) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE status = VALUES(status), marked_at = VALUES(marked_at)',
+    [nurseId, now.date, 'present', `${now.date} ${now.time}:00`]);
+  return { ok: true, already: false, markedAt: now.time };
+}
+
+// Once the window has closed: today is written as absent for every nurse using the app who did not mark it
+// (not on her weekly off or leave). Runs with the minute tick; does the work once a day.
+let absentDoneFor = null;
+export async function absentPass(now) {
+  if (now.time < CLOSES || absentDoneFor === now.date) return 0;
+  const [nurses] = await db().query(`SELECT s.nurse_id, p.weekly_off FROM nurse_attendance_start s
+    JOIN professionals p ON p.id = s.nurse_id AND p.kind = 'nurse' AND p.active = 1
+    JOIN nurse_app_links l ON l.nurse_id = s.nurse_id AND l.state = 'approved'
+    LEFT JOIN nurse_attendance a ON a.nurse_id = s.nurse_id AND a.date = ?
+    WHERE s.from_date <= ? AND a.nurse_id IS NULL`, [now.date, now.date]);
+  let n = 0;
+  for (const x of nurses) {
+    if (offDays(x.weekly_off).has(dow(now.date))) continue;
+    const { leave } = await away(x.nurse_id, now.date, now.date);
+    if (inRange(leave, now.date)) continue;
+    const [r] = await db().query('INSERT IGNORE INTO nurse_attendance (nurse_id, date, status) VALUES (?,?,?)', [x.nurse_id, now.date, 'absent']);
+    n += r.affectedRows;
+  }
+  absentDoneFor = now.date;
+  return n;
+}
+
+// --- leave requests -----------------------------------------------------------------------------------------------------
+const leaveOut = (r) => ({ id: r.id, from: r.from_date, to: r.to_date, type: r.type, reason: r.reason, status: r.status,
+  note: r.note ?? null, createdAt: r.created_at, decidedAt: r.decided_at ?? null });
+
+export async function myLeaves(nurseId, now) {
+  await syncLeaves(now, nurseId);
+  const [rows] = await db().query('SELECT * FROM nurse_leave_requests WHERE nurse_id = ? ORDER BY from_date DESC, id DESC LIMIT 100', [nurseId]);
+  return rows.map(leaveOut);
+}
+
+// Days from today on that are already leave for her: her waiting or approved requests, and leave the care team set in the
+// Cradlewell dashboard. [{ from, to }]; the app does not offer these days for a new request.
+export async function takenLeave(nurseId, now) {
+  const [reqs] = await db().query("SELECT from_date, to_date FROM nurse_leave_requests WHERE nurse_id = ? AND status IN ('pending','approving','approved') AND to_date >= ?", [nurseId, now.date]);
+  const { leave } = await away(nurseId, now.date, addDays(now.date, 400));
+  return [...reqs.map((x) => ({ from: x.from_date, to: x.to_date })), ...leave];
+}
+
+// POST /api/app/nurse/leaves { from, to, type, reason }
+export async function applyLeave(nurseId, body, now) {
+  const from = String(body?.from ?? ''), to = String(body?.to ?? body?.from ?? '');
+  const type = String(body?.type ?? '').toLowerCase();
+  const reason = String(body?.reason ?? '').trim().replace(/\s+/g, ' ');
+  if (!LEAVE_TYPES[type]) throw fail(400, 'Choose the type of leave: personal, sick or emergency.');
+  if (!isDate(from) || !isDate(to)) throw fail(400, 'Choose the dates of your leave.');
+  if (to < from) throw fail(400, 'The last day must be on or after the first day.');
+  if (from < now.date) throw fail(400, 'Leave cannot start in the past. Choose today or a later date.');
+  if (diffDays(from, to) + 1 > MAX_LEAVE_DAYS) throw fail(400, `You can ask for up to ${MAX_LEAVE_DAYS} days at a time.`);
+  const off = await weeklyOff(nurseId);
+  if (off.has(dow(from)) || off.has(dow(to))) throw fail(400, `${DAY_NAMES[dow(off.has(dow(from)) ? from : to)]} is your weekly off. Leave must start and end on a working day.`);
+  if (reason.length < 3) throw fail(400, 'Please write the reason for your leave.');
+  if (reason.length > 300) throw fail(400, 'Please keep the reason under 300 characters.');
+  const [[same]] = await db().query(`SELECT from_date, to_date, status FROM nurse_leave_requests WHERE nurse_id = ? AND status IN ('pending','approved')
+    AND from_date <= ? AND to_date >= ? LIMIT 1`, [nurseId, to, from]);
+  if (same) throw fail(409, `You already have ${same.status} leave from ${same.from_date} to ${same.to_date} on these days.`);
+  const [[{ open }]] = await db().query("SELECT COUNT(*) AS open FROM nurse_leave_requests WHERE nurse_id = ? AND status = 'pending'", [nurseId]);
+  if (open >= 10) throw fail(429, 'You have 10 requests waiting for approval. Please wait for the care team to answer them.');
+  const [r] = await db().query('INSERT INTO nurse_leave_requests (nurse_id, from_date, to_date, type, reason, created_at) VALUES (?,?,?,?,?,?)',
+    [nurseId, from, to, type, reason, `${now.date} ${now.time}:00`]);
+  const [[row]] = await db().query('SELECT * FROM nurse_leave_requests WHERE id = ?', [r.insertId]);
+  return { ok: true, leave: leaveOut(row) };
+}
+
+// --- the care team's side (page /admin) ---------------------------------------------------------------------------------
+// Approved leave can be cancelled from this day on: today while attendance can still be marked, else tomorrow.
+const cancelFrom = (now) => (now.time < CLOSES ? now.date : addDays(now.date, 1));
+
+export async function allLeaveRequests(now) {
+  await syncLeaves(now);
+  const [rows] = await db().query(`SELECT r.*, p.name, p.phone, p.weekly_off FROM nurse_leave_requests r LEFT JOIN professionals p ON p.id = r.nurse_id
+    ORDER BY r.status = 'pending' DESC, r.created_at DESC LIMIT 300`);
+  const cut = cancelFrom(now);
+  const clash = await leaveConflicts(now);
+  return rows.map((r) => ({ ...leaveOut(r), nurseId: r.nurse_id, nurseName: r.name ?? r.nurse_id, nursePhone: r.phone ?? '',
+    days: workDays(r.from_date, r.to_date, offDays(r.weekly_off)).length, // weekly off days are not counted
+    conflicts: clash[r.id] ?? [],
+    cancelFrom: r.status === 'approved' && r.to_date >= cut ? (r.from_date >= cut ? r.from_date : cut) : null }));
+}
+
+async function bump() {
+  // The Cradlewell dashboard and app reload (cover is planned for her visits on leave days).
+  await db().query("UPDATE meta SET v = v + 1 WHERE k = 'version'");
+  await db().query("INSERT INTO meta (k, v) VALUES ('profiles', 1) ON DUPLICATE KEY UPDATE v = v + 1");
+}
+
+// Adds the request's days to the Cradlewell leaves table, skipping days already on leave there: one row for
+// each run of days left (13-15 asked, 14 already there: rows for 13 and 15). Each row is linked to the request.
+async function addToLeaves(r) {
+  const [have] = await db().query("SELECT from_date, to_date FROM leaves WHERE pro_id = ? AND kind = 'leave' AND from_date <= ? AND to_date >= ?", [r.nurse_id, r.to_date, r.from_date]);
+  const runs = [];
+  for (const d of workDays(r.from_date, r.to_date, await weeklyOff(r.nurse_id))) { // weekly off days are never leave
+    if (have.some((x) => d >= x.from_date && d <= x.to_date)) continue;
+    const last = runs[runs.length - 1];
+    if (last && addDays(last[1], 1) === d) last[1] = d; else runs.push([d, d]);
+  }
+  const reason = `${LEAVE_TYPES[r.type]} leave: ${r.reason}`.slice(0, 120);
+  for (const [from, to] of runs) {
+    const [ins] = await db().query("INSERT INTO leaves (pro_id, from_date, to_date, reason, kind) VALUES (?,?,?,?,'leave')", [r.nurse_id, from, to, reason]);
+    await db().query('INSERT INTO nurse_leave_links (request_id, leave_id) VALUES (?,?)', [r.id, ins.insertId]);
+    await db().query('UPDATE nurse_leave_requests SET leave_id = COALESCE(leave_id, ?) WHERE id = ?', [ins.insertId, r.id]);
+  }
+  if (runs.length) await bump();
+}
+
+// At start: approvals the server stopped in the middle of (status 'approving') get their days added and become approved.
+export async function finishApprovals() {
+  const [rows] = await db().query("SELECT * FROM nurse_leave_requests WHERE status = 'approving'");
+  for (const r of rows) {
+    await addToLeaves(r); // adds only the days not on leave yet, so a half-done approval is safe to repeat
+    await db().query("UPDATE nurse_leave_requests SET status = 'approved' WHERE id = ?", [r.id]);
+  }
+  return rows.length;
+}
+
+async function tell(nurseId, title, body, id) {
+  try {
+    const [devices] = await db().query('SELECT token FROM nurse_devices WHERE nurse_id = ?', [nurseId]);
+    if (devices.length) await push(devices.map((d) => ({ to: d.token, sound: 'default', channelId: 'default', priority: 'high', title, body, data: { kind: 'leave', id } })));
+  } catch (e) { console.log('Leave notification not sent:', e.message); }
+}
+
+// { id, decision: 'approve' | 'reject', note }. Approved: added to the Cradlewell leaves table (days not already on leave
+// there) and any absent marks on those days are removed. The nurse gets a notification.
+export async function decideLeave(body, now) {
+  const id = Number(body?.id), decision = body?.decision, note = String(body?.note ?? '').trim().slice(0, 200) || null;
+  if (!Number.isInteger(id) || !['approve', 'reject'].includes(decision)) throw fail(400, "id and decision ('approve' or 'reject') are required.");
+  const status = decision === 'approve' ? 'approved' : 'rejected';
+  // Approving goes through 'approving' while its days are added, so syncLeaves never sees it approved without them.
+  const [u] = await db().query("UPDATE nurse_leave_requests SET status = ?, note = ?, decided_at = NOW() WHERE id = ? AND status = 'pending'",
+    [status === 'approved' ? 'approving' : status, note, id]);
+  if (u.affectedRows !== 1) throw fail(409, 'This request was already answered.');
+  const [[r]] = await db().query('SELECT * FROM nurse_leave_requests WHERE id = ?', [id]);
+  if (status === 'approved') {
+    try {
+      await addToLeaves(r);
+      await db().query("DELETE FROM nurse_attendance WHERE nurse_id = ? AND status = 'absent' AND date BETWEEN ? AND ?", [r.nurse_id, r.from_date, r.to_date]);
+    } finally {
+      await db().query("UPDATE nurse_leave_requests SET status = 'approved' WHERE id = ?", [id]);
+    }
+    r.status = 'approved';
+  }
+  const days = r.from_date === r.to_date ? r.from_date : `${r.from_date} to ${r.to_date}`;
+  await tell(r.nurse_id, status === 'approved' ? 'Leave approved' : 'Leave not approved',
+    status === 'approved' ? `Your ${LEAVE_TYPES[r.type].toLowerCase()} leave (${days}) is approved. No attendance is needed on these days.`
+      : `Your leave request (${days}) was not approved.${note ? ` ${note}` : ''} Attendance is still required.`, id);
+  return { ok: true, leave: leaveOut({ ...r }) };
+}
+
+// { id, note }: cancels approved leave from cancelFrom(now) on. Leave that has not started is cancelled whole (status
+// cancelled); leave already under way ends the day before. The rows it added to the Cradlewell leaves table are removed
+// or shortened the same way (rows the dashboard made itself are left alone). The nurse gets a notification.
+export async function cancelLeave(body, now) {
+  const id = Number(body?.id), extra = String(body?.note ?? '').trim().slice(0, 150);
+  if (!Number.isInteger(id)) throw fail(400, 'id is required.');
+  const [[r]] = await db().query('SELECT * FROM nurse_leave_requests WHERE id = ?', [id]);
+  if (!r) throw fail(404, 'No such leave request.');
+  if (r.status !== 'approved') throw fail(409, 'Only approved leave can be cancelled.');
+  const cut = cancelFrom(now);
+  if (r.to_date < cut) throw fail(409, 'This leave is already over, so it cannot be cancelled.');
+  const whole = r.from_date >= cut;
+  const note = (whole ? extra : `Cancelled from ${fmtDateRuns([cut])}.${extra ? ` ${extra}` : ''}`) || null;
+  // Only if nobody changed it meanwhile (a second click, another admin).
+  const [u] = whole
+    ? await db().query("UPDATE nurse_leave_requests SET status = 'cancelled', note = ?, decided_at = NOW() WHERE id = ? AND status = 'approved' AND to_date = ?", [note, id, r.to_date])
+    : await db().query("UPDATE nurse_leave_requests SET to_date = ?, note = ? WHERE id = ? AND status = 'approved' AND to_date = ?", [addDays(cut, -1), note, id, r.to_date]);
+  if (u.affectedRows !== 1) throw fail(409, 'This leave was just changed. Please reload and try again.');
+  const [rows] = await db().query('SELECT l.id, l.from_date, l.to_date FROM nurse_leave_links k JOIN leaves l ON l.id = k.leave_id WHERE k.request_id = ?', [id]);
+  for (const x of rows.filter((x) => x.to_date >= cut)) {
+    if (x.from_date >= cut) {
+      await db().query('DELETE FROM leaves WHERE id = ?', [x.id]);
+      await db().query('DELETE FROM nurse_leave_links WHERE leave_id = ?', [x.id]);
+    } else await db().query('UPDATE leaves SET to_date = ? WHERE id = ?', [addDays(cut, -1), x.id]);
+  }
+  if (rows.some((x) => x.to_date >= cut)) await bump();
+  const [[after]] = await db().query('SELECT * FROM nurse_leave_requests WHERE id = ?', [id]);
+  const days = r.from_date === r.to_date ? fmtDateRuns([r.from_date]) : fmtDateRuns([r.from_date, r.to_date]).replace(', ', ' – ');
+  await tell(r.nurse_id, 'Leave cancelled',
+    whole ? `Your ${LEAVE_TYPES[r.type].toLowerCase()} leave (${days}) was cancelled by the care team.${extra ? ` ${extra}` : ''} Please mark attendance on these days.`
+      : `Your ${LEAVE_TYPES[r.type].toLowerCase()} leave now ends on ${fmtDateRuns([addDays(cut, -1)])}.${extra ? ` ${extra}` : ''} Please mark attendance from ${fmtDateRuns([cut])}.`, id);
+  return { ok: true, leave: leaveOut(after) };
+}
+
+// Keeps approved requests in step with the Cradlewell dashboard. Leave deleted there: the request shows cancelled. Leave
+// shortened or split there: the request shows the days still on leave. The nurse is told once (the note is the marker).
+// Runs every minute and before leave lists are shown. Requests ended more than 31 days ago are left as they are.
+export async function syncLeaves(now, nurseId = null) {
+  const [reqs] = await db().query(`SELECT * FROM nurse_leave_requests WHERE status = 'approved' AND to_date >= ?${nurseId ? ' AND nurse_id = ?' : ''}`,
+    [addDays(now.date, -31), ...(nurseId ? [nurseId] : [])]);
+  for (const r of reqs) {
+    const [rows] = await db().query("SELECT from_date, to_date FROM leaves WHERE pro_id = ? AND kind = 'leave' AND from_date <= ? AND to_date >= ?", [r.nurse_id, r.to_date, r.from_date]);
+    const off = await weeklyOff(r.nurse_id); // her weekly off days were never added, so they are not missing
+    const all = workDays(r.from_date, r.to_date, off), kept = all.filter((d) => rows.some((x) => d >= x.from_date && d <= x.to_date));
+    if (kept.length === all.length) continue;
+    if (!kept.length) {
+      const [u] = await db().query("UPDATE nurse_leave_requests SET status = 'cancelled', note = ?, decided_at = NOW() WHERE id = ? AND status = 'approved' AND from_date = ? AND to_date = ?",
+        ['Cancelled in the Cradlewell dashboard.', r.id, r.from_date, r.to_date]);
+      if (u.affectedRows === 1) await tell(r.nurse_id, 'Leave cancelled', `Your ${LEAVE_TYPES[r.type].toLowerCase()} leave (${fmtDateRuns(all)}) was cancelled by the care team. Please mark attendance on these days.`, r.id);
+      continue;
+    }
+    const from = kept[0], to = kept[kept.length - 1];
+    const gaps = kept.length !== workDays(from, to, off).length;
+    const note = gaps ? `Changed by the care team: leave on ${fmtDateRuns(kept)} only.` : r.note;
+    if (from === r.from_date && to === r.to_date && note === r.note) continue;
+    const [u] = await db().query("UPDATE nurse_leave_requests SET from_date = ?, to_date = ?, note = ? WHERE id = ? AND status = 'approved' AND from_date = ? AND to_date = ?",
+      [from, to, note, r.id, r.from_date, r.to_date]);
+    if (u.affectedRows === 1) await tell(r.nurse_id, 'Leave changed', `Your ${LEAVE_TYPES[r.type].toLowerCase()} leave is now ${fmtDateRuns(kept)}. Please mark attendance on the other days.`, r.id);
+  }
+  await db().query('DELETE k FROM nurse_leave_links k LEFT JOIN leaves l ON l.id = k.leave_id WHERE l.id IS NULL');
+}
+
+// From REMIND_AT until the window closes: one reminder to each nurse using the app who has not marked today (not on her
+// weekly off or leave). Recorded in nurse_alerts first, so it is sent once a day; runs with the minute tick.
+export async function attendanceReminderPass(now) {
+  if (now.time < REMIND_AT || now.time >= CLOSES) return [];
+  const [nurses] = await db().query(`SELECT s.nurse_id, p.weekly_off FROM nurse_attendance_start s
+    JOIN professionals p ON p.id = s.nurse_id AND p.kind = 'nurse' AND p.active = 1
+    JOIN nurse_app_links l ON l.nurse_id = s.nurse_id AND l.state = 'approved'
+    LEFT JOIN nurse_attendance a ON a.nurse_id = s.nurse_id AND a.date = ?
+    LEFT JOIN nurse_alerts x ON x.booking_id = 'attendance' AND x.date = ? AND x.nurse_id = s.nurse_id AND x.kind = 'attend'
+    WHERE s.from_date <= ? AND a.nurse_id IS NULL AND x.nurse_id IS NULL`, [now.date, now.date, now.date]);
+  const due = [];
+  for (const x of nurses) {
+    if (offDays(x.weekly_off).has(dow(now.date))) continue;
+    if (inRange((await away(x.nurse_id, now.date, now.date)).leave, now.date)) continue;
+    const [r] = await db().query("INSERT IGNORE INTO nurse_alerts (booking_id, date, nurse_id, kind, sent_at) VALUES ('attendance', ?, ?, 'attend', NOW())", [now.date, x.nurse_id]);
+    if (r.affectedRows === 1) due.push(x.nurse_id);
+  }
+  if (!due.length) return [];
+  const [devices] = await db().query('SELECT token FROM nurse_devices WHERE nurse_id IN (?)', [due]);
+  const messages = devices.map((d) => ({ to: d.token, sound: 'default', channelId: 'default', priority: 'high',
+    title: 'Mark your attendance', body: `You have not marked attendance today. Please mark it before ${fmtTime(CLOSES)}, or you will be marked absent.`,
+    data: { kind: 'attendance' } }));
+  try {
+    if (messages.length) await push(messages);
+  } catch (e) { // not sent: tried again next minute
+    await db().query("DELETE FROM nurse_alerts WHERE booking_id = 'attendance' AND date = ? AND kind = 'attend' AND nurse_id IN (?)", [now.date, due]);
+    throw e;
+  }
+  return messages;
+}
+
+// Visits still assigned to a nurse on her leave days (today on): cover is needed. { requestId: [{ date, start, end, family }] }
+export async function leaveConflicts(now, ids = null) {
+  const [rows] = await db().query(`SELECT r.id, s.date, s.start, s.end, cu.name AS family FROM nurse_leave_requests r
+    JOIN nurse_shifts s ON s.nurse_id = r.nurse_id AND s.date BETWEEN r.from_date AND r.to_date
+    LEFT JOIN customers cu ON cu.id = s.customer_id
+    WHERE r.status IN ('pending', 'approved') AND r.to_date >= ? AND s.date >= ?${ids ? ' AND r.id IN (?)' : ''}
+    ORDER BY s.date, s.start`, [now.date, now.date, ...(ids ? [ids] : [])]);
+  const out = {};
+  for (const x of rows) (out[x.id] ??= []).push({ date: x.date, start: x.start, end: x.end, family: x.family ?? 'Family' });
+  return out;
+}

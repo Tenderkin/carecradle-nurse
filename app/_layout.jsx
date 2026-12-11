@@ -1,85 +1,86 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { useEffect } from 'react';
 import Toast from 'react-native-toast-message';
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import { Dimensions, Image } from 'react-native';
-import { PaperProvider } from 'react-native-paper';
+import { ActivityIndicator, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '../context/authcontext';
 import { NetworkProvider } from '../context/networkcontext';
 import { NotificationProvider } from '../context/notificationcontext';
 
+import { Icon } from '../components/Icon';
+import { APP_MAX, M } from '../components/ui';
 import NetworkModal from './../components/modals/network';
 
 import 'react-native-reanimated';
 import '../global.css';
 
+// Toasts: a light card with a coloured icon and edge for the kind, above the navigation bar.
+function Snack({ text1, text2, kind }) {
+  const icon = { success: ['check-circle', M.success], error: ['warning-circle', M.error], info: ['info', M.primary] }[kind];
+  return (
+    <View style={{ width: '92%', minHeight: 52, borderRadius: 12, backgroundColor: M.surfaceLowest, borderWidth: 1, borderColor: M.outlineVariant, borderLeftWidth: 4, borderLeftColor: icon[1], paddingHorizontal: 16, paddingVertical: 12,
+      flexDirection: 'row', alignItems: 'center', columnGap: 12, elevation: 4, shadowColor: '#0E3A66', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }} accessibilityLiveRegion="polite">
+      <Icon name={icon[0]} size={22} color={icon[1]} filled />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: M.onSurface, fontFamily: 'jakartaMedium', fontSize: 14, lineHeight: 20 }}>{text1}</Text>
+        {!!text2 && <Text style={{ color: M.onSurfaceVariant, fontFamily: 'jakarta', fontSize: 13, lineHeight: 18 }}>{text2}</Text>}
+      </View>
+    </View>
+  );
+}
+const TOASTS = {
+  success: (p) => <Snack {...p} kind="success" />,
+  error: (p) => <Snack {...p} kind="error" />,
+  info: (p) => <Snack {...p} kind="info" />,
+};
+
+
 export default function RootLayout() {
   const [loaded] = useFonts({
-    // Plus Jakarta Sans (the design spec), used through the font-jakarta classes.
-    jakarta: require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
-    jakartaMedium: require('@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'),
-    jakartaSemiBold: require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
-    jakartaBold: require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
+    // Roboto (Material 3), used through the font-jakarta classes (the class names are kept so every screen follows).
+    jakarta: require('@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf'),
+    jakartaMedium: require('@expo-google-fonts/roboto/500Medium/Roboto_500Medium.ttf'),
+    jakartaSemiBold: require('@expo-google-fonts/roboto/500Medium/Roboto_500Medium.ttf'),
+    jakartaBold: require('@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf'),
     fira: require('../assets/fonts/FiraCode-Regular.ttf'),
     arvo: require('../assets/fonts/Arvo-Regular.ttf')
 
   })
   const insets = useSafeAreaInsets();
-  const { width } = Dimensions.get('window');
+  const wide = useWindowDimensions().width > APP_MAX; // tablet, phone on its side, browser
 
+  // Every start shows the splash screen; it then opens Login, or the app when the nurse is signed in.
   useEffect(() => {
-    const fetchToken = async () => {
-
-      // setLoading(true);
-      const savedToken = await AsyncStorage.getItem("token");
-      const onBoarding = await AsyncStorage.getItem('onboarding');
-      console.log('onboarding:', onBoarding);
-      // console.log('saved token', savedToken);
-      if (onBoarding === null) {
-        router.replace('/(onboarding)/screens');
-      } else {
-        if (savedToken) {
-          router.replace("(tabs)");
-        } else {
-          router.replace("(auth)");
-        }
-      }
-    };
-
-    fetchToken();
+    router.replace('/(onboarding)/screens');
   }, []);
 
+  // While the app starts: a plain spinner, no logo or coloured background.
   if (!loaded) {
     return (
-      <LinearGradient colors={["#6488FF", "#5E49FE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Image source={require('../assets/images/cradle.png')} style={{ height: width * 0.4, width: width * 0.4 }} resizeMode="cover" />
-
-        {/* <Image style={{ height: width * 0.5, width: width * 0.5 }} contentFit="cover" source={require('../assets/images/cradle.png')} /> */}
-        {/* <ActivityIndicator className='my-3' size={'large'} color={'#FFFFFF'} /> */}
-      </LinearGradient>
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: M.surface }}>
+        <ActivityIndicator size="large" color={M.primary} />
+      </View>
     )
   };
-  // console.log(token)
 
   return (
     <>
-      <PaperProvider>
         <NetworkProvider>
+          {/* The app column: full width on a phone; on a wider screen centred at APP_MAX on a soft blue-grey ground. */}
+          <View style={{ flex: 1, backgroundColor: wide ? M.surfaceDim : M.surface, alignItems: 'center' }}>
+          <View style={[{ flex: 1, width: '100%', maxWidth: APP_MAX, overflow: 'hidden', backgroundColor: M.surface },
+            wide && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: M.outlineVariant }]}>
           <AuthProvider>
             <NotificationProvider>
-              <Stack screenOptions={{ headerShown: false }}>
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: M.surface } }}>
                 <Stack.Screen name='(onboarding)' />
                 <Stack.Screen name='(auth)' />
+                <Stack.Screen name="access" />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name='(settings)' />
                 <Stack.Screen name='(others)' />
@@ -88,9 +89,10 @@ export default function RootLayout() {
               <StatusBar style="dark" />
             </NotificationProvider>
           </AuthProvider>
-          <Toast position="bottom" />
+          <Toast position="bottom" config={TOASTS} bottomOffset={Math.max(insets.bottom, 12) + 96} />
+          </View>
+          </View>
         </NetworkProvider>
-      </PaperProvider>
     </>
   );
 }

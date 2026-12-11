@@ -1,144 +1,134 @@
-// Attendance. Attendance: this month from the Cradlewell server: completed shifts (both PINs confirmed), hours between
-// check-in and check-out, late arrivals, leave days, and a line per visit. Leave: this app's server's leave requests.
-import { Feather } from '../../components/Icon';
-import { MaterialCommunityIcons } from '../../components/Icon';
+// Attendance: today's "Mark attendance" card (open 7:00-9:00 AM only; gone once marked), this month's counts, a
+// calendar coloured by day. A working day not marked by 9:00 AM is absent. Weekly off days and
+// approved leave need no mark. All from the nurse server (GET/POST /api/app/nurse/attendance).
 import dayjs from 'dayjs';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import LeaveCard from '../../components/LeaveCard';
-import { C, fs, isLate, LATE_AFTER_MIN, ScreenHeader, useMonth, workedMin } from '../../components/ui';
-import { fmtTime } from '../../components/VisitCard';
-import { AxiosServices } from '../../services/api';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import AttendanceCard from '../../components/AttendanceCard';
+import { Icon } from '../../components/Icon';
+import { Button, Card, EmptyState, IconButton, M, ScreenHeader, T, toneColors, useLiveRefresh } from '../../components/ui';
+import { getAttendance } from '../../services/cradlewell';
 
-const two = (n) => String(n).padStart(2, '0');
-const hours = (m) => (m % 60 ? `${Math.floor(m / 60)}h ${two(m % 60)}m` : `${m / 60}h`);
+// Day colours: background, text, the same soft tints as the count cards. Off and other days grey.
+const DAY = {
+    present: [M.successContainer, M.onSuccessContainer],
+    absent: [M.errorContainer, M.onErrorContainer],
+    leave: [M.tertiaryContainer, M.onTertiaryContainer],
+    off: [M.surfaceLow, M.outline],
+    none: [M.surfaceLow, M.outline],
+    future: [M.surfaceLow, M.onSurface],
+    pending: [M.surfaceLow, M.onSurface],
+};
+const LABEL = { present: 'Present', absent: 'Absent', leave: 'Leave' };
+const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-function Stat({ icon, label, value, colour, bg }) {
+// One count, tinted in its status colour: icon, the number, its name.
+function Stat({ label, value, icon, tone }) {
+    const [, fg] = toneColors(tone);
     return (
-        <View className="rounded-2xl p-4 gap-y-2" style={{ width: '48%', backgroundColor: bg }}>
-            <MaterialCommunityIcons name={icon} size={22} color={colour} />
-            <Text style={{ fontSize: fs(26), color: colour }} className="font-jakarta-semibold">{value}</Text>
-            <Text style={{ fontSize: fs(13), color: colour }} className="font-jakarta">{label}</Text>
-        </View>
+        <Card tone={tone} gap={10} style={{ flexBasis: '47%', flexGrow: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={[T.headlineMedium, T.number, { color: fg }]}>{value}</Text>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={icon} size={22} color={fg} filled />
+                </View>
+            </View>
+            <Text style={[T.labelLarge, { color: fg }]}>{label}</Text>
+        </Card>
     );
 }
 
-// The line under the day: what happened that day.
-function line(v, today) {
-    const late = isLate(v) ? ' · Late arrival' : '';
-    if (!v.checkedInAt) return v.date >= today ? 'Awaiting check-in' : 'No check-in';
-    if (!v.checkedOutAt) return `Checked in ${fmtTime(v.checkedInAt)}${late}${v.date < today ? ' · No check-out' : ''}`;
-    return `${fmtTime(v.checkedInAt)} – ${fmtTime(v.checkedOutAt)}${late || ' · On time'}`;
-}
-
-function Records() {
-    const [month] = useState(dayjs().format('YYYY-MM'));
-    const { data, error, load } = useMonth(month);
-    const [refreshing, setRefreshing] = useState(false);
-    const today = data?.now?.date ?? dayjs().format('YYYY-MM-DD');
+function Calendar({ month, days, today, canNext, onMonth }) {
     const first = dayjs(`${month}-01`);
-    // Only days that have started: future visits are not records yet.
-    const past = (data?.visits ?? []).filter((v) => v.date <= today);
-    const done = past.filter((v) => v.checkedInAt && v.checkedOutAt);
-    const late = past.filter(isLate).length;
-    const end = first.endOf('month').format('YYYY-MM-DD');
-    const leaveDays = (data?.leaves ?? []).filter((l) => l.kind === 'leave').reduce((n, l) => {
-        const a = l.from > `${month}-01` ? l.from : `${month}-01`;
-        const b = l.to < end ? l.to : end;
-        return n + Math.max(0, dayjs(b).diff(dayjs(a), 'day') + 1);
-    }, 0);
-
-    const onRefresh = useCallback(() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }, [load]);
-
+    const cells = [...Array(first.day()).fill(null), ...days];
+    while (cells.length % 7) cells.push(null);
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
     return (
-        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} />}>
-            <View className="gap-y-4">
-                <Text style={{ fontSize: fs(19), color: C.text }} className="font-jakarta-semibold">{first.format('MMMM YYYY')}</Text>
-                {!data && !error && <ActivityIndicator size="large" color={C.blue} />}
-                {!data && !!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
-                {data && (
-                    <>
-                        <View className="flex-row flex-wrap justify-between gap-y-3">
-                            <Stat icon="calendar-check-outline" label="Completed shifts" value={two(done.length)} colour={C.green} bg={C.greenBg} />
-                            <Stat icon="clock-outline" label="Recorded hours" value={hours(done.reduce((m, v) => m + workedMin(v), 0))} colour={C.blue} bg={C.lavender} />
-                            <Stat icon="clock-alert-outline" label="Late arrivals" value={two(late)} colour={C.amber} bg={C.amberBg} />
-                            <Stat icon="calendar-minus" label="Approved leave days" value={two(leaveDays)} colour={C.blue} bg={C.purpleBg} />
-                        </View>
-                        <Text style={{ fontSize: fs(19), color: C.text }} className="font-jakarta-semibold mt-2">Daily records</Text>
-                        {past.length === 0 && <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">No visits in this month yet.</Text>}
-                        {[...past].reverse().map((v) => (
-                            <TouchableOpacity key={`${v.bookingId}|${v.date}`} onPress={() => router.navigate({ pathname: '/slots', params: { date: v.date } })}
-                                className="flex-row items-center bg-white rounded-2xl p-4 gap-x-4 border" style={{ borderColor: C.border }}>
-                                <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: C.lavender }} className="items-center justify-center">
-                                    <Text style={{ fontSize: fs(16), color: C.blue }} className="font-jakarta-semibold">{v.date.slice(8)}</Text>
-                                    <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{dayjs(v.date).format('MMM').toUpperCase()}</Text>
-                                </View>
-                                <View className="flex-1 gap-y-1">
-                                    <Text style={{ fontSize: fs(16), color: C.text }} className="font-jakarta-semibold">{dayjs(v.date).format('dddd')}</Text>
-                                    <Text style={{ fontSize: fs(14), color: C.muted }} className="font-jakarta">{line(v, today)}</Text>
-                                </View>
-                                <Feather name="chevron-right" size={18} color={C.blue} />
-                            </TouchableOpacity>
-                        ))}
-                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">
-                            Attendance records for this month. A shift is completed when both PINs are confirmed; late is more than {LATE_AFTER_MIN} minutes after the start.
-                        </Text>
-                    </>
-                )}
+        <Card pad={12} gap={8}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8 }}>
+                <Text style={[T.titleMedium, { flex: 1 }]}>{first.format('MMMM YYYY')}</Text>
+                <IconButton name="chevron-left" label="Previous month" onPress={() => onMonth(-1)} />
+                <IconButton name="chevron-right" label="Next month" onPress={() => canNext && onMonth(1)} color={canNext ? M.onSurfaceVariant : M.outlineVariant} />
             </View>
-        </ScrollView>
+            <View style={{ flexDirection: 'row' }}>
+                {WEEK.map((w, i) => <Text key={i} style={[T.labelMedium, { flex: 1, textAlign: 'center', color: M.onSurfaceVariant }]}>{w}</Text>)}
+            </View>
+            {rows.map((row, r) => (
+                <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
+                    {row.map((d, i) => {
+                        if (!d) return <View key={i} style={{ flex: 1, aspectRatio: 1.1 }} />;
+                        const [bg, fg] = DAY[d.status] ?? DAY.future;
+                        const isToday = d.date === today;
+                        return (
+                            <View key={i} style={{ flex: 1, aspectRatio: 1.1, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: bg, borderWidth: isToday ? 2 : 0, borderColor: M.primary }}
+                                accessibilityLabel={`${dayjs(d.date).format('D MMMM')}: ${LABEL[d.status] ?? (d.status === 'off' ? 'Weekly off' : 'No record')}`}>
+                                <Text style={[T.bodyMedium, T.number, { color: fg, fontFamily: LABEL[d.status] ? 'jakartaMedium' : 'jakarta' }]}>{Number(d.date.slice(8))}</Text>
+                            </View>
+                        );
+                    })}
+                </View>
+            ))}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, paddingTop: 12, paddingHorizontal: 8, marginTop: 4, borderTopWidth: 1, borderColor: M.surfaceHigh }}>
+                {[[DAY.present, 'Present'], [DAY.absent, 'Absent'], [DAY.leave, 'Leave'], [DAY.off, 'Off / no record']].map(([[bg, fg], t]) => (
+                    <View key={t} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+                        <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: bg, borderWidth: 1, borderColor: fg + '55' }} />
+                        <Text style={T.bodyMedium}>{t}</Text>
+                    </View>
+                ))}
+            </View>
+        </Card>
     );
 }
 
-function Leaves() {
-    const [leaves, setLeaves] = useState(null);
-    const [error, setError] = useState(null);
-    const load = useCallback(async () => {
-        try {
-            const r = await AxiosServices.request('/nurse/get-nurse-leaves', 'GET');
-            setLeaves(r?.data?.leaves ?? []);
-            setError(null);
-        } catch (e) {
-            setLeaves([]);
-            setError(e?.response?.status === 404 ? null : (e?.response?.data?.message || 'Could not load your leave requests.'));
-        }
-    }, []);
-    useFocusEffect(useCallback(() => { load(); }, [load]));
-    return (
-        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-            <View className="gap-y-4">
-                <TouchableOpacity onPress={() => router.navigate('/leaverequest')} style={{ backgroundColor: C.button }} className="rounded-xl flex-row items-center justify-center gap-x-2 py-3">
-                    <Feather name="plus" size={18} color="#FFFFFF" />
-                    <Text style={{ fontSize: fs(14) }} className="text-[#FFFFFF] font-jakarta-bold">Apply for leave</Text>
-                </TouchableOpacity>
-                {leaves === null && <ActivityIndicator size="large" color={C.blue} />}
-                {!!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
-                {leaves?.length === 0 && !error && <Text style={{ fontSize: fs(12), color: C.muted }} className="text-center font-jakarta">No leave requests yet.</Text>}
-                {[...(leaves ?? [])].sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf()).map((l, i) => <LeaveCard key={i} data={l} />)}
-            </View>
-        </ScrollView>
-    );
-}
 
 export default function Attendance() {
-    const params = useLocalSearchParams(); // tab=Leaves when opened from Profile > Leave requests
-    const [tab, setTab] = useState('Attendance');
-    useEffect(() => { if (params.tab) setTab(params.tab === 'Leaves' || params.tab === 'Leave' ? 'Leave' : 'Attendance'); }, [params.tab]);
+    const thisMonth = dayjs().format('YYYY-MM');
+    const [month, setMonth] = useState(thisMonth);
+    const [data, setData] = useState(null);
+    const [error, setError] = useState(null);
+    const [refreshing, setRefreshing] = useState(false);
+
+    const load = useCallback(async () => {
+        try {
+            const d = await getAttendance(month);
+            setData(d);
+            setError(null);
+        } catch (e) {
+            setError(e.message);
+        }
+    }, [month]);
+    useLiveRefresh(load);
+
+    const onRefresh = useCallback(() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }, [load]);
+    const shown = data?.month === month ? data : null;
+    const today = shown?.now?.date ?? dayjs().format('YYYY-MM-DD');
+    const current = (shown?.now?.date ?? dayjs().format('YYYY-MM-DD')).slice(0, 7);
+    const moveMonth = (n) => setMonth((m) => dayjs(`${m}-01`).add(n, 'month').format('YYYY-MM'));
+
     return (
-        <View className="flex-1" style={{ backgroundColor: C.page }}>
+        <View style={{ flex: 1, backgroundColor: M.surface }}>
             <ScreenHeader title="Attendance" />
-            <View className="mx-5 flex-1 gap-y-5">
-                <View className="flex-row rounded-2xl p-1" style={{ backgroundColor: C.track }}>
-                    {['Attendance', 'Leave'].map((t) => (
-                        <TouchableOpacity key={t} onPress={() => setTab(t)} className="flex-1 rounded-xl py-3 items-center" style={{ backgroundColor: tab === t ? '#fff' : 'transparent' }}>
-                            <Text style={{ fontSize: fs(15), color: tab === t ? C.blue : C.muted }} className="font-jakarta-semibold">{t}</Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-                <View className="flex-1">{tab === 'Attendance' ? <Records /> : <Leaves />}</View>
-            </View>
+            <ScrollView contentContainerStyle={{ paddingBottom: 140, paddingHorizontal: 16, paddingTop: 8, rowGap: 16 }} showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={M.primary} colors={[M.primary]} />}>
+                {!shown && !error && <ActivityIndicator size="large" color={M.primary} />}
+                {!shown && !!error && (
+                    <EmptyState icon="offline" tone="error" title="Couldn't load attendance" text={error}
+                        action={<Button small kind="soft" icon="refresh" title="Try again" onPress={load} style={{ marginTop: 8 }} />} />
+                )}
+                {shown && (
+                    <>
+                        {month === current && <AttendanceCard hideWhenDone onChanged={load} />}
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                            <Stat label="Present" value={shown.counts.present} icon="check-circle" tone="success" />
+                            <Stat label="Absent" value={shown.counts.absent} icon="x-circle" tone="error" />
+                            <Stat label="Approved leave" value={shown.counts.leave} icon="leave" tone="tertiary" />
+                            <Stat label="Weekly off" value={shown.counts.off} icon="sun" tone="neutral" />
+                        </View>
+                        <Calendar month={month} days={shown.days} today={today} canNext={month < current} onMonth={moveMonth} />
+                    </>
+                )}
+            </ScrollView>
         </View>
     );
 }

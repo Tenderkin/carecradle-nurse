@@ -1,58 +1,62 @@
-import { Feather } from '../../components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useFormik } from 'formik';
 import { useEffect, useState } from 'react';
-// ✨ 1. Import AppState
-import { AppState, Dimensions, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
+import { AppState, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
-import ModableModal from '../../components/modals/modable';
 import OtpInputBox from '../../components/OtpInputBox';
+import { BackHeader, Button, IconTile, M, T } from '../../components/ui';
 import { verificationValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 
+// 98••• ••123: enough of the number to recognise it.
+const masked = (n = '') => (n.length === 10 ? `${n.slice(0, 2)}••• ••${n.slice(7)}` : n);
+const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+// Has this nurse filled in her profile? No profile yet (a new nurse): false. When it cannot be told: true, so a
+// nurse who has one is never sent to fill it in again.
+async function hasProfile() {
+    try {
+        const res = await AxiosServices.request('/nurse/get-nurse', 'GET');
+        return !!res?.data?.profile?.fullName;
+    } catch (err) {
+        return err?.response?.status !== 404;
+    }
+}
+
+// Seconds left on the resend timer saved on this phone (it survives leaving the app); null when none is saved.
+async function otpSecondsLeft() {
+    try {
+        const expiry = await AsyncStorage.getItem("verificationOtpExpiry");
+        if (!expiry) return null;
+        const remaining = Math.floor((parseInt(expiry) - Date.now()) / 1000);
+        if (remaining > 0) return remaining;
+        await AsyncStorage.removeItem("verificationOtpExpiry");
+        return 0;
+    } catch (err) {
+        console.log("Error loading timer:", err);
+        return null;
+    }
+}
+
 const Verification = () => {
-    const { width } = Dimensions.get('window');
     const insets = useSafeAreaInsets();
     const [timer, setTimer] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
-    const { nurseVerify } = useAuth();
+    const { nurseVerify, phoneNumber } = useAuth();
     const [invalidOtp, setInvalidOtp] = useState(null);
 
-    const [sosVisible, setSosModalVisible] = useState(false);
-    const normalizeFont = (size) => RFValue(size) * 0.9;
-    const isAndroid = Platform.OS === 'android';
 
     const OTP_DURATION = 60; // seconds
 
-    // ✨ 2. Create a reusable function to check and set the timer
-    const checkOtpExpiry = async () => {
-        try {
-            const expiry = await AsyncStorage.getItem("verificationOtpExpiry");
-            if (expiry) {
-                const remaining = Math.floor((parseInt(expiry) - Date.now()) / 1000);
-                if (remaining > 0) {
-                    setTimer(remaining);
-                } else {
-                    setTimer(0);
-                    await AsyncStorage.removeItem("verificationOtpExpiry");
-                }
-            }
-        } catch (err) {
-            console.log("Error loading timer:", err);
-        }
-    };
-
-    // ✨ 3. Add a listener for app state changes
+    // Add a listener for app state changes
     useEffect(() => {
         const handleAppStateChange = (nextAppState) => {
             // Recalculate the timer whenever the app becomes active
             if (nextAppState === 'active') {
-                checkOtpExpiry();
+                otpSecondsLeft().then((left) => left !== null && setTimer(left));
             }
         };
 
@@ -64,13 +68,12 @@ const Verification = () => {
     }, []);
 
 
-    // 🔹 Load timer from storage on initial mount
+    // Load timer from storage on initial mount
     useEffect(() => {
-        // ✨ 4. Use the reusable function on initial load
-        checkOtpExpiry();
+        otpSecondsLeft().then((left) => left !== null && setTimer(left));
     }, []);
 
-    // 🔹 Countdown effect (this logic remains the same)
+    // Countdown effect (this logic remains the same)
     useEffect(() => {
         if (timer === 0) return;
 
@@ -99,12 +102,13 @@ const Verification = () => {
 
                 const res = await AxiosServices.request('/nurse/verify-otp', 'POST', formdata);
                 if (res?.status === 200) {
-                    // For now Create profile is skipped: Cradlewell already has the nurse's details, and it decides access.
                     const token = await AsyncStorage.getItem('non-verified-token');
                     if (token) await nurseVerify(token);
                     await AsyncStorage.removeItem("verificationOtpExpiry");
                     setTimer(0);
-                    router.replace('(tabs)');
+                    // A new nurse fills in her profile first; then the app waits for the care team's approval.
+                    if (await hasProfile()) router.replace('/access');
+                    else router.replace({ pathname: '/myprofile', params: { mode: 'create' } });
                 }
             } catch (err) {
                 setInvalidOtp(err?.response?.data?.message || 'Network error');
@@ -115,7 +119,7 @@ const Verification = () => {
         }
     });
 
-    // 🔹 Resend OTP
+    // Resend OTP
     const handleResendOtp = async () => {
         try {
             const newExpiry = Date.now() + OTP_DURATION * 1000;
@@ -123,56 +127,40 @@ const Verification = () => {
             setTimer(OTP_DURATION);
 
             const res = await AxiosServices.request('/nurse/resend-otp', 'POST');
-            if (res?.status === 200) {
-                console.log("Resent OTP:", res?.data?.otp);
-            }
+            if (res?.status === 200) Toast.show({ type: 'success', text1: 'A new code has been sent' });
         } catch (err) {
             Toast.show({ type: 'error', text1: err?.response?.data?.message });
             console.log(err);
         }
     };
 
-    const handleOk = () => {
-        setSosModalVisible(false);
-        router.navigate('/countdown');
-    };
 
     return (
         <>
             <Stack.Screen options={{
-                header: () => (
-                    <View className="flex-row mb-3" style={{ paddingTop: isAndroid ? insets.top + 30 : insets.top }}>
-                        <TouchableOpacity onPress={() => router.back()} className="mx-6 bg-[#DEE5FF] rounded-full p-2">
-                            <Feather name="chevron-left" size={24} color="#5E49FE" />
-                        </TouchableOpacity>
-                    </View>
-                )
+                header: () => <BackHeader title="" onBack={() => router.back()} />,
+                contentStyle: { backgroundColor: M.surface },
             }} />
 
             <KeyboardAvoidingView
-                className='mx-6'
                 keyboardVerticalOffset={insets.top}
                 behavior={Platform.OS === "ios" ? "padding" : "height"}
-                style={{ flex: 1 }}
+                style={{ flex: 1, backgroundColor: M.surface, paddingHorizontal: 24 }}
             >
                 <ScrollView
-                    contentContainerStyle={{ paddingBottom: 70, rowGap: 20, alignItems: "center" }}
+                    contentContainerStyle={{ paddingBottom: 70, rowGap: 24, alignItems: "center" }}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <Image
-                        style={{ width: width * 0.7, height: width * 0.7 }}
-                        contentFit='contain'
-                        source={require('../../assets/images/loginImage.png')}
-                    />
-                    <View className='mt-6'>
-                        <Text style={{ fontSize: normalizeFont(32) }} className="font-jakarta-semibold text-center">OTP Verification</Text>
-                        <Text style={{ fontSize: normalizeFont(14) }} className="font-jakarta text-center text-[#646B7D]">
-                            Enter the OTP sent to your mobile number to continue securely.
+                    <View style={{ rowGap: 8, alignSelf: 'stretch', marginTop: 16 }}>
+                        <IconTile name="shield" tone="primary" size={56} square />
+                        <Text style={[T.headlineMedium, { fontFamily: 'jakartaBold', marginTop: 16 }]} accessibilityRole="header">Verify your number</Text>
+                        <Text style={[T.bodyLarge, { color: M.onSurfaceVariant }]}>
+                            Enter the 4-digit code sent to <Text style={[T.number, { color: M.onSurface }]}>+91 {masked(phoneNumber)}</Text>.
                         </Text>
                     </View>
 
-                    <View className='items-start gap-y-2'>
+                    <View style={{ alignItems: 'flex-start', alignSelf: 'stretch', rowGap: 8, marginTop: 8 }}>
                         <OtpInputBox
                             digits={4}
                             value={values.otp}
@@ -180,55 +168,31 @@ const Verification = () => {
                                 setInvalidOtp(null); // Clear server error on new input
                                 setFieldValue("otp", text);
                             }}
-                            onFilled={() => console.log(values.otp)} // Auto-submit when filled
                             error={!!(errors.otp && touched.otp || invalidOtp)} // Combine errors
                             autoFocus
                         />
                         {errors.otp && touched.otp && (
-                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#C34C58] font-jakarta-medium">* {errors.otp}</Text>
+                            <Text style={[T.bodyMedium, { color: M.error }]}>{errors.otp}</Text>
                         )}
                         {invalidOtp && (
-                            <Text style={{ fontSize: normalizeFont(12) }} className="text-[#C34C58] font-jakarta-medium">* {invalidOtp}</Text>
+                            <Text style={[T.bodyMedium, { color: M.error }]}>{invalidOtp}</Text>
                         )}
                     </View>
 
-                    <TouchableOpacity
-                        onPress={handleSubmit}
-                        style={{ paddingVertical: isLoading ? 0 : 12 }}
-                        disabled={isLoading}
-                        className="bg-[#5E49FE] w-full mt-14 justify-center items-center overflow-hidden rounded-xl"
-                    >
-                        {isLoading ? (
-                            <Image
-                                source={require('../../assets/gifs/baby-crawl.gif')}
-                                contentFit='contain'
-                                style={{ height: 48, width: width }}
-                            />
-                        ) : (
-                            <Text style={{ fontSize: normalizeFont(14) }} className="text-[#FFFFFF] font-jakarta-medium">Submit</Text>
-                        )}
-                    </TouchableOpacity>
+                    <Button title="Verify & continue" onPress={handleSubmit} loading={isLoading} style={{ width: '100%', marginTop: 8 }} />
 
-                    {timer > 0 ? (
-                        <Text style={{ fontSize: normalizeFont(10) }} className="font-jakarta">{`${timer}s`}</Text>
-                    ) : (
-                        <TouchableOpacity onPress={handleResendOtp}>
-                            <Text style={{ fontSize: normalizeFont(10) }} className="font-jakarta-medium">RESEND</Text>
-                        </TouchableOpacity>
-                    )}
+                    <View style={{ alignItems: 'center' }}>
+                        {timer > 0 ? (
+                            <View style={{ minHeight: 48, justifyContent: 'center' }} accessibilityLiveRegion="polite">
+                                <Text style={[T.bodyMedium, { color: M.onSurfaceVariant }]}>Resend code in <Text style={T.number}>{mmss(timer)}</Text></Text>
+                            </View>
+                        ) : (
+                            <Button title="Resend code" kind="text" icon="refresh" onPress={handleResendOtp} />
+                        )}
+                        <Button title="Change mobile number" kind="text" onPress={() => router.back()} />
+                    </View>
                 </ScrollView>
             </KeyboardAvoidingView>
-            <TouchableOpacity onPress={() => setSosModalVisible(true)} className='px-2 rounded-full' style={{ paddingVertical: 13, marginHorizontal: 24, backgroundColor: '#C34C58', position: 'absolute', top: width * 1.9, right: 0 }}>
-                <Text style={{ fontSize: normalizeFont(16) }} className='font-jakarta-medium text-white'>SOS</Text>
-            </TouchableOpacity>
-            <ModableModal
-                visible={sosVisible}
-                setModalVisible={setSosModalVisible}
-                onSubmit={handleOk}
-                title={'Are you sure want to send a emergency message?'}
-                btnOneTitle={'OK'}
-                btnTwoTitle={'Cancel'}
-            />
         </>
     );
 };

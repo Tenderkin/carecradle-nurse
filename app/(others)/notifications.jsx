@@ -1,60 +1,40 @@
-import { Feather } from '../../components/Icon';
-import { FontAwesome5 } from '../../components/Icon';
 import dayjs from 'dayjs';
-import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback } from 'react';
-import { Dimensions, FlatList, Platform, Text, TouchableOpacity, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
-import img from "../../assets/images/no_schedule.png";
-import SlotIcon from '../../assets/SVGs/slot';
 import { useAuth } from '../../context/authcontext';
+import { BackHeader, Card, Chip, EmptyState, IconTile, M, T } from '../../components/ui';
 import { AxiosServices } from '../../services/api';
 
 // Memoized Item Component for performance
-const NotificationItem = React.memo(({ item, handleRoute, now, normalizeFont }) => (
-    <TouchableOpacity onPress={() => handleRoute(item?.type, item?.id)} className='bg-white flex-row items-start gap-x-3 rounded-xl p-3'>
-        <View className='items-center bg-[#5E49FE] rounded-full p-3'>
-            {item?.type === 'nurseAssignment' ? (
-                <SlotIcon color='#FFFFFF' />
-            ) : (
-                <FontAwesome5 name="user-alt" size={8} color="#FFFFFF" />
-            )}
-        </View>
-        <View className='flex justify-between flex-1'>
-            <Text style={{ fontSize: normalizeFont(12) }} className='text-[#25283D] font-jakarta-semibold'>{item?.title}</Text>
-            <Text style={{ fontSize: normalizeFont(10) }} className='text-[#25283D] font-jakarta-medium mb-2'>{item?.body}</Text>
-            <View className='flex-row items-center gap-x-2'>
-                <Text style={{ fontSize: normalizeFont(10) }} className='text-[#25283D] font-jakarta'>
-                    {/* ✨ 2. Use pre-calculated 'now' for efficiency */}
+const NotificationItem = React.memo(function NotificationItem({ item, handleRoute, now }) {
+    return (
+    <Card pad={16} onPress={() => handleRoute(item?.type, item?.id)} accessibilityLabel={item?.title}
+        style={{ flexDirection: 'row', alignItems: 'flex-start', columnGap: 16 }}>
+        <IconTile name={item?.type === 'nurseAssignment' ? 'calendar' : 'user'} tone={item?.read ? 'neutral' : 'primary'} />
+        <View style={{ flex: 1, rowGap: 4 }}>
+            <Text style={T.titleSmall}>{item?.title}</Text>
+            <Text style={T.bodyMedium}>{item?.body}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 4 }}>
+                <Text style={[T.labelMedium, T.number, { color: M.onSurfaceVariant }]}>
                     {now.diff(dayjs(item?.createdAt), 'minute') < 5
                         ? 'Just now'
                         : dayjs(item?.createdAt).format('h:mm a')}
                 </Text>
-                {!item?.read && (
-                    <View className='h-2 w-2 bg-[#C34C58] rounded-full' />
-                )}
+                {!item?.read && <Chip label="New" tone="violet" />}
             </View>
         </View>
-    </TouchableOpacity>
-));
+    </Card>
+    );
+});
 
 const Notifications = () => {
-    const insets = useSafeAreaInsets();
     const { notifcationData, getNotifications } = useAuth();
-    const { width } = Dimensions.get('screen');
 
     useFocusEffect(useCallback(() => {
         getNotifications();
-    }, []));
-
-    // Memoize this function so it doesn't get redefined on every render
-    const normalizeFont = useCallback((size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    }, []);
+    }, [getNotifications]));
 
     // Wrap handler in useCallback to prevent re-creating it for each item
     const handleRoute = useCallback(async (type, id) => {
@@ -80,38 +60,24 @@ const Notifications = () => {
             item={item}
             handleRoute={handleRoute}
             now={now}
-            normalizeFont={normalizeFont}
         />
-    ), [handleRoute, now, normalizeFont]);
+    ), [handleRoute, now]);
 
     // Create a memoized empty state component
     const ListEmptyComponent = useCallback(() => (
-        <View className="flex-1 justify-center items-center px-4">
-            <Image source={img} style={{ width: width * 0.5, height: width * 0.5 }} />
-            <Text style={{ fontSize: normalizeFont(14) }} className='text-[#25283D] text-center font-jakarta-medium my-5'>
-                You don't have any notifications at the moment. We'll let you know when something new arrives.
-            </Text>
-        </View>
-    ), [width, normalizeFont]);
+        <EmptyState icon="bell" title="No notifications"
+            text="You don't have any notifications at the moment. We'll let you know when something new arrives." />
+    ), []);
 
     return (
-        <View className='mx-6 flex-1' style={{ paddingTop: Platform.OS === 'android' ? insets.top + 30 : insets.top }}>
-            <View className="flex-row items-center mb-4 justify-between">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => router.back()} className="bg-[#DEE5FF] mr-6 rounded-full p-2">
-                        <Feather name="chevron-left" size={24} color="#5E49FE" />
-                    </TouchableOpacity>
-                    <Text style={{ fontSize: normalizeFont(16) }} className='text-[#25283D] font-jakarta-medium'>Notifications</Text>
-                </View>
-            </View>
-
-            {/* Use FlatList instead of ScrollView */}
+        <View style={{ flex: 1, backgroundColor: M.surface }}>
+            <BackHeader title="Notifications" onBack={() => router.back()} />
             <FlatList
                 data={notifcationData}
                 renderItem={renderItem}
                 keyExtractor={(item) => item.id.toString()}
                 ListEmptyComponent={ListEmptyComponent}
-                contentContainerStyle={{ flexGrow: 1, paddingBottom: 50, rowGap: 16 }}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 50, rowGap: 12 }}
                 showsVerticalScrollIndicator={false}
             />
         </View>

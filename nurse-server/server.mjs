@@ -5,11 +5,29 @@
 //   GET  /api/app/nurse/month?month=YYYY-MM        one month of visits and leaves (Schedule, Attendance)
 //   POST /api/app/nurse/check   { bookingId, date, step, pin }   check in / out with the family's PIN
 //   POST /api/app/nurse/device  { pushToken }      her phone, for notifications
+//   POST /api/app/nurse/device/forget { pushToken }   sign-out: this phone gets no more of her notifications
+//   GET  /api/app/nurse/attendance?month=YYYY-MM   her daily attendance (marked 7-9 AM; not marked = absent)
+//   POST /api/app/nurse/attendance                 marks today present
+//   GET  /api/app/nurse/leaves                     her leave requests
+//   POST /api/app/nurse/leaves  { from, to, type, reason }   asks for leave (personal | sick | emergency)
+//   GET  /api/app/nurse/profile-change             her latest profile change { state: none | pending | approved | applied | rejected }
+//   POST /api/app/nurse/profile-change { before, after, photo?, documents? }   sends changed details for approval
+//   POST /api/app/nurse/profile-change/applied { id }   her app saved the approved change to her profile
+//   GET  /api/app/nurse/profile-change/file?id&f   a photo or document she sent
+// The care team's dashboard /admin (today's attendance and visits, nurses, leave and profile edits to approve), after signing in on /admin/login
+// (NURSE_ADMIN_EMAIL and NURSE_ADMIN_PASSWORD).
 // Visits come from the Cradlewell database (nurse_shifts), so a booking, a backup nurse or a date change made in the
 // Cradlewell dashboard shows in the nurse app within seconds.
 import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { db, setup, now, mobile10, nurseKey, nurseToken, nurseClaim, nurseTokenValid } from './lib.mjs';
 import { nurseVisits, nurseMonth, verifyPin, alertPass, validPushToken, testPushes } from './visits.mjs';
+import { attendanceMonth, markAttendance, absentPass, startAttendance, myLeaves, applyLeave, allLeaveRequests, decideLeave, cancelLeave, syncLeaves, attendanceReminderPass, finishApprovals, weeklyOff, takenLeave } from './attendance.mjs';
+import { myChange, sendChange, changeApplied, changeFile, allChanges, decideChange } from './profile-edit.mjs';
+import { adminDay, adminNurses } from './dashboard.mjs';
+import { adminOnly, signedIn, rightLogin, sessionCookie, signOutCookie, ADMIN_PAGE, LOGIN_PAGE } from './admin.mjs';
 
 const PORT = Number(process.env.PORT || 5180);
 const NURSE_BACKEND = (process.env.NURSE_BACKEND_URL || 'https://prod.cradlewell.com').replace(/\/$/, '');
@@ -26,7 +44,7 @@ async function nurseOnly(req) {
   throw fail(401, 'Please sign in again.');
 }
 
-// Sign-in attempts per address: 30 an hour.
+// Sign-in attempts per address: 30 an hour (a nurse sign-in that worked is taken off again).
 const hits = new Map();
 function rateLimit(ip) {
   const t = Date.now(), h = (hits.get(ip) ?? []).filter((x) => x > t - 3600e3);
@@ -41,9 +59,75 @@ const APPROVAL_FIELDS = process.env.NURSE_APPROVAL_FIELD ? [process.env.NURSE_AP
 function approvedThere(pr) {
   const f = APPROVAL_FIELDS.find((k) => pr[k] !== undefined && pr[k] !== null);
   if (!f) { console.log('Nurse link: no approval field in the sign-in server profile. Fields:', Object.keys(pr).join(', ')); return false; }
-  return pr[f] === true || /^(true|1|approved|active|verified|accepted)$/i.test(String(pr[f]));
+  const yes = pr[f] === true || /^(true|1|approved|active|verified|accepted)$/i.test(String(pr[f]));
+  // Names the field and its value, so a wrong field shows here (set NURSE_APPROVAL_FIELD to fix it).
+  if (!yes) console.log(`Nurse link: not approved, ${f} = ${String(pr[f]).slice(0, 30)}.`);
+  return yes;
+}
+let loggedLife = false;
+// The fields inside a JWT sign-in token (its middle part), or {} when it is not one.
+function tokenClaims(t) {
+  try { const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()); return c && typeof c === 'object' ? c : {}; }
+  catch { return {}; }
 }
 const lowEmail = (v) => String(v ?? '').trim().toLowerCase();
+
+const findNurse = async (mobile, email, trustApp) => {
+  const [rows] = await db().query("SELECT id, name, email, phone, photo FROM professionals WHERE kind = 'nurse' AND active = 1");
+  return rows.find((x) => mobile10(x.phone) === mobile && ((trustApp && !email) || lowEmail(x.email) === email));
+};
+// Adds an approved new nurse to the Cradlewell nurses (professionals) with her profile from the sign-in server, as the
+// next CW-N-### id. One add at a time (a database lock), and the match is checked again inside it, so no doubles.
+async function addNurse(pr, mobile, email) { // undefined: not added
+  const c = await db().getConnection();
+  try {
+    const [[l]] = await c.query("SELECT GET_LOCK('nurse_app_add', 10) AS ok");
+    if (!l.ok) throw fail(503, 'Busy, please try again.');
+    // Her email or mobile already on a Cradlewell nurse, but not both: not added (it would double that nurse).
+    const [used] = await c.query("SELECT id, name, email, phone FROM professionals WHERE kind = 'nurse' AND active = 1");
+    const same = used.filter((x) => mobile10(x.phone) === mobile || lowEmail(x.email) === email);
+    if (same.length) return same.find((x) => mobile10(x.phone) === mobile && lowEmail(x.email) === email);
+    const [[m]] = await c.query("SELECT MAX(CAST(SUBSTRING(id, 6) AS UNSIGNED)) AS n, MAX(sort_order) AS s FROM professionals WHERE id LIKE 'CW-N-%'");
+    const id = `CW-N-${String((m.n ?? 0) + 1).padStart(3, '0')}`;
+    const txt = (v, max) => String(v ?? '').trim().slice(0, max);
+    const name = txt(pr.fullName ?? pr.name, 80) || 'New nurse', qual = txt(pr.qualification, 120), spec = txt(pr.specialization, 80);
+    await c.query(`INSERT INTO professionals (id, kind, name, role, designation, qualification, experience, phone, email, languages,
+        specialisations, education, certifications, verified, active, skills, shift_types, weekly_off, sort_order, sample)
+      VALUES (?, 'nurse', ?, 'nurse', 'Newborn Nurse', ?, ?, ?, ?, '[]', ?, ?, '[]', 1, 1, '["newborn-nursing"]', '["day","night"]', '[0]', ?, 0)`,
+    [id, name, qual, Math.min(60, Math.max(0, parseInt(pr.experience, 10) || 0)), mobile, email,
+      JSON.stringify(spec ? [spec] : []), JSON.stringify(qual ? [qual] : []), (m.s ?? 0) + 1]);
+    // The main Cradlewell app's change counter, as when the care team adds a nurse: open dashboards reload the team.
+    await c.query("UPDATE meta SET v = v + 1 WHERE k = 'version'");
+    console.log(`Nurse link: added new approved nurse ${id}.`);
+    return { id, name, email, phone: mobile, photo: null };
+  } finally {
+    await c.query("SELECT RELEASE_LOCK('nurse_app_add')").catch(() => {});
+    c.release();
+  }
+}
+
+// Her profile photo from the sign-in server, copied into the main Cradlewell app's photos (CRADLEWELL_DIR/assets/uploads,
+// where its admin saves uploaded photos) and set on her nurse record, only when she has no photo there yet.
+// JPEG, PNG or WebP under 5 MB; anything else is skipped with a log line.
+async function copyPhoto(nurseId, image) {
+  try {
+    const dir = process.env.CRADLEWELL_DIR;
+    if (!dir) return console.log('Nurse photo: set CRADLEWELL_DIR (the main Cradlewell app folder) to copy photos.');
+    const url = new URL(String(image), `${NURSE_BACKEND}/`);
+    if (!/^https?:$/.test(url.protocol)) return;
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const buf = Buffer.from(await r.arrayBuffer());
+    const ext = buf[0] === 0xff && buf[1] === 0xd8 ? 'jpg' : buf[0] === 0x89 && buf[1] === 0x50 ? 'png'
+      : buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP' ? 'webp' : null;
+    if (!r.ok || !ext || buf.length > 5 * 1024 * 1024) return console.log(`Nurse photo: skipped for ${nurseId} (status ${r.status}, ${ext ?? 'not an image'}, ${buf.length} bytes).`);
+    const rel = `assets/uploads/pro-${randomBytes(6).toString('hex')}.${ext}`;
+    await mkdir(join(dir, 'assets/uploads'), { recursive: true });
+    await writeFile(join(dir, rel), buf);
+    const [res] = await db().query('UPDATE professionals SET photo = ? WHERE id = ? AND (photo IS NULL OR photo = \'\')', [rel, nurseId]);
+    if (res.affectedRows) await db().query("UPDATE meta SET v = v + 1 WHERE k = 'version'");
+    console.log(`Nurse photo: copied for ${nurseId}.`);
+  } catch (e) { console.log(`Nurse photo: could not copy for ${nurseId}: ${e.message}`); }
+}
 
 // Her sign-in on the nurse app's sign-in server (mobile number checked there with a text code) becomes a sign-in here when
 // her mobile number and email are those of one active nurse in the Cradlewell dashboard and her account is approved there.
@@ -59,27 +143,55 @@ async function link(req, body) {
   if (r.status !== 200) throw fail(401, 'Please sign in again.');
   const data = await r.json().catch(() => ({}));
   const pr = { ...data, ...(data?.profile ?? data?.nurse) };
-  const mobile = mobile10(pr.phoneNumber ?? pr.phone ?? pr.mobile ?? pr.mobileNumber ?? body?.phone);
-  const email = lowEmail(pr.email ?? pr.emailId);
-  // Testing only (NURSE_LINK_TRUST_APP=1): no approval needed, and with no email the match is by mobile alone.
-  // That mobile may come from the app itself, so never turn this on for real nurses.
+  // Testing only (NURSE_LINK_TRUST_APP=1): no approval needed, the mobile may come from the app itself, and with no
+  // email the match is by mobile alone. Never turn this on for real nurses.
   const trustApp = process.env.NURSE_LINK_TRUST_APP === '1';
+  // Otherwise the mobile number comes from the sign-in server only: one the phone sends could be anybody's.
+  // The sign-in server's profile has no mobile field, but its sign-in token (just accepted by that server, so not forged)
+  // may carry the number the code was sent to.
+  const tk = tokenClaims(token);
+  // How long the sign-in server's sign-ins last (from its token's iat and exp), logged once per server start.
+  if (!loggedLife && Number(tk.exp) > Number(tk.iat)) {
+    loggedLife = true;
+    const days = (tk.exp - tk.iat) / 86400, left = (tk.exp - Date.now() / 1000) / 86400;
+    console.log(`Nurse link: sign-in server sign-ins last ${days.toFixed(1)} days (this one ends in ${left.toFixed(1)} days).`);
+  }
+  const trusted = mobile10(pr.phoneNumber ?? pr.phone ?? pr.mobile ?? pr.mobileNumber ?? tk.phoneNumber ?? tk.phone ?? tk.mobile ?? tk.mobileNumber);
+  // When the sign-in server does not give it, the number she just verified with the code comes from the app. It is only
+  // used together with the email from the sign-in server, and the sign-in account is then locked to that nurse (below).
+  const userId = String(tk.userId ?? tk.id ?? tk.sub ?? '').slice(0, 64);
+  const mobile = trusted || (trustApp || userId ? mobile10(body?.phone) : '');
+  const email = lowEmail(pr.email ?? pr.emailId);
   if (mobile.length !== 10 || (!email && !trustApp)) {
-    console.log('Nurse link: no mobile number or email in the sign-in server profile. Fields:', Object.keys(pr).join(', '));
+    console.log('Nurse link: no mobile number or email. Profile fields:', Object.keys(pr).join(', '), '| token fields:', Object.keys(tk).join(', '));
     throw fail(404, 'Your mobile number or email could not be read. Please add them to your profile or contact the care team.');
   }
-  const [rows] = await db().query("SELECT id, name, email, phone FROM professionals WHERE kind = 'nurse' AND active = 1");
-  const n = rows.find((x) => mobile10(x.phone) === mobile && ((trustApp && !email) || lowEmail(x.email) === email));
+  const approved = trustApp || approvedThere(pr);
+  let n = await findNurse(mobile, email, trustApp);
+  // A new nurse is added to Cradlewell only once her profile is approved on the sign-in server; until then she waits.
+  if (!n && approved && email) n = await addNurse(pr, mobile, email);
   if (!n) {
+    if (!approved) throw fail(403, 'Your profile has been sent to the care team. You can use the app once they approve it.');
     await db().query(`INSERT INTO nurse_app_unmatched (k, name, email, phone, tried_at) VALUES (?,?,?,?,NOW())
       ON DUPLICATE KEY UPDATE name = VALUES(name), tried_at = NOW()`,
     [`${email}|${mobile}`.slice(0, 200), String(pr.fullName ?? pr.name ?? '').slice(0, 120) || null, email.slice(0, 160), mobile]);
     await db().query('DELETE FROM nurse_app_unmatched WHERE tried_at < NOW() - INTERVAL 30 DAY');
     throw fail(404, 'Your mobile number and email do not match a Cradlewell nurse. Please ask the care team to check them.');
   }
-  const state = trustApp || approvedThere(pr) ? 'approved' : 'pending';
+  if (!trusted && !trustApp) {
+    await db().query('INSERT IGNORE INTO nurse_signin_users (signin_user_id, nurse_id, linked_at) VALUES (?,?,NOW())', [userId, n.id]);
+    const [[pin]] = await db().query('SELECT signin_user_id FROM nurse_signin_users WHERE nurse_id = ?', [n.id]);
+    if (pin?.signin_user_id !== userId) {
+      console.log(`Nurse link: nurse ${n.id} is locked to another sign-in account.`);
+      throw fail(404, 'These details are already used by another account. Please contact the care team.');
+    }
+  }
+  const state = approved ? 'approved' : 'pending';
   await db().query('INSERT INTO nurse_app_links (nurse_id, state, linked_at) VALUES (?,?,NOW()) ON DUPLICATE KEY UPDATE state = VALUES(state), linked_at = NOW()', [n.id, state]);
   if (state !== 'approved') throw fail(403, 'Your account is waiting for approval. You can use the app once the care team approves it.');
+  await startAttendance(n.id, now());
+  if (!n.photo && pr.image) copyPhoto(n.id, pr.image); // not awaited: sign-in does not wait for the photo
+  hits.get(req.socket.remoteAddress ?? '')?.pop(); // a sign-in that worked is not a try against the limit
   return { nurse: { nurseId: n.id, name: n.name, token: nurseToken(n.id, nurseKey(n)) } };
 }
 
@@ -111,6 +223,51 @@ const routes = {
     await db().query('INSERT INTO nurse_devices (token, nurse_id, updated_at) VALUES (?,?,NOW()) ON DUPLICATE KEY UPDATE nurse_id = VALUES(nurse_id), updated_at = NOW()', [t, n.id]);
     return { ok: true };
   },
+  // Sign-out: this phone stops getting her notifications.
+  'POST /api/app/nurse/device/forget': async ({ req, body }) => {
+    const n = await nurseOnly(req);
+    await db().query('DELETE FROM nurse_devices WHERE token = ? AND nurse_id = ?', [String(body?.pushToken ?? ''), n.id]);
+    return { ok: true };
+  },
+  'GET /api/app/nurse/attendance': async ({ req, query }) => {
+    const n = await nurseOnly(req);
+    const t = now();
+    const month = query.get('month') || t.date.slice(0, 7);
+    if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw fail(400, 'month must be YYYY-MM.');
+    return { now: t, ...await attendanceMonth(n.id, month, t) };
+  },
+  'POST /api/app/nurse/attendance': async ({ req }) => markAttendance((await nurseOnly(req)).id, now()),
+  'GET /api/app/nurse/leaves': async ({ req }) => {
+    const { id } = await nurseOnly(req);
+    // weeklyOff: 0 Sunday .. 6 Saturday. taken: [{ from, to }] days already on leave (not offered for a new request).
+    return { now: now(), leaves: await myLeaves(id, now()), weeklyOff: [...await weeklyOff(id)], taken: await takenLeave(id, now()) };
+  },
+  'POST /api/app/nurse/leaves': async ({ req, body }) => applyLeave((await nurseOnly(req)).id, body, now()),
+  'GET /api/app/nurse/profile-change': async ({ req }) => myChange((await nurseOnly(req)).id),
+  'POST /api/app/nurse/profile-change': async ({ req, body }) => sendChange((await nurseOnly(req)).id, body, now()),
+  'POST /api/app/nurse/profile-change/applied': async ({ req, body }) => changeApplied((await nurseOnly(req)).id, body, now()),
+  'GET /api/app/nurse/profile-change/file': async ({ req, res, query }) => sendFile(res, await changeFile(query.get('id'), query.get('f'), (await nurseOnly(req)).id)),
+  // The care team (page /admin, signed in on /admin/login)
+  'POST /api/admin/login': async ({ req, res, body }) => {
+    if (req.headers['x-admin'] !== '1') throw fail(403, 'Not allowed.');
+    rateLimit(`admin:${req.socket.remoteAddress ?? ''}`);
+    if (!rightLogin(body?.email, body?.password)) throw fail(401, 'The email or password is not right.');
+    res.setHeader('Set-Cookie', sessionCookie());
+    return { ok: true };
+  },
+  'POST /api/admin/logout': async ({ req, res }) => {
+    if (req.headers['x-admin'] !== '1') throw fail(403, 'Not allowed.');
+    res.setHeader('Set-Cookie', signOutCookie);
+    return { ok: true };
+  },
+  'GET /api/admin/day': async ({ req, query }) => { adminOnly(req); return adminDay(query.get('date'), now()); },
+  'GET /api/admin/nurses': async ({ req, query }) => { adminOnly(req); return adminNurses(query.get('month'), now()); },
+  'GET /api/admin/leave-requests': async ({ req }) => { adminOnly(req); return { leaves: await allLeaveRequests(now()) }; },
+  'POST /api/admin/leave-requests/decide': async ({ req, body }) => { adminOnly(req, true); return decideLeave(body, now()); },
+  'POST /api/admin/leave-requests/cancel': async ({ req, body }) => { adminOnly(req, true); return cancelLeave(body, now()); },
+  'GET /api/admin/profile-changes': async ({ req }) => { adminOnly(req); return { changes: await allChanges() }; },
+  'POST /api/admin/profile-changes/decide': async ({ req, body }) => { adminOnly(req, true); return decideChange(body, now()); },
+  'GET /api/admin/profile-changes/file': async ({ req, res, query }) => { adminOnly(req); return sendFile(res, await changeFile(query.get('id'), query.get('f'))); },
 };
 // Tests only (NURSE_PUSH_TEST=1): run the notification check now; answers what was "sent" to one phone.
 if (process.env.NURSE_PUSH_TEST === '1') {
@@ -120,12 +277,23 @@ if (process.env.NURSE_PUSH_TEST === '1') {
   };
 }
 
-async function readJson(req) {
+// A photo or document, shown in the page (images, PDF) or downloaded (Word), never run as a page of this site.
+function sendFile(res, { data, type, name }) {
+  const inline = /^image\/|^application\/pdf$/.test(type);
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': data.length, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${name.replace(/[^\w .()-]/g, '_')}"` });
+  res.end(data);
+}
+
+// Bodies are small JSON, except profile changes, which may carry a photo and documents (base64).
+const BIG = new Set(['POST /api/app/nurse/profile-change']);
+async function readJson(req, max = 64 * 1024) {
   let size = 0;
   const chunks = [];
   for await (const c of req) {
     size += c.length;
-    if (size > 64 * 1024) throw fail(413, 'Request too large.');
+    if (size > max) throw fail(413, 'Request too large.');
     chunks.push(c);
   }
   if (!chunks.length) return {};
@@ -138,11 +306,50 @@ const server = createServer(async (req, res) => {
     res.end(JSON.stringify(body));
   };
   const url = new URL(req.url, 'http://x');
+  const started = Date.now();
+  res.on('finish', () => console.log(`${new Date().toTimeString().slice(0, 8)} ${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`));
+  const page = (html) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
+    res.end(html);
+  };
+  const go = (to) => { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
+  // The app opened in a browser for testing (expo start --web) runs on localhost or the home network; allow only those.
+  const origin = req.headers.origin ?? '';
+  if (/^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  }
+  // Start page: shows the server is running and links to the leave page.
+  if (req.method === 'GET' && url.pathname === '/') {
+    const ready = (process.env.NURSE_ADMIN_PASSWORD ?? '').length >= 8;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cradlewell Nurse server</title>
+<body style="margin:0;font-family:system-ui,sans-serif;background:#F8FAFD;color:#1A2230;display:grid;place-items:center;min-height:100vh">
+<main style="background:#fff;border:1px solid #D8E0EA;border-radius:16px;padding:32px;max-width:420px;width:calc(100% - 48px)">
+<h1 style="margin:0 0 4px;font-size:22px;color:#0E3A66">Cradlewell Nurse server</h1>
+<p style="margin:0 0 20px;color:#1B7F45;font-weight:600">&#9679; Running</p>
+<p style="margin:0 0 20px;color:#526070">The nurse app talks to this server for attendance, leave and profile edits.</p>
+${ready ? '<a href="/admin" style="display:block;text-align:center;background:#378ADD;color:#fff;text-decoration:none;padding:14px;border-radius:999px;font-weight:600">Open the admin dashboard</a>'
+    : '<p style="margin:0;background:#FFEFC8;color:#5A3B00;padding:12px 14px;border-radius:12px">To open the requests page, set NURSE_ADMIN_PASSWORD (8 characters or more) in nurse-server/.env.local and restart the server.</p>'}
+</main></body>`);
+  }
+  if (req.method === 'GET' && ['/admin', '/admin/', '/admin/login'].includes(url.pathname)) {
+    let inside;
+    try { inside = signedIn(req); } catch (e) { return send(e.status, { error: e.message }); }
+    if (url.pathname === '/admin/login') return inside ? go('/admin') : page(LOGIN_PAGE);
+    return inside ? page(ADMIN_PAGE) : go('/admin/login');
+  }
   const handler = routes[`${req.method} ${url.pathname}`];
   if (!handler) return send(404, { error: 'Not found.' });
   try {
-    const body = req.method === 'POST' ? await readJson(req) : undefined;
-    send(200, await handler({ req, body, query: url.searchParams }));
+    const key = `${req.method} ${url.pathname}`;
+    if (BIG.has(key)) await nurseOnly(req); // only a signed-in nurse may send a large body
+    const body = req.method === 'POST' ? await readJson(req, BIG.has(key) ? 80 * 1024 * 1024 : undefined) : undefined;
+    const out = await handler({ req, res, body, query: url.searchParams });
+    if (!res.headersSent) send(200, out); // a file was sent already
   } catch (e) {
     if (!e.status) console.error(e);
     send(e.status ?? 500, { error: e.status ? e.message : 'Something went wrong. Please try again.' });
@@ -150,6 +357,7 @@ const server = createServer(async (req, res) => {
 });
 
 await setup();
+await finishApprovals();
 server.listen(PORT, () => console.log(`Nurse server on http://localhost:${PORT}`));
 
 // Notifications (new visits, check-in and check-out reminders), once a minute.
@@ -157,5 +365,9 @@ let alerting = false;
 setInterval(async () => {
   if (alerting) return;
   alerting = true;
-  try { await alertPass(now()); } catch (e) { console.log('Nurse notifications failed:', e.message); } finally { alerting = false; }
+  try { await alertPass(now()); } catch (e) { console.log('Nurse notifications failed:', e.message); }
+  try { await absentPass(now()); } catch (e) { console.log('Absent marking failed:', e.message); }
+  try { await attendanceReminderPass(now()); } catch (e) { console.log('Attendance reminders failed:', e.message); }
+  try { await syncLeaves(now()); } catch (e) { console.log('Leave sync failed:', e.message); }
+  alerting = false;
 }, Number(process.env.NURSE_ALERT_TICK_MS ?? 60000)).unref();

@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 Notifications.setNotificationHandler({
@@ -16,7 +17,7 @@ export async function registerForPushNotificationsAsync() {
         // Expo Go on Android rejects this (no push support since SDK 53); asking permission below still works.
         await Notifications.setNotificationChannelAsync("default", {
             name: 'default',
-            importance: Notifications.AndroidImportance.MAX,
+            importance: AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
             lightColor: "#FF231F7C"
         }).catch(() => {});
@@ -38,11 +39,8 @@ export async function registerForPushNotificationsAsync() {
         if (!projectId) throw new Error('Project ID not found');
 
         try {
-            const pushTokenString = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-            const token = (await Notifications.getDevicePushTokenAsync()).data;
-            // console.log("token", pushTokenString);
-            // console.log("fcm token", token);
-            return token;
+            // The phone's FCM / APNs token, for the sign-in server's own notifications.
+            return (await Notifications.getDevicePushTokenAsync()).data;
         } catch (err) {
             throw new Error(`${err}`);
         }

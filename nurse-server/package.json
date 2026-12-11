@@ -5,7 +5,9 @@
   "description": "The nurse app's own server: visits, check-in / check-out with the family's PIN, notifications.",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node smoke-test.mjs"
+    "test": "node smoke-test.mjs",
+    "test:attendance": "node attendance-test.mjs",
+    "test:link": "node link-test.mjs"
   },
   "engines": { "node": ">=20" },
   "dependencies": {

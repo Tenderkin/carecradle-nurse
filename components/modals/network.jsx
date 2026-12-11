@@ -1,34 +1,22 @@
 import { Modal, Text, View } from 'react-native';
-import { RFValue } from 'react-native-responsive-fontsize';
-import WifiOffIcon from '../../assets/SVGs/wifioff';
 import { useNetwork } from '../../context/networkcontext';
+import { cardStyle, IconTile, M, RADIUS, T } from '../ui';
 
 const NetworkModal = () => {
     const { isConnected } = useNetwork();
-    const normalizeFont = (size) => {
-        const deviceBased = RFValue(size);
-        return deviceBased * 0.9;
-    };
-    // console.log(isConnected)
     return (
         <Modal
             animationType="fade"
             transparent={true}
             visible={isConnected === false}
-        // onRequestClose={handleRetry}
         >
-            <View
-                className="flex-1 bg-[#25283D]/30 justify-center px-6 items-center p-4"
-                style={{ backgroundColor: "rgba(37,35,50,0.3)" }}
-            >
-                <View className="bg-white rounded-2xl p-6 items-center">
-                    <WifiOffIcon />
-
-                    <Text style={{ fontSize: normalizeFont(16) }} className="font-jakarta-bold text-[#25283D] mt-4 text-center">
+            <View style={{ flex: 1, backgroundColor: 'rgba(14,58,102,0.24)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 }}>
+                <View style={[cardStyle, { borderRadius: RADIUS.card * 1.75, backgroundColor: M.surfaceHigh, padding: 24, width: '100%', maxWidth: 420, alignItems: 'center', rowGap: 16 }]}>
+                    <IconTile name="offline" tone="error" size={56} />
+                    <Text style={[T.headlineSmall, { textAlign: 'center' }]} accessibilityRole="header">
                         No Internet Connection
                     </Text>
-
-                    <Text style={{ fontSize: normalizeFont(12) }} className="text-gray-600 font-jakarta text-center mt-2 mb-6">
+                    <Text style={[T.bodyMedium, { textAlign: 'center' }]}>
                         Please check your internet connection and try again.
                     </Text>
                 </View>

@@ -10,17 +10,22 @@ const BASE = (process.env.EXPO_PUBLIC_CRADLEWELL_URL ?? '').replace(/\/$/, '');
 const KEY = 'cw-token';
 const failure = (message, status = 0) => Object.assign(new Error(message), { status });
 
-async function send(path, { method = 'GET', body, token } = {}) {
+async function send(path, { method = 'GET', body, token, timeout = 15000 } = {}) {
     if (!BASE) throw failure('The Cradlewell server address is not set (EXPO_PUBLIC_CRADLEWELL_URL).');
     let r;
+    // Gives up after 15 seconds (longer for uploads), so a server that cannot be reached shows a message instead of a spinner that never ends.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeout);
     try {
         r = await fetch(`${BASE}/api${path}`, {
-            method,
+            method, signal: ctl.signal,
             headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
             ...(body && { body: JSON.stringify(body) }),
         });
     } catch {
-        throw failure('Could not reach Cradlewell. Check your internet connection.');
+        throw failure(`Could not reach the nurse server (${BASE}). Check that the phone is on the same Wi-Fi and the server is running.`);
+    } finally {
+        clearTimeout(timer);
     }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw failure(data.error || `Cradlewell answered ${r.status}.`, r.status);
@@ -77,8 +82,47 @@ export const getMonth = (month) => withSignIn(`/app/nurse/month?month=${month}`)
 // The PIN the family gives the nurse. Answers { ok: true } (shift started / ended) or { ok: false, error } (wrong PIN).
 export const checkPin = ({ bookingId, date, step, pin }) => withSignIn('/app/nurse/check', { method: 'POST', body: { bookingId, date, step, pin } });
 
+// Daily attendance for one month (YYYY-MM): { now, month, window: { opens, closes }, today: { date, state, markedAt },
+//   days: [{ date, status: present | absent | leave | off | pending | future | none, markedAt }], counts: { present, absent, leave, off } }
+// today.state: open | before | marked | closed | off | leave.
+export const getAttendance = (month) => withSignIn(`/app/nurse/attendance?month=${month}`);
+// Marks today present (only between window.opens and window.closes). Answers { ok, already, markedAt }.
+export const markAttendance = () => withSignIn('/app/nurse/attendance', { method: 'POST', body: {} });
+
+// Leave requests: { leaves: [{ id, from, to, type: personal | sick | emergency, reason, status: pending | approved | rejected | cancelled, note }] }
+export const getLeaves = () => withSignIn('/app/nurse/leaves');
+// Her weekly off days (0 Sunday .. 6 Saturday) from getLeaves, Sunday when not known.
+export const offSet = (weeklyOff) => new Set(Array.isArray(weeklyOff) ? weeklyOff : [0]);
+// Leave days from..to ('YYYY-MM-DD'), leaving out her weekly off days (they are never leave).
+export function leaveDayCount(from, to, off) {
+    let n = 0;
+    for (let d = new Date(`${from}T00:00:00Z`), end = new Date(`${to}T00:00:00Z`); d <= end; d.setUTCDate(d.getUTCDate() + 1)) if (!off.has(d.getUTCDay())) n += 1;
+    return n;
+}
+export const applyLeave = ({ from, to, type, reason }) => withSignIn('/app/nurse/leaves', { method: 'POST', body: { from, to, type, reason } });
+
+// Profile changes wait for the care team: { state: none | pending | approved | applied | rejected,
+//   change: { id, status, note, before, after: { fields, photo, documents }, changed } }. Her profile changes only once
+// they approve (services/profilechange.js then saves it).
+export const getProfileChange = () => withSignIn('/app/nurse/profile-change');
+export const sendProfileChange = (body) => withSignIn('/app/nurse/profile-change', { method: 'POST', body, timeout: 180000 });
+export const profileChangeApplied = (id) => withSignIn('/app/nurse/profile-change/applied', { method: 'POST', body: { id } });
+// The address and sign-in header for a file she sent with a change (url as the server gives it: /api/app/...).
+export const changeFileRequest = async (url) => ({ url: BASE + url, headers: { Authorization: `Bearer ${await signIn()}` } });
+
 // On sign-out or a new sign-in: the next request links again.
 export const forgetCradlewell = () => AsyncStorage.removeItem(KEY);
+
+// On sign-out: this phone stops getting her notifications. Best effort (offline: her next sign-in on another phone, or
+// another nurse signing in here, moves the token anyway).
+export async function forgetPhone() {
+    try {
+        const token = await AsyncStorage.getItem(KEY);
+        if (token) await send('/app/nurse/device/forget', { method: 'POST', token, body: { pushToken: await expoPushToken() } });
+    } catch (e) {
+        console.log('Phone not removed from notifications:', e.message);
+    }
+}
 
 // When the app opens: signs in to Cradlewell again, so approval and the mobile number + email match are checked each time.
 // Answers { ok: true } or { ok: false, kind, message }: kind 'pending' (waiting for approval), 'unmatched' (no Cradlewell

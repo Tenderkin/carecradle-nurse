@@ -1,128 +1,129 @@
 // Schedule: a month calendar of this nurse's Cradlewell visits (assigned, completed = both PINs confirmed, leave)
-// and the chosen day's visit below. Check in / Check out is on Home. The calendar icon picks another month.
-import { Feather } from '../../components/Icon';
+// and the chosen day's visit below. Check in / Check out is on Home. The arrows change the month.
+import { Icon } from '../../components/Icon';
 import dayjs from 'dayjs';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import { backupLabel, C, fs, onLeave, ScreenHeader, useMonth } from '../../components/ui';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { backupLabel, Button, Card, Chip, EmptyState, IconButton, InfoLine, M, onLeave, RADIUS, ScreenHeader, SectionTitle, T, useMonth } from '../../components/ui';
 import { fmtTime } from '../../components/VisitCard';
 
-const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const done = (v) => !!(v?.checkedInAt && v?.checkedOutAt);
+// Day squares like the Attendance calendar: background, text, in the soft tints of the count cards.
+const DAY = {
+    assigned: [M.assignedContainer, M.onAssignedContainer],
+    completed: [M.successContainer, M.onSuccessContainer],
+    leave: [M.tertiaryContainer, M.onTertiaryContainer],
+    none: [M.surfaceLow, M.onSurface],
+};
 
+// Month like the Attendance calendar: arrows change the month, each day is a square filled blue (assigned visit),
+// green (completed) or yellow (leave); the chosen day has a thick blue border, today a thin one.
 function Calendar({ month, setMonth, sel, setSel, visits, leaves, today }) {
-    const [picking, setPicking] = useState(false);
     const first = dayjs(`${month}-01`);
-    const lead = (first.day() + 6) % 7; // Monday first
+    const lead = first.day(); // Sunday first, like Attendance
     const cells = [...Array(lead).fill(null), ...Array.from({ length: first.daysInMonth() }, (_, i) => first.add(i, 'day').format('YYYY-MM-DD'))];
-    const months = [-2, -1, 0, 1, 2].map((k) => dayjs(`${today.slice(0, 7)}-01`).add(k, 'month').format('YYYY-MM'));
+    while (cells.length % 7) cells.push(null);
+    const rows = [];
+    for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+    const go = (k) => setMonth(first.add(k, 'month').format('YYYY-MM'));
     return (
-        <View className="bg-white rounded-2xl p-4 border" style={{ borderColor: C.border }}>
-            <View className="flex-row items-center justify-between mb-3">
-                <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">{first.format('MMMM YYYY')}</Text>
-                <TouchableOpacity accessibilityLabel="Choose a month" onPress={() => setPicking((p) => !p)} className="p-1">
-                    <Feather name="calendar" size={20} color={C.blue} />
-                </TouchableOpacity>
+        <Card pad={12}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, marginBottom: 4 }}>
+                <Text style={[T.titleMedium, { flex: 1 }]}>{first.format('MMMM YYYY')}</Text>
+                {!today.startsWith(month) && <Button kind="text" small title="Today" onPress={() => { setMonth(today.slice(0, 7)); setSel(today); }} />}
+                <IconButton name="chevron-left" label="Previous month" onPress={() => go(-1)} />
+                <IconButton name="chevron-right" label="Next month" onPress={() => go(1)} />
             </View>
-            {picking && (
-                <View className="flex-row flex-wrap gap-2 mb-3">
-                    {months.map((m) => (
-                        <TouchableOpacity key={m} onPress={() => { setMonth(m); setPicking(false); }} className="rounded-full px-3 py-1"
-                            style={{ backgroundColor: m === month ? C.button : C.lavender }}>
-                            <Text style={{ fontSize: fs(12), color: m === month ? C.buttonText : C.blue }} className="font-jakarta-medium">{dayjs(`${m}-01`).format('MMM YYYY')}</Text>
-                        </TouchableOpacity>
-                    ))}
+            <View style={{ flexDirection: 'row', paddingVertical: 8 }}>
+                {WD.map((d, i) => <Text key={i} style={[T.labelMedium, { flex: 1, textAlign: 'center', color: M.onSurfaceVariant }]}>{d}</Text>)}
+            </View>
+            {rows.map((row, r) => (
+                <View key={r} style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
+                    {row.map((d, i) => {
+                        if (!d) return <View key={i} style={{ flex: 1, aspectRatio: 1.1 }} />;
+                        const v = visits.find((x) => x.date === d);
+                        const leave = !v && onLeave(leaves, d);
+                        const selected = d === sel;
+                        const [bg, fg] = done(v) ? DAY.completed : v ? DAY.assigned : leave ? DAY.leave : DAY.none;
+                        return (
+                            <Pressable key={i} onPress={() => setSel(d)} android_ripple={{ color: 'rgba(55,138,221,0.12)' }}
+                                accessibilityRole="button" accessibilityState={{ selected }}
+                                accessibilityLabel={`${dayjs(d).format('D MMMM')}${done(v) ? ', completed' : v ? ', visit' : leave ? ', leave' : ''}`}
+                                style={{ flex: 1, aspectRatio: 1.1, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+                                    backgroundColor: bg, borderWidth: selected ? 2 : d === today ? 1 : 0, borderColor: M.primary }}>
+                                <Text style={[T.bodyMedium, T.number, { color: bg !== DAY.none[0] ? fg : d === today ? M.primary : d < today ? M.outline : fg, fontFamily: v || leave || selected ? 'jakartaBold' : 'jakarta' }]}>{Number(d.slice(8))}</Text>
+                            </Pressable>
+                        );
+                    })}
                 </View>
-            )}
-            <View className="flex-row flex-wrap">
-                {WD.map((d, i) => (
-                    <View key={`w${i}`} style={{ width: `${100 / 7}%` }} className="items-center pb-2">
-                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{d}</Text>
-                    </View>
-                ))}
-                {cells.map((d, i) => {
-                    if (!d) return <View key={`e${i}`} style={{ width: `${100 / 7}%` }} />;
-                    const v = visits.find((x) => x.date === d);
-                    const leave = !v && onLeave(leaves, d);
-                    const selected = d === sel;
-                    const bg = done(v) ? C.greenBg : v ? C.lavender : leave ? C.leaveBg : selected ? C.soft : 'transparent';
-                    const fg = done(v) ? C.green : v ? C.blue : leave ? C.leave : C.muted;
-                    return (
-                        <View key={d} style={{ width: `${100 / 7}%`, padding: 3 }}>
-                            <TouchableOpacity onPress={() => setSel(d)}
-                                style={{ backgroundColor: bg, height: 44, borderRadius: 12, borderWidth: selected ? 1 : 0, borderColor: C.selBorder }}
-                                className="items-center justify-center"
-                                accessibilityLabel={`${dayjs(d).format('D MMMM')}${done(v) ? ', completed' : v ? ', visit' : leave ? ', leave' : ''}`}>
-                                <Text style={{ fontSize: fs(15), color: fg }} className={v || leave || d === today ? 'font-jakarta-semibold' : 'font-jakarta'}>{Number(d.slice(8))}</Text>
-                                {(v || leave) && <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 2, backgroundColor: done(v) ? C.dotDone : v ? '#5E49FE' : C.dotLeave }} />}
-                            </TouchableOpacity>
-                        </View>
-                    );
-                })}
-            </View>
-            <View className="flex-row justify-center gap-x-5 mt-3">
-                {[['Assigned', C.dotAssigned], ['Completed', C.dotDone], ['Leave', C.dotLeave]].map(([k, c]) => (
-                    <View key={k} className="flex-row items-center gap-x-2">
-                        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c }} />
-                        <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{k}</Text>
+            ))}
+            <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 20, marginTop: 8, marginBottom: 4 }}>
+                {[['Assigned', DAY.assigned], ['Completed', DAY.completed], ['Leave', DAY.leave]].map(([k, [bg, fg]]) => (
+                    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+                        <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: bg, borderWidth: 1, borderColor: fg + '55' }} />
+                        <Text style={T.bodyMedium}>{k}</Text>
                     </View>
                 ))}
             </View>
-        </View>
+        </Card>
     );
 }
 
-// The chosen day's visit: status, shift, family, care, time, area; View visit details shows the check-in / check-out times.
+// The chosen day's visit: status, shift, family, care, time, area; View details shows the check-in / check-out times.
 function DayCard({ v, today }) {
     const [open, setOpen] = useState(false);
-    const [label, colour] = done(v) ? ['Completed', C.green] : v.checkedInAt ? ['On shift', C.green]
-        : v.date < today ? ['Not checked in', C.red] : ['Scheduled', C.blue];
+    const [label, tone, icon] = done(v) ? ['Completed', 'green', 'check-circle'] : v.checkedInAt ? ['On shift', 'green', 'heartbeat']
+        : v.date < today ? ['Not checked in', 'red', 'warning-circle'] : ['Scheduled', 'violet', 'clock'];
+    const night = v.end <= v.start;
     return (
-        <View className="bg-white rounded-2xl p-5 gap-y-3 border" style={{ borderColor: C.border }}>
-            <View className="flex-row justify-between items-center">
-                <Text style={{ fontSize: fs(13), color: colour }} className="font-jakarta-medium">{label}</Text>
-                <Text style={{ fontSize: fs(13), color: C.muted }} className="font-jakarta">{backupLabel(v)}{v.end <= v.start ? 'Night shift' : 'Day shift'}</Text>
-            </View>
-            <Text style={{ fontSize: fs(20), color: C.text }} className="font-jakarta-semibold">{v.family}</Text>
-            <Text style={{ fontSize: fs(14), color: C.muted }} className="font-jakarta">{v.care}</Text>
-            <View className="flex-row items-center gap-x-3">
-                <Feather name="clock" size={16} color={C.blue} />
-                <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta">{fmtTime(v.start)} – {fmtTime(v.end)}</Text>
-            </View>
-            {!!v.area && (
-                <View className="flex-row items-center gap-x-3">
-                    <Feather name="map-pin" size={16} color={C.blue} />
-                    <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta">{v.area}</Text>
+        <Card pad={20} gap={14}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Chip label={label} tone={tone} icon={icon} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+                    <Icon name={night ? 'night' : 'day'} size={16} color={M.onSurfaceVariant} />
+                    <Text style={T.bodyMedium}>{backupLabel(v)}{night ? 'Night shift' : 'Day shift'}</Text>
                 </View>
-            )}
+            </View>
+            <View style={{ rowGap: 2 }}>
+                <Text style={T.headlineSmall}>{v.family}</Text>
+                <Text style={T.bodyMedium}>{v.care}</Text>
+            </View>
+            <View style={{ rowGap: 10 }}>
+                <InfoLine icon="clock" strong>{fmtTime(v.start)} – {fmtTime(v.end)}</InfoLine>
+                {!!v.area && <InfoLine icon="map-pin">{v.area}</InfoLine>}
+            </View>
             {open && (
-                <View className="flex-row rounded-xl px-4 py-3" style={{ backgroundColor: C.soft }}>
-                    {[['Check-in', v.checkedInAt], ['Check-out', v.checkedOutAt]].map(([k, t]) => (
-                        <View key={k} className="flex-1 gap-y-1">
-                            <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{k}</Text>
-                            <Text style={{ fontSize: fs(15), color: C.text }} className="font-jakarta-bold">{t ? fmtTime(t) : '—'}</Text>
+                <View style={{ flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: M.surfaceLow, borderRadius: RADIUS.inner }}>
+                    {[['Check-in', v.checkedInAt, 'log-in'], ['Check-out', v.checkedOutAt, 'log-out']].map(([k, t, ic]) => (
+                        <View key={k} style={{ flex: 1, rowGap: 4 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6 }}>
+                                <Icon name={ic} size={14} color={M.onSurfaceVariant} />
+                                <Text style={[T.labelMedium, { color: M.onSurfaceVariant }]}>{k}</Text>
+                            </View>
+                            <Text style={[T.titleMedium, T.number]}>{t ? fmtTime(t) : '—'}</Text>
                         </View>
                     ))}
                 </View>
             )}
-            <View style={{ height: 1, backgroundColor: C.border }} className="my-1" />
-            <TouchableOpacity onPress={() => setOpen((o) => !o)} style={{ backgroundColor: C.details }}
-                className="rounded-xl flex-row items-center justify-center gap-x-2 py-3">
-                <Text style={{ fontSize: fs(15), color: '#FFFFFF' }} className="font-jakarta-semibold">{open ? 'Hide visit details' : 'View visit details'}</Text>
-                <Feather name={open ? 'chevron-up' : 'chevron-right'} size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-        </View>
+            <Button kind="outline" title={open ? 'Hide details' : 'View details'} iconRight={open ? 'chevron-up' : 'chevron-down'}
+                onPress={() => setOpen((o) => !o)} />
+        </Card>
     );
 }
 
 export default function Schedule() {
     const params = useLocalSearchParams(); // date=YYYY-MM-DD when opened from Home or Attendance
-    const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
-    const [sel, setSel] = useState(null);
-    useEffect(() => {
-        if (/^\d{4}-\d\d-\d\d$/.test(params.date ?? '')) { setMonth(params.date.slice(0, 7)); setSel(params.date); }
-    }, [params.date]);
+    const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d ?? '');
+    const [month, setMonth] = useState(isDay(params.date) ? params.date.slice(0, 7) : dayjs().format('YYYY-MM'));
+    const [sel, setSel] = useState(isDay(params.date) ? params.date : null);
+    // Opened again with another date (the tab stays mounted): show that day. Set during render, React's way to follow a prop.
+    const [shownDate, setShownDate] = useState(params.date);
+    if (params.date !== shownDate) {
+        setShownDate(params.date);
+        if (isDay(params.date)) { setMonth(params.date.slice(0, 7)); setSel(params.date); }
+    }
     const { data, error, load } = useMonth(month);
     const [refreshing, setRefreshing] = useState(false);
     const today = data?.now?.date ?? dayjs().format('YYYY-MM-DD');
@@ -135,26 +136,24 @@ export default function Schedule() {
     const onRefresh = useCallback(() => { setRefreshing(true); load().finally(() => setRefreshing(false)); }, [load]);
 
     return (
-        <View className="flex-1" style={{ backgroundColor: C.page }}>
+        <View style={{ flex: 1, backgroundColor: M.surface }}>
             <ScreenHeader title="Schedule" />
-            <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.blue} colors={[C.blue]} />}>
-                <View className="mx-5 gap-y-5">
-                    <Calendar month={month} setMonth={setMonth} sel={day} setSel={setSel} visits={visits} leaves={data?.leaves} today={today} />
-                    {!data && !error && <ActivityIndicator size="large" color={C.blue} />}
-                    {!data && !!error && <Text style={{ fontSize: fs(12) }} className="text-center text-[#C34C58] font-jakarta">{error}</Text>}
-                    {data && (
-                        <View className="gap-y-3">
-                            <Text style={{ fontSize: fs(18), color: C.text }} className="font-jakarta-semibold">{dayjs(day).format('dddd, D MMMM')}</Text>
-                            {visit ? <DayCard key={day} v={visit} today={today} /> : (
-                                <View className="bg-white rounded-2xl p-5 gap-y-1 border" style={{ borderColor: C.border }}>
-                                    <Text style={{ fontSize: fs(15), color: leave ? C.leave : C.text }} className="font-jakarta-semibold">{leave ? 'On leave' : 'No visit'}</Text>
-                                    <Text style={{ fontSize: fs(12), color: C.muted }} className="font-jakarta">{leave ? leave.reason : 'No visit is scheduled on this day.'}</Text>
-                                </View>
-                            )}
-                        </View>
-                    )}
-                </View>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140, rowGap: 20 }} showsVerticalScrollIndicator={false}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={M.primary} colors={[M.primary]} />}>
+                <Calendar month={month} setMonth={setMonth} sel={day} setSel={setSel} visits={visits} leaves={data?.leaves} today={today} />
+                {!data && !error && <ActivityIndicator size="large" color={M.primary} />}
+                {!data && !!error && (
+                    <EmptyState icon="offline" tone="error" title="Couldn't load your schedule" text={error}
+                        action={<Button small kind="soft" icon="refresh" title="Try again" onPress={load} style={{ marginTop: 8 }} />} />
+                )}
+                {data && (
+                    <View style={{ rowGap: 12 }}>
+                        <SectionTitle>{dayjs(day).format('dddd, D MMMM')}</SectionTitle>
+                        {visit ? <DayCard key={day} v={visit} today={today} /> : leave
+                            ? <EmptyState icon="leave" tone="tertiary" title="On leave" text={leave.reason} />
+                            : <EmptyState icon="calendar" title="No visit" text="No visit is scheduled on this day." />}
+                    </View>
+                )}
             </ScrollView>
         </View>
     );

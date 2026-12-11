@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Care operations · Cradlewell</title>
+<meta name="theme-color" content="#F7F6FA">
+<style>
+  :root {
+    --page: #F7F6FA; --card: #fff; --line: #E7E4EE; --line-2: #F0EEF4;
+    --ink: #1F1D26; --muted: #6A6677; --faint: #8C8899;
+    --brand: #6B4C9A; --brand-ink: #4F3577; --brand-soft: #EFE7F7; --brand-tint: #F7F2FB;
+    --present: #90EE90; --present-soft: #E6FBE6; --absent: #FF4D4D; --absent-soft: #FFE5E5; --assigned: #73C2FB;
+    --leave: #FFCC5C; --leave-soft: #FFF5DB; --in-service: #A68BC8; --wait: #B7832F; --wait-soft: #FBF0DC; --off: #CFCBD8;
+    --r: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: var(--ink); background: var(--page); }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--brand); }
+  svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* --- frame: sidebar on wide screens, header and tabs on narrow ones --- */
+  .app { display: grid; grid-template-columns: 264px 1fr; gap: 20px; max-width: 1360px; margin: 0 auto; padding: 20px; min-height: 100vh; }
+  aside { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 14px 14px; }
+  .word { font-size: 21px; font-weight: 700; color: var(--brand); letter-spacing: -.01em; padding: 0 10px; }
+  .eyebrow { font-size: 12px; letter-spacing: .04em; color: var(--muted); padding: 6px 10px 14px; text-transform: uppercase; }
+  nav.side { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  nav.side a, nav.top a { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: 10px;
+    color: var(--ink); text-decoration: none; transition: background .15s; }
+  nav.side a svg { color: var(--muted); }
+  nav.side a:hover, nav.top a:hover { background: var(--brand-tint); }
+  nav a[aria-current="page"] { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
+  nav a[aria-current="page"] svg { color: var(--brand); }
+  .badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: var(--line-2); color: var(--ink);
+    font-size: 12px; font-weight: 600; display: inline-grid; place-items: center; }
+  nav a[aria-current="page"] .badge { background: #fff; color: var(--brand-ink); }
+  .me { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 14px 4px 0; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; }
+  .avatar.sm { width: 34px; height: 34px; background: var(--brand-soft); color: var(--brand-ink); font-size: 12.5px; }
+  .me b { display: block; font-size: 15px; } .me small { color: var(--muted); font-size: 13px; }
+  .icon-btn { margin-left: auto; width: 40px; height: 40px; border-radius: 10px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .icon-btn:hover { background: var(--brand-tint); color: var(--brand-ink); }
+  header.top { display: none; }
+
+  main { min-width: 0; padding: 4px 0 40px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 18px; }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  h2 { font-size: 17px; margin: 0; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .link { background: none; border: 0; padding: 6px 4px; color: var(--brand); font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; border-radius: 8px; }
+  .link:hover { text-decoration: underline; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .stat { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  a.stat:hover { border-color: #D6CCE6; transform: translateY(-1px); }
+  .stat .top { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+  .stat .top svg { color: var(--brand); }
+  .stat .num { font-size: 30px; font-weight: 600; line-height: 1.2; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat .note { color: var(--muted); font-size: 14px; }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .stack { display: grid; gap: 14px; }
+
+  .bar { display: flex; gap: 3px; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line-2); }
+  .bar span { display: block; height: 100%; border-radius: 99px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; border-top: 1px solid var(--line-2); }
+  .rows li:first-child { border-top: 0; }
+  .rows .grow { flex: 1; min-width: 0; }
+  .rows b { display: block; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rows small { display: block; color: var(--muted); font-size: 13.5px; }
+  .divider { border-top: 1px solid var(--line); margin: 12px 0 0; }
+
+  .st { font-size: 13px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .st::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--off); flex: none; }
+  .st.present::before, .st.completed::before { background: var(--present); } .st.absent::before, .st.missed::before, .st.overdue::before { background: var(--absent); }
+  .st.leave::before { background: var(--leave); } .st.in-service::before { background: var(--in-service); } .st.late::before { background: var(--wait); } .st.scheduled::before { background: var(--assigned); }
+  .st.pending, .st.off, .st.none, .st.future { color: var(--muted); }
+  .pill { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .pill.pending { background: var(--wait-soft); color: #7A5513; } .pill.approved { background: var(--present-soft); color: #23664A; }
+  .pill.rejected { background: var(--absent-soft); color: #94403B; } .pill.used, .pill.expired, .pill.cancelled { background: var(--line-2); color: var(--muted); }
+
+  .att li .grow b { white-space: normal; }
+  .vis li { align-items: stretch; }
+  .vis .rail { width: 4px; border-radius: 4px; background: var(--in-service); flex: none; }
+  .vis .rail.completed { background: var(--present); } .vis .rail.missed, .vis .rail.overdue { background: var(--absent); } .vis .rail.late { background: var(--wait); } .vis .rail.scheduled { background: var(--assigned); }
+  .vis .grow { padding: 2px 0; }
+  .vis .st { align-self: center; }
+
+  .attn li { min-height: 64px; }
+  .attn .tile { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .tile.red { background: var(--absent-soft); color: #C62828; } .tile.purple { background: var(--brand-soft); color: var(--brand); } .tile.amber { background: var(--wait-soft); color: var(--wait); }
+  .attn a { display: flex; align-items: center; gap: 12px; flex: 1; color: inherit; text-decoration: none; min-height: 48px; }
+  .attn a svg.chev { color: var(--faint); }
+  .warn { grid-column: 1 / -1; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--wait-soft); color: #5E4210; font-size: 14px; }
+  .warn b { display: block; margin-bottom: 2px; } .warn ul { margin: 4px 0 0; padding-left: 18px; }
+
+  .empty { color: var(--muted); padding: 18px 0 8px; }
+  .empty.big { text-align: center; padding: 36px 12px; }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background .15s, transform .1s; }
+  .btn:hover { background: var(--brand-tint); } .btn:active { transform: scale(.98); }
+  .btn.sq { width: 40px; padding: 0; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .btn.primary:hover { background: var(--brand-ink); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .search { min-height: 40px; width: 280px; max-width: 100%; padding: 0 12px 0 36px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236A6677' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center; }
+  .chg { background: #fff; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
+  .chg-row { width: 100%; display: grid; grid-template-columns: minmax(160px, 1.2fr) 2fr auto 24px; align-items: center; gap: 14px; padding: 14px 18px;
+    background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .chg-row:hover { background: var(--brand-tint); }
+  .chg-row .what { color: var(--ink); font-size: 14px; } .chg-row .what b { font-weight: 600; }
+  .chg-row svg.i { width: 20px; height: 20px; color: var(--muted); transition: transform .15s; }
+  .chg-row[aria-expanded="true"] svg.i { transform: rotate(90deg); color: var(--brand); }
+  .chg-body { padding: 0 18px 16px; border-top: 1px solid var(--line-2); }
+  @media (max-width: 640px) { .chg-row { grid-template-columns: 1fr auto 20px; } .chg-row .what { grid-column: 1 / 2; grid-row: 2; } }
+  .chg.pending { border-color: #E9D3A6; box-shadow: 0 0 0 3px var(--wait-soft); }
+  .chg .title { font-weight: 600; font-size: 16px; } .chg .meta { color: var(--muted); font-size: 13.5px; }
+  table.cmp { table-layout: fixed; min-width: 560px; } table.cmp th.prev, table.cmp th.next { width: 38%; }
+  table.cmp th.prev { color: #94403B; } table.cmp th.next { color: #23664A; }
+  table.cmp td { vertical-align: top; overflow-wrap: anywhere; } table.cmp td.k { color: var(--muted); font-weight: 600; font-size: 13.5px; }
+  table.cmp tr.changed td.prev { background: var(--absent-soft); }
+  table.cmp tr.changed td.next { background: var(--present-soft); font-weight: 600; }
+  table.cmp tr.same td { color: var(--muted); }
+  table.cmp .tag { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #7A5513; }
+  table.cmp img.ph { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid var(--line); }
+  table.cmp ul.docs { margin: 0; padding-left: 18px; } .muted { color: var(--muted); }
+  .chg-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .chg-foot .acts { display: flex; gap: 8px; }
+  @media (max-width: 640px) {
+    table.cmp { min-width: 0; } table.cmp thead { display: none; }
+    table.cmp tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line-2); padding: 8px 0; }
+    table.cmp td { border: 0; padding: 6px 8px; } table.cmp td.k { grid-column: 1 / -1; padding-left: 0; }
+    table.cmp td.prev::before, table.cmp td.next::before { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
+    table.cmp td.prev::before { content: 'Previous'; color: #94403B; } table.cmp td.next::before { content: 'New'; color: #23664A; }
+    table.cmp .tag { display: inline; margin: 0 0 0 8px; }
+  }
+  table.lv td { vertical-align: top; } table.lv td.why { min-width: 180px; max-width: 280px; } table.lv small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  table.lv .acts { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 110px; } table.lv .acts .btn { min-height: 34px; } table.lv .acts .link { padding: 4px 0; text-align: left; } table.lv td.when { white-space: nowrap; }
+  .btn.reject { color: #B42318; border-color: #F4B4AE; } .btn.reject:hover { background: var(--absent-soft); }
+  table.lv tr.more td { background: var(--brand-tint); padding: 12px 14px; } table.lv tr.more .warn { margin: 0 0 8px; }
+  table.lv .clash { color: #7A5513; font-size: 12.5px; font-weight: 600; margin-top: 4px; display: block; }
+  input[type="date"], input[type="month"] { min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .chip { min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--brand-soft); border-color: #DCCDEE; color: var(--brand-ink); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 13px; padding: 0 10px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .who { display: flex; align-items: center; gap: 10px; } .who b { font-weight: 600; } .who small { display: block; color: var(--muted); font-size: 13px; }
+  .scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+
+  h3 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 22px 0 6px; }
+  h3:first-child { margin-top: 0; }
+
+
+  #err { display: none; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--absent-soft); color: #8A3A35; }
+  #err.on { display: block; }
+  section[hidden] { display: none; }
+
+  dialog { border: 0; border-radius: 18px; padding: 22px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(31,29,38,.2); }
+  dialog::backdrop { background: rgba(31,29,38,.35); }
+  dialog h2 { margin-bottom: 6px; } dialog p { margin: 0 0 14px; color: var(--muted); }
+  dialog textarea { width: 100%; min-height: 90px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
+  dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    .app { display: block; padding: 0 14px; }
+    aside { display: none; }
+    header.top { display: block; position: sticky; top: 0; z-index: 5; background: var(--page); padding: 14px 0 0; }
+    .bar-top { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .bar-top .word { padding: 0; font-size: 20px; } .bar-top small { display: block; color: var(--muted); font-size: 13px; }
+    .bar-top .icon-btn { margin-left: auto; }
+    nav.top { display: flex; gap: 4px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+    nav.top::-webkit-scrollbar { display: none; }
+    nav.top a { flex: none; gap: 7px; min-height: 42px; font-size: 14.5px; color: var(--muted); }
+    nav.top a .badge { margin-left: 2px; background: none; color: var(--brand); padding: 0; min-width: 0; }
+    nav.top a .badge::before { content: "("; } nav.top a .badge::after { content: ")"; }
+    main { padding-top: 6px; }
+  }
+  @media (max-width: 520px) { .stats { gap: 10px; } .stat .num { font-size: 26px; } h1 { font-size: 23px; } .card { padding: 16px 14px; } .scroll { margin: 0 -14px; padding: 0 14px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-nurses" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M17.5 14.8c2.2.6 3.6 2.4 4 5.2"/></symbol>
+  <symbol id="i-schedules" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01"/></symbol>
+  <symbol id="i-attendance" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><path d="M20.5 12V7.5A2.5 2.5 0 0 0 18 5H6a2.5 2.5 0 0 0-2.5 2.5V18A2.5 2.5 0 0 0 6 20.5h6M3.5 10h17M8 3v4M16 3v4"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M17.5 16v1.6l1 .9"/></symbol>
+  <symbol id="i-edits" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.3 0 2.5.3 3.5.9"/><path d="M18.6 12.9l2 2-5.1 5.1H13.5v-2z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5h3.5A2 2 0 0 1 19.5 6.5v11a2 2 0 0 1-2 2H14M10 16.5 14.5 12 10 7.5M14.5 12H4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
+  <symbol id="i-user-x" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.7 0 3.1.5 4.2 1.4M16 14l5 5M21 14l-5 5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 0-14.6-4.2M4 4v3.5h3.5M4 12.5a8 8 0 0 0 14.6 4.2M20 20v-3.5h-3.5"/></symbol>
+</svg>
+
+<div class="app">
+  <aside aria-label="Admin menu">
+    <div class="word">cradlewell.</div>
+    <div class="eyebrow">Admin workspace</div>
+    <nav class="side" id="side"></nav>
+    <div class="me"><div class="avatar" aria-hidden="true">CW</div><div><b>Administrator</b><small>Cradlewell</small></div>
+      <button class="icon-btn" type="button" data-out aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-logout"/></svg></button></div>
+  </aside>
+
+  <header class="top">
+    <div class="bar-top"><div><div class="word">cradlewell.</div><small>Care operations</small></div>
+      <button class="icon-btn" type="button" data-out aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-logout"/></svg></button>
+      <div class="avatar" aria-hidden="true">CW</div></div>
+    <nav class="top" id="top" aria-label="Admin menu"></nav>
+  </header>
+
+  <main id="main">
+    <p id="err" role="alert"></p>
+
+    <section id="overview">
+      <div class="head"><div><h1>Overview</h1><p class="sub" id="ov-date"></p></div></div>
+      <div class="stats" id="ov-stats"></div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h2>Today's attendance</h2><a class="link" href="#attendance">View all</a></div>
+          <div id="ov-bar"></div>
+          <div class="divider"></div>
+          <ul class="rows att" id="ov-att"></ul>
+        </div>
+        <div class="stack">
+          <div class="card"><div class="card-head"><h2>Needs attention</h2></div><ul class="rows attn" id="ov-attn"></ul></div>
+          <div class="card"><div class="card-head"><h2>Today's schedules</h2><a class="link" href="#schedules">View all</a></div><ul class="rows vis" id="ov-vis"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="nurses" hidden>
+      <div class="head"><div><h1>Nurses</h1><p class="sub" id="nu-sub">Active nurses in the Cradlewell dashboard.</p></div>
+        <div class="toolbar"><label class="sr" for="nu-month">Month</label><input type="month" id="nu-month"></div></div>
+      <div class="card"><div class="scroll"><table>
+        <thead><tr><th>Nurse</th><th>Nurse app</th><th>Today</th><th>Present</th><th>Absent</th><th>Leave days</th><th>Visits done</th><th>Weekly off</th></tr></thead>
+        <tbody id="nu-rows"></tbody></table></div></div>
+    </section>
+
+    <section id="schedules" hidden>
+      <div class="head"><div><h1>Schedules</h1><p class="sub" id="sc-sub"></p></div><div class="toolbar" data-daybar></div></div>
+      <div class="card"><ul class="rows vis" id="sc-list"></ul></div>
+    </section>
+
+    <section id="attendance" hidden>
+      <div class="head"><div><h1>Attendance</h1><p class="sub" id="at-sub"></p></div><div class="toolbar" data-daybar></div></div>
+      <div class="card">
+        <div id="at-bar"></div>
+        <div class="divider" style="margin-bottom:12px"></div>
+        <div class="chips" id="at-chips" role="group" aria-label="Show"></div>
+        <ul class="rows att" id="at-list"></ul>
+      </div>
+    </section>
+
+    <section id="leave" hidden>
+      <div class="head"><div><h1>Leave requests</h1><p class="sub">Nurses ask for leave in the nurse app. Approved leave goes to the Cradlewell dashboard, and she needs no attendance on those days.</p></div>
+        <div class="toolbar"><label class="sr" for="lv-search">Search leave requests</label><input type="search" id="lv-search" class="search" placeholder="Search nurse, phone or reason" autocomplete="off"></div></div>
+      <div class="card">
+        <div class="chips" id="lv-chips" role="group" aria-label="Show"></div>
+        <div class="scroll"><table class="lv">
+          <thead><tr><th>Nurse</th><th>Leave type</th><th>Leave period</th><th>Duration</th><th>Leave reason</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="lv-rows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="edits" hidden>
+      <div class="head"><div><h1>Profile edits</h1><p class="sub">Changes nurses make to their profile. Nothing changes on her profile until you approve; if you reject, it stays as it is.</p></div>
+        <div class="toolbar"><label class="sr" for="ed-search">Search profile edits</label><input type="search" id="ed-search" class="search" placeholder="Search nurse, phone or detail" autocomplete="off"></div></div>
+      <div class="chips" id="ed-chips" role="group" aria-label="Show"></div>
+      <div id="ed-list"></div>
+    </section>
+
+  </main>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h2 id="dlg-title">Reject request?</h2>
+    <p id="dlg-text">The nurse sees this note in her app.</p>
+    <label class="sr" for="dlg-note">Note</label>
+    <textarea id="dlg-note" maxlength="200" placeholder="Reason (optional)"></textarea>
+    <div class="actions"><button class="btn" value="cancel" type="submit" id="dlg-no">Cancel</button><button class="btn primary" value="ok" type="submit" id="dlg-ok">Reject</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PAGES = [
+  ['overview', 'Overview'], ['nurses', 'Nurses'], ['schedules', 'Schedules'], ['attendance', 'Attendance'],
+  ['leave', 'Leave requests'], ['edits', 'Profile edits'],
+];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const parts = (s) => s.split('-').map(Number);
+const dshort = (s) => { const [y, m, x] = parts(s); return x + ' ' + MON[m - 1] + ' ' + y; };
+const dlong = (s) => { const [y, m, x] = parts(s); return WEEK[new Date(Date.UTC(y, m - 1, x)).getUTCDay()] + ', ' + x + ' ' + MONTH[m - 1] + ' ' + y; };
+const shift = (s, n) => { const [y, m, x] = parts(s); const t = new Date(Date.UTC(y, m - 1, x + n)); return t.toISOString().slice(0, 10); };
+const t12 = (t) => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM'); };
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const when = (s) => s ? dshort(s.slice(0, 10)) + ', ' + t12(s.slice(11, 16)) : '';
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function icon(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i' + (cls ? ' ' + cls : '')); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + name); s.append(u); return s; }
+function error(msg) { $('err').textContent = msg || ''; $('err').classList.toggle('on', !!msg); }
+
+const ATT = { present: 'Present', absent: 'Absent', leave: 'On leave', off: 'Weekly off', pending: 'Not marked yet', none: 'Not on the app', future: 'Upcoming' };
+const VIS = { completed: 'Completed', 'in-service': 'In service', overdue: 'Not checked out', late: 'Not checked in', missed: 'Missed', scheduled: 'Scheduled' };
+// 'none': not counted yet. Signed in to the app: attendance starts on her first day (since); else she is not on the app.
+const attLabel = (x, status = x.status) => status === 'none' && x.app === 'approved' ? 'Not started yet' : ATT[status] || status;
+function attNote(x) {
+  if (x.markedAt) return 'Marked ' + t12(x.markedAt);
+  if (x.status !== 'none') return x.phone || '';
+  if (x.app === 'approved') return x.since ? 'Signed in · attendance from ' + dshort(x.since) : 'Signed in to the nurse app';
+  return x.app === 'pending' ? 'Waiting for app approval' : 'Has not signed in to the nurse app';
+}
+const TYPE = { personal: 'Personal leave', sick: 'Sick leave', emergency: 'Emergency leave' };
+
+// --- menu -------------------------------------------------------------------------------------------------------------
+const counts = { leave: 0, edits: 0 };
+function menu() {
+  const page = current();
+  for (const box of [$('side'), $('top')]) {
+    box.replaceChildren(...PAGES.map(([id, name]) => {
+      const a = el('a'); a.href = '#' + id;
+      if (id === page) a.setAttribute('aria-current', 'page');
+      a.append(icon(id), el('span', null, name));
+      if (counts[id]) a.append(el('span', 'badge', counts[id]));
+      return a;
+    }));
+  }
+}
+function current() { const h = location.hash.slice(1); return h === 'edit' ? 'edits' : PAGES.some(([id]) => id === h) ? h : 'overview'; }
+
+// The session ended (12 hours, or the password changed): back to the sign-in page.
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (r.status === 401) { location.replace('/admin/login'); throw new Error('signed out'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Could not load. Please try again.');
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin': '1' }, body: JSON.stringify(body) });
+document.querySelectorAll('[data-out]').forEach((b) => b.onclick = async () => {
+  await fetch('/api/admin/logout', { method: 'POST', headers: { 'X-Admin': '1' } }).catch(() => {});
+  location.replace('/admin/login');
+});
+
+// --- shared pieces ----------------------------------------------------------------------------------------------------
+function attBar(box, nurses) {
+  const n = (s) => nurses.filter((x) => x.status === s).length;
+  const parts = [['present', 'Present', 'var(--present)'], ['absent', 'Absent', 'var(--absent)'], ['leave', 'On leave', 'var(--leave)'], ['pending', 'Not marked yet', 'var(--off)']];
+  const bar = el('div', 'bar'); bar.setAttribute('role', 'img');
+  const legend = el('div', 'legend');
+  const shown = parts.filter(([s]) => n(s) || s !== 'pending');
+  bar.setAttribute('aria-label', shown.map(([s, l]) => l + ' ' + n(s)).join(', '));
+  for (const [s, label, c] of shown) {
+    if (n(s)) { const sp = el('span'); sp.style.flex = n(s); sp.style.background = c; bar.append(sp); }
+    const item = el('span'); const dot = el('i'); dot.style.background = c; item.append(dot, label + ' · ' + n(s)); legend.append(item);
+  }
+  box.replaceChildren(bar, legend);
+}
+function attRow(x) {
+  const li = el('li');
+  const g = el('div', 'grow'); g.append(el('b', null, x.name), el('small', null, attNote(x)));
+  li.append(el('div', 'avatar sm', initials(x.name)), g, el('span', 'st ' + x.status, attLabel(x)));
+  return li;
+}
+function visRow(v) {
+  const li = el('li');
+  const g = el('div', 'grow');
+  const extra = v.checkedInAt ? ' · in ' + t12(v.checkedInAt) + (v.checkedOutAt ? ', out ' + t12(v.checkedOutAt) : '') : '';
+  g.append(el('b', null, v.family), el('small', null, v.nurse + ' · ' + t12(v.start) + ' – ' + t12(v.end) + extra));
+  if (v.coverFor || v.area) g.append(el('small', null, [v.area, v.coverFor ? 'covering for ' + v.coverFor : ''].filter(Boolean).join(' · ')));
+  li.append(el('span', 'rail ' + v.state), g, el('span', 'st ' + v.state, VIS[v.state]));
+  return li;
+}
+function empty(box, text) { box.replaceChildren(el('li', 'empty', text)); }
+
+// --- overview ---------------------------------------------------------------------------------------------------------
+let today = null;
+function renderOverview(d) {
+  $('ov-date').textContent = dlong(d.date);
+  const n = (s) => d.nurses.filter((x) => x.status === s).length;
+  const v = (s) => d.visits.filter((x) => x.state === s).length;
+  const working = d.nurses.filter((x) => !['off', 'none', 'future'].includes(x.status)).length;
+  const stats = [
+    ['nurses', 'Total nurses', d.nurses.length, 'View team', 'nurses'],
+    ['attendance', 'Present today', n('present'), [n('absent') + ' absent', n('leave') + ' on leave', n('pending') ? n('pending') + ' not marked yet' : ''].filter(Boolean).join(' · '), 'attendance'],
+    ['schedules', "Today's visits", d.visits.length, d.visits.length ? [v('in-service') + ' in service', v('completed') + ' completed'].join(' · ') : 'No visits today', 'schedules'],
+    ['leave', 'Pending leaves', d.pending.leave, d.pending.leave ? 'Review requests' : 'All answered', 'leave'],
+  ];
+  $('ov-stats').replaceChildren(...stats.map(([ic, label, num, note, href]) => {
+    const a = el('a', 'card stat'); a.href = '#' + href;
+    const top = el('div', 'top'); top.append(el('span', null, label), icon(ic));
+    a.append(top, el('div', 'num', num), el('div', 'note', note));
+    return a;
+  }));
+  attBar($('ov-bar'), d.nurses);
+  const list = [...d.nurses].sort((a, b) => order(a) - order(b));
+  if (list.length) $('ov-att').replaceChildren(...list.slice(0, 8).map(attRow)); else empty($('ov-att'), 'No active nurses yet.');
+  if (d.visits.length) $('ov-vis').replaceChildren(...d.visits.slice(0, 6).map(visRow)); else empty($('ov-vis'), 'No visits today.');
+  // Needs attention
+  const items = [];
+  for (const x of d.nurses.filter((x) => x.status === 'absent')) items.push(['user-x', 'red', 'Missed attendance', x.name + ' did not mark attendance before ' + t12(d.window.closes) + '.', '#attendance']);
+  for (const x of d.visits.filter((x) => x.state === 'late' || x.state === 'missed')) items.push(['clock', 'amber', x.state === 'late' ? 'Visit not started' : 'Visit missed', x.nurse + ' has not checked in at ' + x.family + ' (' + t12(x.start) + ').', '#schedules']);
+  for (const x of d.overdue) items.push(['clock', 'red', 'Visit not checked out', x.nurse + ' is still checked in at ' + x.family + '. The visit ended at ' + t12(x.end) + (x.date !== d.now.date ? ' on ' + dshort(x.date) : '') + '.', '#schedules']);
+  for (const c of d.leaveConflicts) items.push(['leave', 'amber', c.status === 'pending' ? 'Leave clashes with visits' : 'Cover needed',
+    (c.nurse || 'A nurse') + (c.status === 'pending' ? ' asked for leave ' : ' is on leave ') + dates(c.from, c.to) + ' but has ' + c.visits.length + ' visit' + (c.visits.length > 1 ? 's' : '') + ' assigned then.', '#leave']);
+  if (d.pending.leave) items.push(['leave', 'purple', d.pending.leave + ' pending leave request' + (d.pending.leave > 1 ? 's' : ''), 'Review upcoming nurse availability.', '#leave']);
+  if (d.pending.edit) items.push(['edits', 'purple', d.pending.edit + ' profile edit request' + (d.pending.edit > 1 ? 's' : ''), 'Nurses waiting to change their details.', '#edits']);
+  if (!items.length) { empty($('ov-attn'), 'Nothing needs you right now.'); return; }
+  $('ov-attn').replaceChildren(...items.slice(0, 8).map(([ic, tone, title, text, href]) => {
+    const li = el('li'); const a = el('a'); a.href = href;
+    const t = el('span', 'tile ' + tone); t.append(icon(ic));
+    const g = el('div', 'grow'); g.append(el('b', null, title), el('small', null, text));
+    a.append(t, g, icon('chev', 'chev')); li.append(a); return li;
+  }));
+}
+const dates = (a, b) => a === b ? dshort(a) : dshort(a) + ' – ' + dshort(b);
+const ORDER = { absent: 0, pending: 1, present: 2, leave: 3, off: 4, none: 5, future: 6 };
+const order = (x) => ORDER[x.status] ?? 9;
+
+// --- schedules and attendance: one day at a time --------------------------------------------------------------------------
+let day = null, dayData = null, filter = 'all';
+function dayBars() {
+  document.querySelectorAll('[data-daybar]').forEach((box) => {
+    const prev = el('button', 'btn sq'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous day'); prev.append(icon('back')); prev.onclick = () => setDay(shift(day, -1));
+    const next = el('button', 'btn sq'); next.type = 'button'; next.setAttribute('aria-label', 'Next day'); next.append(icon('chev')); next.onclick = () => setDay(shift(day, 1));
+    const inp = el('input'); inp.type = 'date'; inp.value = day; inp.setAttribute('aria-label', 'Day'); inp.onchange = () => inp.value && setDay(inp.value);
+    const tb = el('button', 'btn', 'Today'); tb.type = 'button'; tb.disabled = today && day === today.date; tb.onclick = () => setDay(today.date);
+    box.replaceChildren(prev, inp, next, tb);
+  });
+}
+async function setDay(d) { day = d; dayBars(); await loadDay(); }
+async function loadDay() {
+  try {
+    dayData = day === today?.date ? today : await api('/api/admin/day?date=' + day);
+    renderDay();
+  } catch (e) { error(e.message); }
+}
+function renderDay() {
+  const d = dayData; if (!d) return;
+  const isToday = d.date === d.now.date;
+  $('sc-sub').textContent = dlong(d.date) + ' · ' + d.visits.length + ' visit' + (d.visits.length === 1 ? '' : 's');
+  if (d.visits.length) $('sc-list').replaceChildren(...d.visits.map(visRow)); else empty($('sc-list'), isToday ? 'No visits today.' : 'No visits on this day.');
+  $('at-sub').textContent = dlong(d.date) + ' · marked ' + t12(d.window.opens) + ' – ' + t12(d.window.closes);
+  attBar($('at-bar'), d.nurses);
+  const kinds = [['all', 'All'], ['present', 'Present'], ['absent', 'Absent'], ['leave', 'On leave'], ['pending', 'Not marked yet'], ['off', 'Weekly off'], ['none', 'Not counted yet']]
+    .filter(([k]) => k === 'all' || d.nurses.some((x) => x.status === k));
+  if (!kinds.some(([k]) => k === filter)) filter = 'all';
+  $('at-chips').replaceChildren(...kinds.map(([k, label]) => {
+    const b = el('button', 'chip', label + (k === 'all' ? '' : ' · ' + d.nurses.filter((x) => x.status === k).length)); b.type = 'button';
+    b.setAttribute('aria-pressed', String(k === filter)); b.onclick = () => { filter = k; renderDay(); }; return b;
+  }));
+  const list = d.nurses.filter((x) => filter === 'all' || x.status === filter).sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
+  if (list.length) $('at-list').replaceChildren(...list.map(attRow)); else empty($('at-list'), 'No nurses here.');
+}
+
+// --- nurses ---------------------------------------------------------------------------------------------------------------
+async function loadNurses() {
+  try {
+    const d = await api('/api/admin/nurses?month=' + $('nu-month').value);
+    const [y, m] = parts(d.month);
+    $('nu-sub').textContent = d.nurses.length + ' active nurse' + (d.nurses.length === 1 ? '' : 's') + ' · counts for ' + MONTH[m - 1] + ' ' + y;
+    const APP = { approved: 'Signed in', pending: 'Waiting for approval' };
+    if (!d.nurses.length) { const tr = el('tr'); const td = el('td', 'empty big', 'No active nurses in the Cradlewell dashboard.'); td.colSpan = 8; tr.append(td); $('nu-rows').replaceChildren(tr); return; }
+    $('nu-rows').replaceChildren(...d.nurses.map((x) => {
+      const tr = el('tr');
+      const who = el('div', 'who'); const t = el('div'); t.append(el('b', null, x.name), el('small', null, [x.designation, x.phone].filter(Boolean).join(' · ')));
+      who.append(el('div', 'avatar sm', initials(x.name)), t);
+      const cell = (c, cls) => { const td = el('td', cls); if (c instanceof Node) td.append(c); else td.textContent = c; return td; };
+      tr.append(cell(who), cell(el('span', 'st ' + (x.app === 'approved' ? 'present' : x.app ? 'pending' : 'none'), APP[x.app] || 'Not signed in')),
+        cell(x.today ? el('span', 'st ' + x.today, attLabel(x, x.today)) : '–'), cell(x.counts.present, 'num'), cell(x.counts.absent, 'num'), cell(x.counts.leave, 'num'),
+        cell(x.visitsDone + ' of ' + x.visits, 'num'), cell(x.weeklyOff.join(', ') || '–'));
+      return tr;
+    }));
+  } catch (e) { error(e.message); }
+}
+
+// --- leave and profile edits ----------------------------------------------------------------------------------------------
+const dlg = $('dlg');
+function askNote(title, { ok = 'Reject', no = 'Cancel', text = 'The nurse sees this note in her app.' } = {}) {
+  return new Promise((done) => {
+    $('dlg-title').textContent = title; $('dlg-note').value = '';
+    $('dlg-ok').textContent = ok; $('dlg-no').textContent = no; $('dlg-text').textContent = text;
+    dlg.onclose = () => done(dlg.returnValue === 'ok' ? $('dlg-note').value.trim() : null);
+    dlg.showModal(); $('dlg-note').focus();
+  });
+}
+function decideButtons(path, id, okText, reload) {
+  const ok = el('button', 'btn primary', okText), no = el('button', 'btn', 'Reject');
+  ok.type = no.type = 'button';
+  const go = async (decision) => {
+    const note = decision === 'reject' ? await askNote('Reject this request?') : '';
+    if (note === null) return;
+    ok.disabled = no.disabled = true;
+    try { await post(path, { id, decision, note }); error(''); } catch (e) { error(e.message); }
+    reload(); loadToday();
+  };
+  ok.onclick = () => go('approve'); no.onclick = () => go('reject');
+  return [ok, no];
+}
+// Visits still assigned to her on her leave days: cover must be planned in the Cradlewell dashboard.
+function clashBox(l) {
+  if (!l.conflicts?.length) return null;
+  const n = l.conflicts.length, box = el('div', 'warn');
+  box.append(el('b', null, (l.status === 'pending' ? 'Clashes with ' : 'Cover needed for ') + n + ' visit' + (n > 1 ? 's' : '') + ' assigned to her'));
+  box.append(el('span', null, l.status === 'pending' ? 'If you approve, plan cover for these in the Cradlewell dashboard.' : 'Assign another nurse to these in the Cradlewell dashboard.'));
+  const ul = el('ul');
+  for (const v of l.conflicts.slice(0, 5)) ul.append(el('li', null, dshort(v.date) + ', ' + t12(v.start) + ' – ' + t12(v.end) + ' · ' + v.family));
+  if (n > 5) ul.append(el('li', null, 'and ' + (n - 5) + ' more'));
+  box.append(ul);
+  return box;
+}
+// Approved leave not over yet: cancel it from cancelFrom on (today before the attendance window closes, else tomorrow).
+function cancelButton(l) {
+  const b = el('button', 'btn', 'Cancel leave'); b.type = 'button';
+  b.onclick = async () => {
+    const part = l.cancelFrom > l.from;
+    const note = await askNote(part ? 'Cancel the rest of this leave?' : 'Cancel this leave?', { ok: 'Cancel leave', no: 'Keep leave',
+      text: (part ? 'Leave from ' + dshort(l.cancelFrom) + ' on is cancelled; earlier days stay leave. ' : 'All ' + (l.from === l.to ? 'of this day' : 'these days') + ' are cancelled. ')
+        + 'She must mark attendance again, and the leave is taken off the Cradlewell dashboard. She sees your note.' });
+    if (note === null) return;
+    b.disabled = true;
+    try { await post('/api/admin/leave-requests/cancel', { id: l.id, note }); error(''); } catch (e) { error(e.message); }
+    loadLeave(); loadToday();
+  };
+  return b;
+}
+// Leave requests: one table, filtered by status and by the search box (nurse, phone, type, reason, note, dates).
+const LSTATE = { pending: 'Pending', approving: 'Approving', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled' };
+let lvData = [], lvFilter = 'all';
+const lvOpen = new Set();
+// 14 Dec, 14–15 Dec, 30 Dec – 2 Jan (the year only when it is not this year).
+const period = (l) => {
+  const [y1, m1, d1] = parts(l.from), [y2, m2, d2] = parts(l.to), yr = y2 !== new Date().getFullYear() ? ' ' + y2 : '';
+  if (l.from === l.to) return d1 + ' ' + MON[m1 - 1] + yr;
+  return (y1 === y2 && m1 === m2 ? d1 + '–' : d1 + ' ' + MON[m1 - 1] + (y1 !== y2 ? ' ' + y1 : '') + ' – ') + d2 + ' ' + MON[m2 - 1] + yr;
+};
+async function loadLeave() {
+  try {
+    const { leaves } = await api('/api/admin/leave-requests');
+    lvData = leaves; counts.leave = leaves.filter((l) => l.status === 'pending').length; menu();
+    renderLeave();
+  } catch (e) { error(e.message); }
+}
+function renderLeave() {
+  const q = $('lv-search').value.trim().toLowerCase();
+  const found = lvData.filter((l) => !q || [l.nurseName, l.nursePhone, TYPE[l.type], l.reason, l.note, LSTATE[l.status], period(l)]
+    .some((x) => String(x || '').toLowerCase().includes(q)));
+  const kind = (l) => l.status === 'approving' ? 'pending' : l.status;
+  $('lv-chips').replaceChildren(...[['all', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']].map(([k, label]) => {
+    const n = k === 'all' ? found.length : found.filter((l) => kind(l) === k).length;
+    const b = el('button', 'chip', label + ' · ' + n); b.type = 'button';
+    b.setAttribute('aria-pressed', String(k === lvFilter)); b.onclick = () => { lvFilter = k; renderLeave(); }; return b;
+  }));
+  const list = found.filter((l) => lvFilter === 'all' || kind(l) === lvFilter);
+  if (!list.length) {
+    const tr = el('tr'), td = el('td', 'empty big', q ? 'No leave requests match "' + $('lv-search').value.trim() + '".' : 'No leave requests here.');
+    td.colSpan = 7; tr.append(td); $('lv-rows').replaceChildren(tr); return;
+  }
+  $('lv-rows').replaceChildren(...list.flatMap((l) => {
+    const tr = el('tr');
+    const cell = (...c) => { const td = el('td'); td.append(...c); return td; };
+    const why = cell(l.reason || '–'); why.className = 'why';
+    if (l.conflicts?.length && (l.status === 'pending' || l.cancelFrom)) why.append(el('span', 'clash', (l.status === 'pending' ? 'Clashes with ' : 'Cover needed: ') + l.conflicts.length + ' visit' + (l.conflicts.length > 1 ? 's' : '')));
+    const acts = el('div', 'acts');
+    if (l.status === 'pending') { const [ok, no] = decideButtons('/api/admin/leave-requests/decide', l.id, 'Approve', loadLeave); no.classList.add('reject'); acts.append(ok, no); }
+    const open = lvOpen.has(l.id), more = el('button', 'link', open ? 'Hide details' : 'View details'); more.type = 'button';
+    more.setAttribute('aria-expanded', String(open)); more.onclick = () => { if (open) lvOpen.delete(l.id); else lvOpen.add(l.id); renderLeave(); };
+    acts.append(more);
+    const days = l.days ?? 0;
+    tr.append(cell(el('b', null, l.nurseName), el('small', null, l.nursePhone || '')), cell(TYPE[l.type] || l.type), Object.assign(cell(period(l)), { className: 'when' }),
+      cell(days + ' day' + (days === 1 ? '' : 's')), why, cell(el('span', 'pill ' + l.status, LSTATE[l.status] || l.status)), cell(acts));
+    if (!open) return [tr];
+    const box = el('td'); box.colSpan = 7;
+    const clash = clashBox(l); if (clash) box.append(clash);
+    box.append(el('div', null, 'Asked ' + dshort(l.createdAt.slice(0, 10)) + (l.nursePhone ? ' · ' + l.nursePhone : '') + ' · weekly off days are not counted in the duration'));
+    if (l.note) box.append(el('div', null, 'Note: ' + l.note));
+    if (l.cancelFrom) { const c = el('div'); c.style.marginTop = '8px'; c.append(cancelButton(l)); box.append(c); }
+    const tr2 = el('tr', 'more'); tr2.append(box);
+    return [tr, tr2];
+  }));
+}
+// Profile edits: each change shows her details before (Previous) and after (New), changed rows marked. Her profile
+// changes only if you approve: her app then saves it. Rejected: nothing changes.
+const ESTATE = { pending: 'Pending', approved: 'Approved', applied: 'Saved to profile', rejected: 'Rejected' };
+const EFIELDS = { fullName: 'Full name', email: 'Email', gender: 'Gender', dob: 'Date of birth', qualification: 'Qualification',
+  specialization: 'Specialization', experience: 'Experience', address: 'Address' };
+let edData = [], edFilter = 'all';
+const fval = (k, v) => !v ? '–' : k === 'dob' && /^\d{4}-\d{2}-\d{2}/.test(v) ? dshort(v.slice(0, 10)) : k === 'experience' ? v + ' years' : v;
+async function loadEdits() {
+  try {
+    const { changes } = await api('/api/admin/profile-changes');
+    edData = changes; counts.edits = changes.filter((x) => x.status === 'pending').length; menu();
+    renderEdits();
+  } catch (e) { error(e.message); }
+}
+function docList(docs) {
+  if (!docs?.length) return el('span', 'muted', 'None');
+  const ul = el('ul', 'docs');
+  for (const d of docs) { const li = el('li'), a = el('a', null, d.name); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); ul.append(li); }
+  return ul;
+}
+function photoBox(url, label) {
+  if (!url) return el('span', 'muted', 'No photo');
+  const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  const img = el('img', 'ph'); img.src = url; img.alt = label; img.loading = 'lazy';
+  img.onerror = () => img.replaceWith(el('span', 'muted', 'Photo not available'));
+  a.append(img); return a;
+}
+const edOpen = new Set(); // changes opened to show all their details
+const ELABEL = { ...EFIELDS, photo: 'Photo', documents: 'Documents' };
+function renderEdits() {
+  const q = $('ed-search').value.trim().toLowerCase();
+  const found = edData.filter((x) => !q || [x.nurseName, x.nursePhone, x.note, ESTATE[x.status], ...x.changed.map((k) => ELABEL[k]),
+    ...Object.values(x.before.fields), ...Object.values(x.after.fields)].some((v) => String(v || '').toLowerCase().includes(q)));
+  const kinds = [['all', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
+  const kind = (x) => x.status === 'applied' ? 'approved' : x.status;
+  $('ed-chips').replaceChildren(...kinds.map(([k, label]) => {
+    const n = k === 'all' ? found.length : found.filter((x) => kind(x) === k).length;
+    const b = el('button', 'chip', label + ' · ' + n); b.type = 'button';
+    b.setAttribute('aria-pressed', String(k === edFilter)); b.onclick = () => { edFilter = k; renderEdits(); }; return b;
+  }));
+  const list = found.filter((x) => edFilter === 'all' || kind(x) === edFilter);
+  if (!list.length) { $('ed-list').replaceChildren(el('p', 'empty big', q ? 'No profile edits match "' + $('ed-search').value.trim() + '".' : 'No profile changes here.')); return; }
+  $('ed-list').replaceChildren(...list.map((x) => {
+    const card = el('article', 'chg ' + x.status), open = edOpen.has(x.id);
+    // One line: who, what changed, status, and the arrow that opens all the details.
+    const row = el('button', 'chg-row'); row.type = 'button'; row.setAttribute('aria-expanded', String(open));
+    const who = el('div'); who.append(el('div', 'title', x.nurseName), el('div', 'meta', [x.nursePhone, 'sent ' + when(x.createdAt)].filter(Boolean).join(' · ')));
+    const what = el('div', 'what'); what.append(el('b', null, x.changed.length + ' change' + (x.changed.length === 1 ? '' : 's') + ': '), x.changed.map((k) => ELABEL[k] || k).join(', '));
+    row.append(who, what, el('span', 'pill ' + (x.status === 'applied' ? 'approved' : x.status), ESTATE[x.status] || x.status), icon('chev'));
+    row.onclick = () => { if (open) edOpen.delete(x.id); else edOpen.add(x.id); renderEdits(); };
+    card.append(row);
+    if (!open) return card;
+    const body = el('div', 'chg-body');
+    const t = el('table', 'cmp'), thead = el('thead'), hr = el('tr');
+    hr.append(el('th', null, 'Detail'), el('th', 'prev', 'Previous'), el('th', 'next', 'New'));
+    thead.append(hr); t.append(thead);
+    const tb = el('tbody');
+    const line = (label, prev, next, changed) => {
+      const tr = el('tr', changed ? 'changed' : 'same');
+      const c1 = el('td', 'k'); c1.append(label);
+      if (changed) c1.append(el('span', 'tag', 'Changed'));
+      const c2 = el('td', 'prev'), c3 = el('td', 'next');
+      c2.append(prev); c3.append(next); tr.append(c1, c2, c3); tb.append(tr);
+    };
+    // Changed details first, then the rest of her details for context.
+    const keys = [...Object.keys(EFIELDS).filter((k) => x.changed.includes(k)), ...Object.keys(EFIELDS).filter((k) => !x.changed.includes(k))];
+    for (const k of keys) line(EFIELDS[k], fval(k, x.before.fields[k]), fval(k, x.after.fields[k]), x.changed.includes(k));
+    line('Photo', photoBox(x.before.photo, 'Previous photo'), x.after.photo ? photoBox(x.after.photo.url, 'New photo') : el('span', 'muted', 'Unchanged'), x.changed.includes('photo'));
+    line('Documents', docList(x.before.documents), x.after.documents ? docList(x.after.documents) : el('span', 'muted', 'Unchanged'), x.changed.includes('documents'));
+    t.append(tb);
+    const wrap = el('div', 'scroll'); wrap.append(t); body.append(wrap);
+    const foot = el('div', 'chg-foot');
+    if (x.status === 'pending') {
+      foot.append(el('span', 'meta', 'Approve to update her profile. Reject to keep it as it is.'));
+      const [ok, no] = decideButtons('/api/admin/profile-changes/decide', x.id, 'Approve changes', loadEdits);
+      no.classList.add('reject'); const acts = el('div', 'acts'); acts.append(no, ok); foot.append(acts);
+    } else {
+      foot.append(el('span', 'meta', (x.decidedAt ? 'Answered ' + when(x.decidedAt) + '. ' : '') + (x.status === 'approved' ? 'Approved. Her app saves it to her profile the next time it is open.'
+        : x.status === 'applied' ? 'Saved to her profile ' + when(x.appliedAt) + '.'
+        : 'Not approved. Her profile was not changed.' + (x.note ? ' Note: ' + x.note : ''))));
+    }
+    body.append(foot); card.append(body);
+    return card;
+  }));
+}
+
+// --- desktop alerts: a visit not checked out, leave that clashes with visits (each shown once on this browser) ----------
+const seen = new Set(JSON.parse(localStorage.getItem('cw-alerts') || '[]'));
+function alertNew(d, quiet = false) {
+  const now = [
+    ...d.overdue.map((x) => ['overdue|' + x.bookingId + '|' + x.date, 'Visit not checked out', x.nurse + ' is still checked in at ' + x.family + '. It ended at ' + t12(x.end) + '.']),
+    ...d.leaveConflicts.map((c) => ['clash|' + c.id + '|' + c.status + '|' + c.visits.length, c.status === 'pending' ? 'Leave clashes with visits' : 'Cover needed',
+      (c.nurse || 'A nurse') + ': ' + c.visits.length + ' visit' + (c.visits.length > 1 ? 's' : '') + ' during leave ' + dates(c.from, c.to) + '.']),
+  ];
+  const fresh = now.filter(([k]) => !seen.has(k));
+  if (!fresh.length) return;
+  fresh.forEach(([k]) => seen.add(k));
+  localStorage.setItem('cw-alerts', JSON.stringify([...seen].slice(-300)));
+  if (quiet || !('Notification' in window) || Notification.permission !== 'granted') return;
+  for (const [k, title, body] of fresh.slice(0, 3)) {
+    const n = new Notification(title, { body, tag: k });
+    n.onclick = () => { window.focus(); location.hash = k.startsWith('overdue') ? '#schedules' : '#leave'; n.close(); };
+  }
+}
+
+// --- loading ------------------------------------------------------------------------------------------------------------
+async function loadToday() {
+  try {
+    today = await api('/api/admin/day');
+    error('');
+    counts.leave = today.pending.leave; counts.edits = today.pending.edit; menu();
+    renderOverview(today);
+    alertNew(today);
+    if (!day) { day = today.date; dayBars(); }
+    if (!$('nu-month').value) $('nu-month').value = today.date.slice(0, 7);
+    if (day === today.date) { dayData = today; renderDay(); }
+    dayBars();
+  } catch (e) { error(e.message); }
+}
+function show() {
+  const page = current();
+  for (const [id] of PAGES) $(id).hidden = id !== page;
+  menu();
+  document.title = PAGES.find(([id]) => id === page)[1] + ' · Cradlewell admin';
+  if (page === 'nurses') loadNurses();
+  if (page === 'leave') loadLeave();
+  if (page === 'edits') loadEdits();
+  if ((page === 'schedules' || page === 'attendance') && day && day !== today?.date) loadDay();
+}
+window.addEventListener('hashchange', () => { show(); window.scrollTo(0, 0); });
+$('nu-month').onchange = loadNurses;
+$('lv-search').oninput = renderLeave;
+$('ed-search').oninput = renderEdits;
+menu();
+loadToday().then(show);
+setInterval(() => { loadToday(); const p = current(); if (p === 'leave') loadLeave(); if (p === 'edits') loadEdits(); }, 30000);
+</script></body></html>

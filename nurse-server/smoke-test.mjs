@@ -34,7 +34,8 @@ const PORT = 5181;
 const base = `http://localhost:${PORT}/api`;
 async function start(fixed) {
   const p = spawn(process.execPath, ['server.mjs'], { stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, PORT: String(PORT), NURSE_BACKEND_URL: 'http://localhost:5196', NURSE_LINK_TRUST_APP: '1', NURSE_PUSH_TEST: '1', NURSE_FIXED_CLOCK: fixed } });
+    env: { ...process.env, PORT: String(PORT), NURSE_BACKEND_URL: 'http://localhost:5196', NURSE_LINK_TRUST_APP: '1', NURSE_PUSH_TEST: '1', NURSE_FIXED_CLOCK: fixed,
+      NURSE_ADMIN_PASSWORD: 'smoke-admin-password', NURSE_ADMIN_EMAIL: 'care@example.test' } });
   await new Promise((ok) => p.stdout.on('data', (d) => String(d).includes('Nurse server on') && ok()));
   return p;
 }
@@ -76,8 +77,19 @@ try {
   server.kill(); server = await start(endClock);
   const { sent } = await call(`/test/nurse-alerts?to=${encodeURIComponent(phone)}`, { method: 'POST' });
   assert.ok(sent.some((x) => x.data.kind === 'check-out' && x.data.bookingId === s.booking_id)); ok('the check-out reminder is sent');
+  // 40 minutes after the end and still not checked out: the nurse is alerted and the admin dashboard shows it.
+  server.kill(); server = await start(`${s.date}T17:40`);
+  const late = await call(`/test/nurse-alerts?to=${encodeURIComponent(phone)}`, { method: 'POST' });
+  assert.ok(late.sent.some((x) => x.data.kind === 'overdue' && x.data.bookingId === s.booking_id)); ok('a visit still open after its end alerts the nurse');
+  const adminAuth = `Basic ${Buffer.from('care@example.test:smoke-admin-password').toString('base64')}`;
+  const day = await (await fetch(`${base}/admin/day`, { headers: { Authorization: adminAuth } })).json();
+  assert.equal(day.overdue.find((x) => x.bookingId === s.booking_id)?.state, 'overdue'); ok('the admin dashboard lists it as not checked out');
+  assert.equal(day.visits.find((x) => x.bookingId === s.booking_id)?.state, 'overdue'); ok('the day\'s schedule shows it as not checked out');
   const out = await call('/app/nurse/check', { method: 'POST', token, body: { ...body, step: 'check-out', pin: visitPin(s.booking_id, s.date, 'check-out') } });
   assert.equal(out.ok, true); ok('the family\'s check-out PIN checks her out');
+  assert.equal((await call('/app/nurse/device/forget', { method: 'POST', token, body: { pushToken: phone } })).ok, true);
+  const [[left]] = await db().query('SELECT COUNT(*) AS n FROM nurse_devices WHERE token = ?', [phone]);
+  assert.equal(left.n, 0); ok('signing out removes her phone from notifications');
   console.log(`\n${passed} passed`);
 } finally {
   // Leave the test database as it was.

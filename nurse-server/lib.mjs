@@ -26,6 +26,9 @@ if (!process.env.NURSE_TOKEN_SECRET) {
 export const PIN_OPENS_BEFORE_MIN = Number(process.env.PIN_OPENS_BEFORE_MIN ?? 60);
 // Reminders to check in / out are sent this many minutes before the shift starts / ends.
 export const REMIND_BEFORE_MIN = Number(process.env.NURSE_REMIND_BEFORE_MIN ?? 30);
+// A visit checked in but not checked out this many minutes after its end is overdue: the nurse is alerted and the
+// admin dashboard shows it.
+export const OVERDUE_AFTER_MIN = Number(process.env.NURSE_OVERDUE_AFTER_MIN ?? 30);
 
 // --- database -----------------------------------------------------------------------------------------------------------
 let pool;
@@ -43,17 +46,55 @@ const SCHEMA = [
   // Each nurse's last sign-in. state: 'approved', or 'pending' (not yet approved on the nurse app's sign-in server).
   `CREATE TABLE IF NOT EXISTS nurse_app_links (
     nurse_id VARCHAR(20) PRIMARY KEY, state VARCHAR(10) NOT NULL, linked_at DATETIME NOT NULL)`,
+  // The nurse app's sign-in account (its token's userId) locked to each nurse at her first match, used when the sign-in
+  // server does not say which mobile number she signed in with. One account per nurse, one nurse per account.
+  `CREATE TABLE IF NOT EXISTS nurse_signin_users (
+    signin_user_id VARCHAR(64) PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL UNIQUE, linked_at DATETIME NOT NULL)`,
   // Sign-ins whose mobile number and email match no Cradlewell nurse (last 30 days).
   `CREATE TABLE IF NOT EXISTS nurse_app_unmatched (
     k VARCHAR(200) PRIMARY KEY, name VARCHAR(120) NULL, email VARCHAR(160) NULL, phone VARCHAR(20) NULL, tried_at DATETIME NOT NULL)`,
-  // Notifications already sent, so each is sent once. kind: new | check-in | check-out.
+  // Notifications already sent, so each is sent once. kind: new | check-in | check-out | overdue (visits),
+  // attend (attendance reminder: booking_id 'attendance').
   `CREATE TABLE IF NOT EXISTS nurse_alerts (
     booking_id VARCHAR(30) NOT NULL, date DATE NOT NULL, nurse_id VARCHAR(20) NOT NULL, kind VARCHAR(10) NOT NULL, sent_at DATETIME NOT NULL,
     PRIMARY KEY (booking_id, date, nurse_id, kind), INDEX (date))`,
+  // Daily attendance, marked in the app between ATTENDANCE_OPENS and ATTENDANCE_CLOSES. status: present | absent
+  // (absent: written after the window closes when she did not mark it).
+  `CREATE TABLE IF NOT EXISTS nurse_attendance (
+    nurse_id VARCHAR(20) NOT NULL, date DATE NOT NULL, status VARCHAR(10) NOT NULL, marked_at DATETIME NULL,
+    PRIMARY KEY (nurse_id, date))`,
+  // The first day attendance counts for each nurse (her first use of the app with attendance), so earlier days are not absent.
+  `CREATE TABLE IF NOT EXISTS nurse_attendance_start (
+    nurse_id VARCHAR(20) PRIMARY KEY, from_date DATE NOT NULL)`,
+  // Leave the nurse asks for in the app. type: personal | sick | emergency. status: pending | approved | rejected | cancelled.
+  // An approved request is also added to the Cradlewell leaves table (leave_id), so the dashboard plans cover.
+  `CREATE TABLE IF NOT EXISTS nurse_leave_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, from_date DATE NOT NULL, to_date DATE NOT NULL,
+    type VARCHAR(10) NOT NULL, reason VARCHAR(300) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    note VARCHAR(200) NULL, leave_id INT NULL, created_at DATETIME NOT NULL, decided_at DATETIME NULL,
+    INDEX (nurse_id), INDEX (status))`,
+  // The rows each approved leave request added to the Cradlewell leaves table (one per run of days not already on
+  // leave there), so cancelling the request removes exactly those.
+  `CREATE TABLE IF NOT EXISTS nurse_leave_links (
+    request_id INT NOT NULL, leave_id INT NOT NULL, PRIMARY KEY (request_id, leave_id), INDEX (leave_id))`,
+  // Profile changes waiting for, or answered by, the care team (see profile-edit.mjs): her details before and after,
+  // and any new photo or documents (files in uploads/profile-changes). status: pending | approved | applied | rejected | replaced.
+  `CREATE TABLE IF NOT EXISTS nurse_profile_changes (
+    id INT AUTO_INCREMENT PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    before_json TEXT NOT NULL, after_json TEXT NOT NULL, photo TEXT NULL, documents TEXT NULL, note VARCHAR(200) NULL,
+    created_at DATETIME NOT NULL, decided_at DATETIME NULL, applied_at DATETIME NULL, INDEX (nurse_id), INDEX (status))`,
+  // The earlier "ask to edit" requests (no longer used; kept for their history).
+  `CREATE TABLE IF NOT EXISTS nurse_edit_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, reason VARCHAR(200) NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'pending', note VARCHAR(200) NULL,
+    created_at DATETIME NOT NULL, decided_at DATETIME NULL, used_at DATETIME NULL, INDEX (nurse_id), INDEX (status))`,
 ];
 export async function setup() {
   const [[had]] = await db().query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'nurse_alerts'");
   for (const sql of SCHEMA) await db().query(sql);
+  // Leave approved before nurse_leave_links existed kept its one row in nurse_leave_requests.leave_id.
+  await db().query('INSERT IGNORE INTO nurse_leave_links (request_id, leave_id) SELECT id, leave_id FROM nurse_leave_requests WHERE leave_id IS NOT NULL');
+  // An approval cut off by a stop (status 'approving') is finished by attendance.mjs finishApprovals() at start.
   // First start: visits already assigned count as announced (no flood of "new visit" notifications).
   if (!had.n) {
     await db().query(`INSERT IGNORE INTO nurse_alerts (booking_id, date, nurse_id, kind, sent_at)
@@ -70,7 +111,9 @@ export function addDays(d, n) {
   t.setUTCDate(t.getUTCDate() + n);
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
 }
-const diffDays = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+// Day of the week, 0 = Sunday (as weekly_off in the Cradlewell dashboard).
+export const dow = (d) => toUTC(d).getUTCDay();
+export const diffDays = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 export const fromMin = (m) => { const x = ((m % 1440) + 1440) % 1440; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
 export function fmtTime(t) {

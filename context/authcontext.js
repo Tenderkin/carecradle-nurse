@@ -1,8 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Toast from "react-native-toast-message";
 import { AxiosServices } from "../services/api";
-import { forgetCradlewell } from "../services/cradlewell";
+import { forgetCradlewell, forgetPhone } from "../services/cradlewell";
 
 const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
@@ -15,10 +15,23 @@ export const AuthProvider = ({ children }) => {
     const [notifcationData, setNotificationData] = useState([]);
 
 
+    // Stable (useCallback), so screens can list it as an effect dependency without loading again on every render.
+    const getNotifications = useCallback(async () => {
+        try {
+            const res = await AxiosServices.request('/nurse/nurse-notifications', 'GET');
+            if (res?.status === 200) {
+                setCount(res?.data?.unreadCount)
+                setNotificationData(res?.data?.notifications)
+            }
+        } catch (err) {
+            console.log("jaggu", err?.response?.data?.message)
+            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
+        }
+    }, []);
+
     useEffect(() => {
         const loadToken = async () => {
             const savedToken = await AsyncStorage.getItem('token');
-            console.log(savedToken);
             const savedPhoneNumber = await AsyncStorage.getItem('userPhoneNumber');
             if (savedToken) {
                 setPhoneNumber(savedPhoneNumber);
@@ -28,31 +41,16 @@ export const AuthProvider = ({ children }) => {
             setLoading(false);
         };
         loadToken();
-    }, [token])
+    }, [token, getNotifications])
 
 
-    const getNotifications = async () => {
-        try {
-            const res = await AxiosServices.request('/nurse/nurse-notifications', 'GET');
-            if (res?.status === 200) {
-                // console.log("notification data", res.data.count)
-                setCount(res?.data?.unreadCount)
-                setNotificationData(res?.data?.notifications)
-            }
-        } catch (err) {
-            console.log("jaggu", err?.response?.data?.message)
-            Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
-        }
-    }
     const nurseLogin = async (newToken, phoneNumber) => {
-        console.log(newToken)
         await AsyncStorage.setItem("non-verified-token", newToken);
         await AsyncStorage.setItem('userPhoneNumber', phoneNumber);
         setPhoneNumber(phoneNumber);
     }
 
     const nurseVerify = async (newToken) => {
-        // console.log("veerori", newToken)
         await AsyncStorage.setItem("token", newToken);
         await AsyncStorage.removeItem('non-verified-token');
         await forgetCradlewell(); // a new sign-in: Cradlewell links again
@@ -60,6 +58,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     const nurseLogout = async () => {
+        await forgetPhone(); // before the Cradlewell sign-in is forgotten: it is needed to ask
         await AsyncStorage.removeItem("token");
         await AsyncStorage.removeItem('userPhoneNumber');
         await forgetCradlewell();
