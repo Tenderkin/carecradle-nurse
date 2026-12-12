@@ -39,7 +39,7 @@ export default function Profile() {
     const logout = async () => {
         setLogoutOpen(false);
         await nurseLogout();
-        router.replace('/loggedout');
+        router.replace('/(auth)');
     };
     const policy = (headerTxt) => () => router.navigate({ pathname: '/otherinfo', params: { headerTxt } });
 
@@ -81,7 +81,7 @@ export default function Profile() {
 
                 <SectionTitle>Support & policies</SectionTitle>
                 <Rows items={[
-                    ['headphones', 'Help & Support', 'Call or email the care team', () => router.navigate({ pathname: '/contact', params: { phoneNumber: help?.contactSupport, email: help?.emailSupport } }), 'primary'],
+                    ['headphones', 'Help & Support', 'Call or email Cradlewell admin', () => router.navigate({ pathname: '/contact', params: { phoneNumber: help?.contactSupport, email: help?.emailSupport } }), 'primary'],
                     ['shield', 'Terms & Conditions', null, policy('Terms & Conditions'), 'secondary'],
                     ['lock', 'Privacy Policy', null, policy('Privacy Policies'), 'secondary'],
                 ]} />

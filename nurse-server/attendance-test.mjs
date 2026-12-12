@@ -228,8 +228,8 @@ try {
 
   // Cancel: leave not started yet is cancelled whole; only its own rows leave the dashboard.
   const cancel = (id, note, headers = { ...admin, 'X-Admin': '1' }) => call('/api/admin/leave-requests/cancel', { method: 'POST', headers, body: { id, note } });
-  assert.equal((await cancel(req4.leave.id, '', admin)).status, 403); ok('cancel: needs X-Admin');
-  assert.equal((await cancel(req3.leave.id)).status, 409); ok('cancel: only approved leave');
+  assert.equal((await cancel(req4.leave.id, 'Plans changed', admin)).status, 403); ok('cancel: needs X-Admin');
+  assert.equal((await cancel(req3.leave.id, 'Plans changed')).status, 409); ok('cancel: only approved leave');
   const listed = (await call('/api/admin/leave-requests', { headers: admin })).leaves;
   assert.equal(listed.find((l) => l.id === req4.leave.id).cancelFrom, d6); assert.equal(listed.find((l) => l.id === req3.leave.id).cancelFrom, null); ok('cancel: the list says what can be cancelled');
   const v1 = await version();
@@ -240,15 +240,33 @@ try {
   assert.ok((await version()) > v1); ok('cancel: the Cradlewell app is told to reload');
   assert.notEqual((await call(`/api/admin/day?date=${d6}`, { headers: admin })).nurses.find((x) => x.id === p.id).status, 'leave'); ok('cancel: the day is no longer leave');
   assert.equal((await call('/api/app/nurse/leaves', { token })).leaves.find((l) => l.id === req4.leave.id).status, 'cancelled'); ok('cancel: the nurse sees cancelled');
-  assert.equal((await cancel(req4.leave.id)).status, 409); ok('cancel: once');
+  assert.equal((await cancel(req4.leave.id, 'Plans changed')).status, 409); ok('cancel: once');
 
   // Leave under way (day 3 of 3-4, after 9 AM): the rest is cancelled; it now ends today.
   await at(`${d3}T09:30`);
-  const c1 = await cancel(req1.leave.id);
-  assert.equal(c1.leave.status, 'approved'); assert.equal(c1.leave.to, d3); assert.match(c1.leave.note, /^Cancelled from /); ok('cancel: leave under way ends today');
+  const c1 = await cancel(req1.leave.id, 'Cover needed');
+  assert.equal(c1.leave.status, 'approved'); assert.equal(c1.leave.to, d3); assert.equal(c1.leave.note, 'Cover needed'); ok('cancel: leave under way ends today');
   const [[short]] = await db().query('SELECT l.to_date FROM nurse_leave_links k JOIN leaves l ON l.id = k.leave_id WHERE k.request_id = ?', [req1.leave.id]);
   assert.equal(short.to_date, d3); ok('cancel: its dashboard row is shortened too');
-  assert.equal((await cancel(req1.leave.id)).status, 409); ok('cancel: leave already over cannot be cancelled');
+  assert.equal((await cancel(req1.leave.id, 'Too late')).status, 409); ok('cancel: leave already over cannot be cancelled');
+
+  // Cancel chosen days: a reason is needed, the dates must be in the leave, and days from the middle split it in two.
+  let m1 = addDays(d4, 1);
+  while (![0, 1, 2].every((i) => working(addDays(m1, i)))) m1 = addDays(m1, 1);
+  const [m2, m3] = [addDays(m1, 1), addDays(m1, 2)];
+  const req7 = await call('/api/app/nurse/leaves', { method: 'POST', token, body: { from: m1, to: m3, type: 'personal', reason: 'Travel' } });
+  assert.equal((await dec(req7.leave.id, 'approve')).ok, true);
+  const cancelDays = (body) => call('/api/admin/leave-requests/cancel', { method: 'POST', headers: { ...admin, 'X-Admin': '1' }, body: { id: req7.leave.id, ...body } });
+  assert.equal((await cancelDays({ from: m2, to: m2, note: '' })).status, 400); ok('cancel days: a reason is needed');
+  assert.equal((await cancelDays({ from: addDays(m1, -1), to: m2, note: 'Cover needed' })).status, 400); ok('cancel days: dates outside the leave are refused');
+  const mid = await cancelDays({ from: m2, to: m2, note: 'Cover needed' });
+  assert.equal(mid.leave.from, m1); assert.equal(mid.leave.to, m1); assert.equal(mid.leave.note, 'Cover needed'); ok('cancel days: the days before stay on this request, with the reason');
+  const split = (await call('/api/app/nurse/leaves', { token })).leaves;
+  const tail = split.find((l) => l.from === m3 && l.status === 'approved');
+  assert.equal(tail?.to, m3); assert.equal(tail?.note, 'Cover needed'); ok('cancel days: the days after become their own approved leave');
+  const mRows = (await db().query('SELECT from_date AS f, to_date AS t FROM leaves WHERE pro_id = ? AND from_date BETWEEN ? AND ? ORDER BY from_date', [p.id, m1, m3]))[0];
+  assert.deepEqual(mRows.map((x) => `${x.f}:${x.t}`), [`${m1}:${m1}`, `${m3}:${m3}`]); ok('cancel days: the removed day leaves the dashboard');
+  assert.equal((await cancel(tail.id, 'Not needed')).leave.status, 'cancelled'); ok('cancel days: the new part can be cancelled on its own');
 
   // An approval cut off by a server stop ('approving') is finished at the next start.
   const d12 = addDays(d4, 18);
@@ -286,7 +304,7 @@ try {
   assert.equal(m5.from, d9); assert.equal(m5.to, d11); assert.match(m5.note ?? '', /only/); ok('dashboard sync: a gap is explained in the note');
   await db().query('DELETE FROM leaves WHERE pro_id = ? AND from_date BETWEEN ? AND ?', [p.id, d9, d11]);
   m5 = await mineNow();
-  assert.equal(m5.status, 'cancelled'); assert.match(m5.note, /Cradlewell dashboard/); ok('dashboard sync: deleted there, her request shows cancelled');
+  assert.equal(m5.status, 'cancelled'); assert.match(m5.note, /Cradlewell admin/); ok('dashboard sync: deleted there, her request shows cancelled');
   assert.notEqual(await dayOf(d9), 'leave'); ok('dashboard sync: the days need attendance again');
   const [[orphan]] = await db().query('SELECT COUNT(*) AS n FROM nurse_leave_links WHERE request_id = ?', [req5.leave.id]);
   assert.equal(orphan.n, 0); ok('dashboard sync: links to deleted rows are cleared');
@@ -300,6 +318,40 @@ try {
   assert.equal((await pc()).state, 'none'); ok('profile change: none yet');
   assert.equal((await pc('', { before: { fields: F }, after: { fields: F } })).status, 400); ok('profile change: nothing changed is refused');
   assert.equal((await pc('', { before: { fields: F }, after: { fields: F }, photo: { name: 'x.png', data: Buffer.from('hello').toString('base64') } })).status, 400); ok('profile change: photo content is checked');
+  // Documents only (My Documents: new files, nothing else changed): up to 10.
+  const docs = (n) => Array.from({ length: n }, (_, i) => ({ name: `doc${i}.png`, data: PNG.toString('base64') }));
+  assert.equal((await pc('', { before: { fields: F }, after: { fields: F }, documents: docs(11) })).status, 400); ok('profile change: more than 10 documents are refused');
+  const pc_keepall = await pc('', { before: { fields: F, documents: ['/uploads/d.pdf'] }, after: { fields: F }, documents: docs(1) });
+  assert.deepEqual(pc_keepall.change.after.documents.map((d) => d.name), ['d.pdf', 'doc0.png']); ok('profile change: new documents are added, hers are never dropped');
+  assert.equal((await pc('', { before: { fields: F, documents: ['/uploads/d.pdf'] }, after: { fields: F }, documents: docs(10) })).status, 400); ok('profile change: hers and new together at most 10');
+  const pc_docs = await pc('', { before: { fields: F }, after: { fields: F }, documents: docs(10) });
+  assert.equal(pc_docs.state, 'pending'); assert.deepEqual(pc_docs.change.changed, ['documents']); assert.equal(pc_docs.change.after.documents.length, 10); ok('profile change: 10 documents, nothing else changed, go for approval');
+  // My Documents: keep hers and add new ones (only the new ones are sent), or delete one (keep the rest, send none).
+  const HAS = ['/uploads/a.pdf', '/uploads/b.pdf'];
+  const pc_add = await pc('', { before: { fields: F, documents: HAS }, after: { fields: F, keep: HAS }, documents: docs(1) });
+  assert.deepEqual(pc_add.change.after.documents.map((d) => [d.name, !!d.kept]), [['a.pdf', true], ['b.pdf', true], ['doc0.png', false]]); ok('profile change: kept documents and a new one');
+  assert.equal((await pc('', { before: { fields: F, documents: HAS }, after: { fields: F, keep: HAS }, documents: docs(9) })).status, 400); ok('profile change: kept and new together at most 10');
+  const pc_del = await pc('', { before: { fields: F, documents: HAS }, after: { fields: F, keep: ['/uploads/b.pdf'] } });
+  assert.deepEqual(pc_del.change.changed, ['documents']); assert.deepEqual(pc_del.change.after.documents.map((d) => d.path), ['/uploads/b.pdf']); ok('profile change: deleting a document goes for approval');
+  assert.equal((await pc('', { before: { fields: F, documents: ['/uploads/a.pdf'] }, after: { fields: F, keep: [] } })).status, 400); ok('profile change: the last document cannot be deleted');
+  assert.equal((await pc('', { before: { fields: F, documents: HAS }, after: { fields: F, keep: HAS } })).status, 400); ok('profile change: keeping all and adding none is no change');
+  // My Documents action: new files start a change, more join the waiting one, single items can be taken back.
+  const pd = (body) => call('/api/app/nurse/profile-change/documents', { method: 'POST', token, body });
+  await db().query("UPDATE nurse_profile_changes SET status = 'replaced' WHERE nurse_id = ? AND status = 'pending'", [p.id]);
+  const md1 = await pd({ before: { fields: F, documents: HAS }, add: docs(1) });
+  assert.equal(md1.state, 'pending'); assert.deepEqual(md1.change.after.documents.map((d) => d.name), ['a.pdf', 'b.pdf', 'doc0.png']); ok('my documents: new files go for approval, hers stay');
+  const md2 = await pd({ add: docs(2) });
+  assert.equal(md2.change.id, md1.change.id); assert.equal(md2.change.after.documents.length, 5); ok('my documents: more files join the waiting change');
+  const md3 = await pd({ remove: ['/uploads/a.pdf'] });
+  assert.deepEqual(md3.change.after.documents.filter((d) => d.kept).map((d) => d.path), ['/uploads/b.pdf']); ok('my documents: a delete joins the waiting change too');
+  const firstNew = md3.change.after.documents.find((d) => !d.kept).file;
+  const md4 = await pd({ cancel: [firstNew], restore: ['/uploads/a.pdf'] });
+  assert.equal(md4.change.after.documents.length, 4); assert.ok(md4.change.after.documents.some((d) => d.path === '/uploads/a.pdf')); ok('my documents: a waiting file or delete can be taken back');
+  assert.equal((await pd({ add: docs(7) })).status, 400); ok('my documents: at most 10 in all');
+  const rest = md4.change.after.documents.filter((d) => !d.kept).map((d) => d.file);
+  const md5 = await pd({ cancel: rest });
+  assert.equal(md5.state === 'pending', false); ok('my documents: taking back everything withdraws the change');
+  assert.equal((await pd({ before: { fields: F, documents: ['/uploads/a.pdf'] }, remove: ['/uploads/a.pdf'] })).status, 400); ok('my documents: the last document stays');
   const pc_c1 = await pc('', { before: { fields: F, photo: '/uploads/me.png', documents: ['/uploads/d.pdf'] }, after: { fields: { ...F, address: 'New street' } },
     photo: { name: 'me.png', data: PNG.toString('base64') } });
   assert.equal(pc_c1.state, 'pending'); assert.deepEqual(pc_c1.change.changed, ['address', 'photo']);

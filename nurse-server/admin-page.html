@@ -171,11 +171,15 @@
   #err.on { display: block; }
   section[hidden] { display: none; }
 
+  .doc-tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; } .doc-tag.new { background: var(--present-soft); color: #1E6B2A; } .doc-tag.removed { background: var(--absent-soft); color: #94403B; }
   dialog { border: 0; border-radius: 18px; padding: 22px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 20px 50px rgba(31,29,38,.2); }
   dialog::backdrop { background: rgba(31,29,38,.35); }
   dialog h2 { margin-bottom: 6px; } dialog p { margin: 0 0 14px; color: var(--muted); }
   dialog textarea { width: 100%; min-height: 90px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
   dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  dialog .range { display: flex; gap: 10px; margin-bottom: 12px; } dialog .range label, dialog .lab { flex: 1; display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  dialog input[type=date] { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: inherit; }
+  dialog .err { color: #C62828; margin: 8px 0 0; min-height: 0; } dialog .err:empty { display: none; }
 
   @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
   @media (max-width: 900px) {
@@ -298,6 +302,22 @@
     <label class="sr" for="dlg-note">Note</label>
     <textarea id="dlg-note" maxlength="200" placeholder="Reason (optional)"></textarea>
     <div class="actions"><button class="btn" value="cancel" type="submit" id="dlg-no">Cancel</button><button class="btn primary" value="ok" type="submit" id="dlg-ok">Reject</button></div>
+  </form>
+</dialog>
+
+<!-- Cancel leave: which days to remove (from - to) and why; the nurse sees the reason on her leave card. -->
+<dialog id="cdlg">
+  <form method="dialog" id="cdlg-form" novalidate>
+    <h2>Cancel leave</h2>
+    <p id="cdlg-text"></p>
+    <div class="range">
+      <label>From<input type="date" id="cdlg-from" required></label>
+      <label>To<input type="date" id="cdlg-to" required></label>
+    </div>
+    <label class="lab" for="cdlg-note">Reason for removing the leave</label>
+    <textarea id="cdlg-note" maxlength="120" required placeholder="For example: Cover could not be found for these days"></textarea>
+    <p class="err" id="cdlg-err" role="alert"></p>
+    <div class="actions"><button class="btn" value="cancel" type="submit" formnovalidate>Keep leave</button><button class="btn primary" value="ok" type="submit" id="cdlg-ok">Remove leave</button></div>
   </form>
 </dialog>
 
@@ -530,17 +550,36 @@ function clashBox(l) {
   box.append(ul);
   return box;
 }
-// Approved leave not over yet: cancel it from cancelFrom on (today before the attendance window closes, else tomorrow).
+// Approved leave not over yet: the admin picks the days to remove (from cancelFrom, which is today before the attendance
+// window closes, else tomorrow, to the last day) and writes the reason, which the nurse sees on her leave card.
+const cdlg = $('cdlg');
+function askCancel(l) {
+  return new Promise((done) => {
+    const from = $('cdlg-from'), to = $('cdlg-to'), note = $('cdlg-note'), err = $('cdlg-err');
+    for (const i of [from, to]) { i.min = l.cancelFrom; i.max = l.to; }
+    from.value = l.cancelFrom; to.value = l.to; note.value = ''; err.textContent = '';
+    $('cdlg-text').textContent = l.nurseName + ' · ' + (l.from === l.to ? dshort(l.from) : dshort(l.from) + ' – ' + dshort(l.to))
+      + (l.cancelFrom > l.from ? '. Days before ' + dshort(l.cancelFrom) + ' have passed and stay leave.' : '.')
+      + ' She must mark attendance on the removed days.';
+    $('cdlg-form').onsubmit = (e) => {
+      if (e.submitter?.value !== 'ok') return;
+      const bad = !from.value || !to.value ? 'Choose the From and To dates.'
+        : from.value > to.value ? 'From must be on or before To.'
+        : from.value < l.cancelFrom || to.value > l.to ? 'Choose dates from ' + dshort(l.cancelFrom) + ' to ' + dshort(l.to) + '.'
+        : note.value.trim().length < 3 ? 'Write the reason for removing the leave.' : '';
+      if (bad) { e.preventDefault(); err.textContent = bad; }
+    };
+    cdlg.onclose = () => done(cdlg.returnValue === 'ok' ? { from: from.value, to: to.value, note: note.value.trim() } : null);
+    cdlg.returnValue = ''; cdlg.showModal(); from.focus();
+  });
+}
 function cancelButton(l) {
   const b = el('button', 'btn', 'Cancel leave'); b.type = 'button';
   b.onclick = async () => {
-    const part = l.cancelFrom > l.from;
-    const note = await askNote(part ? 'Cancel the rest of this leave?' : 'Cancel this leave?', { ok: 'Cancel leave', no: 'Keep leave',
-      text: (part ? 'Leave from ' + dshort(l.cancelFrom) + ' on is cancelled; earlier days stay leave. ' : 'All ' + (l.from === l.to ? 'of this day' : 'these days') + ' are cancelled. ')
-        + 'She must mark attendance again, and the leave is taken off the Cradlewell dashboard. She sees your note.' });
-    if (note === null) return;
+    const pick = await askCancel(l);
+    if (!pick) return;
     b.disabled = true;
-    try { await post('/api/admin/leave-requests/cancel', { id: l.id, note }); error(''); } catch (e) { error(e.message); }
+    try { await post('/api/admin/leave-requests/cancel', { id: l.id, ...pick }); error(''); } catch (e) { error(e.message); }
     loadLeave(); loadToday();
   };
   return b;
@@ -594,7 +633,7 @@ function renderLeave() {
     const box = el('td'); box.colSpan = 7;
     const clash = clashBox(l); if (clash) box.append(clash);
     box.append(el('div', null, 'Asked ' + dshort(l.createdAt.slice(0, 10)) + (l.nursePhone ? ' · ' + l.nursePhone : '') + ' · weekly off days are not counted in the duration'));
-    if (l.note) box.append(el('div', null, 'Note: ' + l.note));
+    if (l.note) box.append(el('div', null, 'Reason: ' + l.note));
     if (l.cancelFrom) { const c = el('div'); c.style.marginTop = '8px'; c.append(cancelButton(l)); box.append(c); }
     const tr2 = el('tr', 'more'); tr2.append(box);
     return [tr, tr2];
@@ -614,10 +653,15 @@ async function loadEdits() {
     renderEdits();
   } catch (e) { error(e.message); }
 }
-function docList(docs) {
+// tag(d): a small label after the name ('New' on added documents, 'Removed' on ones she deletes), or none.
+function docList(docs, tag = () => null) {
   if (!docs?.length) return el('span', 'muted', 'None');
   const ul = el('ul', 'docs');
-  for (const d of docs) { const li = el('li'), a = el('a', null, d.name); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); ul.append(li); }
+  for (const d of docs) {
+    const li = el('li'), a = el('a', null, d.name); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a);
+    const t = tag(d); if (t) li.append(' ', el('span', 'doc-tag ' + t.toLowerCase(), t));
+    ul.append(li);
+  }
   return ul;
 }
 function photoBox(url, label) {
@@ -668,7 +712,11 @@ function renderEdits() {
     const keys = [...Object.keys(EFIELDS).filter((k) => x.changed.includes(k)), ...Object.keys(EFIELDS).filter((k) => !x.changed.includes(k))];
     for (const k of keys) line(EFIELDS[k], fval(k, x.before.fields[k]), fval(k, x.after.fields[k]), x.changed.includes(k));
     line('Photo', photoBox(x.before.photo, 'Previous photo'), x.after.photo ? photoBox(x.after.photo.url, 'New photo') : el('span', 'muted', 'Unchanged'), x.changed.includes('photo'));
-    line('Documents', docList(x.before.documents), x.after.documents ? docList(x.after.documents) : el('span', 'muted', 'Unchanged'), x.changed.includes('documents'));
+    const keptPaths = new Set((x.after.documents ?? []).filter((d) => d.kept).map((d) => d.path));
+    // Without kept ones listed (an older change), the new list replaced all of hers.
+    const partial = (x.after.documents ?? []).some((d) => d.kept) || (x.after.documents && !x.after.documents.length);
+    line('Documents', docList(x.before.documents, (d) => x.after.documents && partial && !keptPaths.has(d.path) ? 'Removed' : null),
+      x.after.documents ? docList(x.after.documents, (d) => (partial && !d.kept ? 'New' : null)) : el('span', 'muted', 'Unchanged'), x.changed.includes('documents'));
     t.append(tb);
     const wrap = el('div', 'scroll'); wrap.append(t); body.append(wrap);
     const foot = el('div', 'chg-foot');

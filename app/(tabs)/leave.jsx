@@ -15,7 +15,7 @@ const STATUS = {
     pending: ['Pending', 'amber', 'Awaiting admin approval'],
     approved: ['Approved', 'green', null],
     rejected: ['Rejected', 'red', null],
-    cancelled: ['Cancelled', 'grey', 'Cancelled by the care team. Attendance is needed on these days.'],
+    cancelled: ['Cancelled', 'grey', null],
 };
 const TABS = [[null, 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
 const OUTLINED = { borderWidth: 1, borderColor: M.outlineVariant, elevation: 0, shadowOpacity: 0 };
@@ -44,7 +44,7 @@ function LeaveRequestCard({ l, off }) {
             {(!!l.reason || !!hint || !!l.note) && (
                 <View style={{ rowGap: 6, paddingTop: 12, marginTop: 4, borderTopWidth: 1, borderTopColor: M.surfaceHigh }}>
                     {!!l.reason && <Text style={T.bodyMedium}>{l.reason}</Text>}
-                    {!!l.note && <Text style={[T.bodyMedium, { color: M.onSurface }]}>Care team: {l.note}</Text>}
+                    {!!l.note && <Text style={[T.bodyMedium, { color: M.onSurface }]}>Reason: {l.note}</Text>}
                     {!!hint && <Text style={[T.bodyMedium, { fontSize: 12, lineHeight: 16 }]}>{hint}</Text>}
                 </View>
             )}

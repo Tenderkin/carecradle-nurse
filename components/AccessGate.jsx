@@ -68,7 +68,7 @@ function Pending({ onRetry, logout }) {
 
             <View style={{ marginTop: 22, paddingHorizontal: 4 }} accessibilityRole="list">
                 <Step state="done" title="Details submitted" text="Your profile has been received." />
-                <Step state="now" title="Under review" text="The care team is checking your details and documents." />
+                <Step state="now" title="Under review" text="Cradlewell admin is checking your details and documents." />
                 <Step state="next" title="Account approved" text="You can start using the app." last />
             </View>
 

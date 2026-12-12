@@ -1,5 +1,4 @@
 import dayjs from "dayjs";
-import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy'; // SDK 54+: the old file API lives here
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -16,7 +15,7 @@ import { profileValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
 import { getProfileChange, sendProfileChange } from '../../services/cradlewell';
-import { applyApprovedChange, PROFILE_FIELDS } from '../../services/profilechange';
+import { applyApprovedChange, base64Of, MAX_DOCS, pickDocuments, PROFILE_FIELDS } from '../../services/profilechange';
 
 // Material outlined text field: label above, 56 high, 1px outline (2px primary when focused), error text under it.
 const LABEL = [T.labelLarge, { color: M.onSurface }];
@@ -76,7 +75,7 @@ function ChangeCard({ change, onRetry }) {
                     <IconTile name="hourglass" tone="warning" size={40} filled />
                     <Text style={[T.titleMedium, { flex: 1 }]}>Changes waiting for approval</Text>
                 </View>
-                <Text style={[T.bodyMedium, { color: M.onSurface }]}>Your profile stays as it is until the care team approves. Sending new changes replaces these.</Text>
+                <Text style={[T.bodyMedium, { color: M.onSurface }]}>Your profile stays as it is until Cradlewell admin approves. Sending new changes replaces these.</Text>
                 {c.changed.map((k) => (
                     <View key={k} style={{ rowGap: 2 }}>
                         <Text style={[T.labelLarge, { color: M.onSurface }]}>{LABELS[k] ?? k}</Text>
@@ -93,7 +92,7 @@ function ChangeCard({ change, onRetry }) {
         return (
             <Card tone="success" pad={16} style={{ marginBottom: 16, flexDirection: 'row', alignItems: 'center', columnGap: 12 }}>
                 <ActivityIndicator color={M.onSuccessContainer} />
-                <Text style={[T.bodyMedium, { color: M.onSurface, flex: 1 }]}>The care team approved your changes. Saving them to your profile…</Text>
+                <Text style={[T.bodyMedium, { color: M.onSurface, flex: 1 }]}>Cradlewell admin approved your changes. Saving them to your profile…</Text>
             </Card>
         );
     }
@@ -104,7 +103,7 @@ function ChangeCard({ change, onRetry }) {
                     <IconTile name="x-circle" tone="error" size={40} filled />
                     <Text style={[T.titleMedium, { flex: 1 }]}>Changes not approved</Text>
                 </View>
-                <Text style={[T.bodyMedium, { color: M.onSurface }]}>{`Your profile was not changed.${c.note ? ` Note from the care team: ${c.note}` : ''} You can edit and send again.`}</Text>
+                <Text style={[T.bodyMedium, { color: M.onSurface }]}>{`Your profile was not changed.${c.note ? ` Reason: ${c.note}` : ''} You can edit and send again.`}</Text>
             </Card>
         );
     }
@@ -112,11 +111,6 @@ function ChangeCard({ change, onRetry }) {
 }
 
 // A file as base64 for the nurse server: a file on the phone, or one already on her profile (downloaded first).
-async function base64Of(doc) {
-    let uri = doc.uri;
-    if (/^https?:/.test(uri)) uri = (await FileSystem.downloadAsync(uri, `${FileSystem.cacheDirectory}kept-${Date.now()}-${(doc.name || 'doc').replace(/[^\w.-]/g, '_')}`)).uri;
-    return { name: doc.name, type: doc.type, data: await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 }) };
-}
 
 const MyProfile = () => {
     const width = useAppWidth();
@@ -225,18 +219,20 @@ const MyProfile = () => {
                 // Not saved to her profile yet: sent to the care team, with what her profile shows now, for approval.
                 const now = Object.fromEntries(PROFILE_FIELDS.map((k) => [k, String(data?.[k] ?? '')]));
                 const next = Object.fromEntries(PROFILE_FIELDS.map((k) => [k, String(values[k] ?? '')]));
+                // Documents: the ones on her profile she kept (paths) and new ones she picked (sent as files).
                 const kept = data?.document ?? [];
-                const docsChanged = selectedDocs.some((d) => !/^https?:/.test(d.uri)) || selectedDocs.length !== kept.length;
+                const keep = selectedDocs.filter((d) => d.path).map((d) => d.path), added = selectedDocs.filter((d) => !d.path);
+                const docsChanged = added.length > 0 || keep.length !== kept.length;
                 const photo = image?.uri ? await base64Of(image) : undefined;
-                const documents = docsChanged ? await Promise.all(selectedDocs.map(base64Of)) : undefined;
-                if (!photo && !documents && PROFILE_FIELDS.every((k) => now[k].trim() === next[k].trim())) {
+                const documents = docsChanged ? await Promise.all(added.map(base64Of)) : undefined;
+                if (!photo && !docsChanged && PROFILE_FIELDS.every((k) => now[k].trim() === next[k].trim())) {
                     Toast.show({ type: 'info', text1: 'You have not changed anything' });
                     return;
                 }
-                const sent = await sendProfileChange({ before: { fields: now, photo: data?.image ?? null, documents: kept }, after: { fields: next }, photo, documents });
+                const sent = await sendProfileChange({ before: { fields: now, photo: data?.image ?? null, documents: kept }, after: { fields: next, ...(docsChanged ? { keep } : {}) }, photo, documents });
                 setChange(sent);
                 setImage({}); // the new photo is with the request now
-                Toast.show({ type: 'success', text1: 'Sent for approval', text2: 'Your profile changes once the care team approves.' });
+                Toast.show({ type: 'success', text1: 'Sent for approval', text2: 'Your profile changes once Cradlewell admin approves.' });
             } catch (err) {
                 console.log(err);
                 const status = err?.response?.status;
@@ -262,6 +258,7 @@ const MyProfile = () => {
                         setSelectedDocs(
                             res?.data?.profile?.document.map((doc, idx) => ({
                                 uri: `${process.env.EXPO_PUBLIC_URL}${doc}`,
+                                path: doc, // on her profile already
                                 type: "application/pdf", // or detect from extension
                                 name: doc.split("/").pop() || `doc_${idx}.pdf`,
                             }))
@@ -337,59 +334,11 @@ const MyProfile = () => {
         }
     };
 
+    // Adds to the documents she has chosen (up to MAX_DOCS); the same file twice is added once.
     const pickDocument = async () => {
         try {
-            let result = await DocumentPicker.getDocumentAsync({
-                multiple: true,
-                copyToCacheDirectory: true,
-                type: ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"], // restrict to pdf/png/jpg/jpeg
-            });
-
-            if (!result.canceled) {
-                const files = await Promise.all(
-                    result.assets.map(async (file, index) => {
-                        const { uri, name, mimeType } = file;
-
-                        // iOS: sometimes size is missing → fetch manually
-                        let size = file.size;
-                        if (!size) {
-                            const fileInfo = await FileSystem.getInfoAsync(uri);
-                            size = fileInfo.size;
-                        }
-
-                        // Validate MIME type (extra safeguard)
-                        const allowedTypes = ["application/pdf", "image/png", "image/jpeg", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"];
-                        if (!allowedTypes.includes(mimeType)) {
-                            Toast.show({
-                                type: "error",
-                                text1: "Document must be PDF, PNG, JPG, DOC or DOCX",
-                            });
-                            return null;
-                        }
-
-                        // Restrict file size (10MB max)
-                        if (size > 10 * 1024 * 1024) {
-                            Toast.show({
-                                type: "error",
-                                text1: "Document should be less than 10MB",
-                            });
-                            return null;
-                        }
-
-                        return {
-                            uri,
-                            type: mimeType || "application/octet-stream",
-                            name: name || `doc_${Date.now()}_${index}.pdf`,
-                            size,
-                        };
-                    })
-                );
-
-                // Remove nulls (invalid/oversized files)
-                const validFiles = files.filter(Boolean);
-
-                setSelectedDocs(validFiles);
-            }
+            const files = await pickDocuments(MAX_DOCS - selectedDocs.length);
+            setSelectedDocs((docs) => [...docs, ...files.filter((f) => !docs.some((d) => d.name === f.name && d.size === f.size))].slice(0, MAX_DOCS));
         } catch (err) {
             console.log("Document Picker Error:", err);
             Toast.show({ type: "error", text1: "Something went wrong" });
@@ -434,7 +383,7 @@ const MyProfile = () => {
                 <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     {creating ? (
                         <Text style={[T.bodyLarge, { color: M.onSurfaceVariant, marginBottom: 16 }]}>
-                            Tell us about yourself. The care team checks your details and documents before you can start.
+                            Tell us about yourself. Cradlewell admin checks your details and documents before you can start.
                         </Text>
                     ) : (
                         <ChangeCard change={change} onRetry={checkChange} />
@@ -563,19 +512,22 @@ const MyProfile = () => {
                             <Field label="Time slot" value={values.time || '–'} editable={false} style={{ flex: 1 }} />
                         </View>}
                         <Text style={[T.bodyMedium, { marginTop: creating ? 0 : -8 }]}>{creating
-                            ? 'The care team sets your working hours and time slot after approving you.'
-                            : 'To change your working hours or time slot, contact the care team.'}</Text>
+                            ? 'Cradlewell admin sets your working hours and time slot after approving you.'
+                            : 'To change your working hours or time slot, contact Cradlewell admin.'}</Text>
                         <Field label="Address *" value={values.address} placeholder="House, street, area, city" multiline numberOfLines={4}
                             onChangeText={(text) => setFieldValue('address', text)}
                             error={errors?.address && touched?.address ? errors.address : null} />
                         <View style={{ rowGap: 8 }}>
-                            <Text style={LABEL}>Document *</Text>
-                            <Pressable onPress={pickDocument} accessibilityRole="button" accessibilityLabel="Upload document"
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                                <Text style={LABEL}>Documents *</Text>
+                                <Text style={[T.bodyMedium, T.number]}>{selectedDocs.length} of {MAX_DOCS}</Text>
+                            </View>
+                            <Pressable onPress={pickDocument} accessibilityRole="button" accessibilityLabel={selectedDocs.length ? 'Add more documents' : 'Upload documents'}
                                 style={{ backgroundColor: M.surfaceLow, flexDirection: 'row', columnGap: 12, justifyContent: 'center', alignItems: 'center', paddingVertical: 40, borderWidth: 1, borderStyle: 'dashed', borderColor: documentError ? M.error : M.outline, borderRadius: RADIUS.inner, width: '100%' }}>
                                 <Icon name="upload" size={22} color={M.primary} />
-                                <Text style={[T.labelLarge, { color: M.primary }]}>Upload here</Text>
+                                <Text style={[T.labelLarge, { color: M.primary }]}>{selectedDocs.length ? 'Add more documents' : 'Upload here'}</Text>
                             </Pressable>
-                            <Text style={T.bodyMedium}>File format: JPG, PNG, PDF & DOCX{'\n'}Recommended size: 10MB</Text>
+                            <Text style={T.bodyMedium}>File format: JPG, PNG, PDF, DOC & DOCX{'\n'}Up to {MAX_DOCS} documents, each under 10 MB</Text>
                         </View>
                         {(selectedDocs?.length > 0 && !selectedDocs.includes(null)) && selectedDocs.map((doc, idx) => (
                             <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', columnGap: 12, backgroundColor: M.surfaceLowest, borderRadius: RADIUS.inner, borderWidth: 1, borderColor: M.outlineVariant, paddingLeft: 12, paddingVertical: 4 }}>
@@ -590,7 +542,7 @@ const MyProfile = () => {
                         )}
                     </Card>
                     </View>
-                    {!creating && <Text style={[T.bodyMedium, { marginTop: 20, textAlign: 'center' }]}>Changes are saved to your profile only after the care team approves them.</Text>}
+                    {!creating && <Text style={[T.bodyMedium, { marginTop: 20, textAlign: 'center' }]}>Changes are saved to your profile only after Cradlewell admin approves them.</Text>}
                     <Button title={creating ? 'Create profile' : 'Send for approval'} icon="check" disabled={isLoading || saving} onPress={handleSubmit}
                         style={{ marginTop: creating ? 24 : 12, marginBottom: 80 }} />
                 </ScrollView >

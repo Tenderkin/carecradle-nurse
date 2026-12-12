@@ -17,7 +17,7 @@ const LOOK = {
     open: ['primary', 'Open now', 'fingerprint', 'Mark your attendance', 'Available from {opens} to {closes}. Not marked by {closes} counts as absent.'],
     before: ['neutral', 'Not open yet', 'hourglass', 'Opens at {opens}', 'You can mark it from {opens} to {closes}.'],
     marked: ['success', 'Present', 'check-circle', 'Attendance marked', 'Recorded at {at}. Have a good day.'],
-    closed: ['error', 'Absent', 'x-circle', 'Attendance missed', 'Not marked by {closes}. Contact the care team if this is wrong.'],
+    closed: ['error', 'Absent', 'x-circle', 'Attendance missed', 'Not marked by {closes}. Contact Cradlewell admin if this is wrong.'],
     leave: ['tertiary', 'On leave', 'leave', 'On approved leave', 'No attendance needed today.'],
     off: ['neutral', 'Weekly off', 'sun', 'Weekly off today', 'No attendance needed today.'],
 };

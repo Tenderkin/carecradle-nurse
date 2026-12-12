@@ -36,7 +36,7 @@ function checkFields(f) {
 }
 
 // Files she sends (base64): the photo (JPG, PNG or WebP, up to 5 MB) and documents (PDF, JPG, PNG, DOC, DOCX, up to
-// 10 MB each, 5 at most). The content is checked, not only the name.
+// 10 MB each, 10 at most). The content is checked, not only the name.
 const KINDS = [
   ['jpg', 'image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
   ['png', 'image/png', (b) => b.subarray(0, 4).toString('hex') === '89504e47'],
@@ -65,9 +65,11 @@ function out(r, fileUrl) {
     id: r.id, status: r.status, note: r.note ?? null, createdAt: r.created_at, decidedAt: r.decided_at ?? null, appliedAt: r.applied_at ?? null,
     before: { fields: before.fields ?? {}, photo: before.photo ? backend(before.photo) : null,
       documents: (before.documents ?? []).map((p) => ({ name: String(p).split('/').pop(), path: p, url: backend(p) })) },
+    // documents: what her profile has once saved (kept ones first, with path; new ones with url), or null if unchanged.
     after: { fields: after.fields ?? {},
       photo: photo && { name: photo.name, type: photo.type, url: fileUrl(r.id, photo.file) },
-      documents: documents && documents.map((d) => ({ name: d.name, type: d.type, url: fileUrl(r.id, d.file) })) },
+      documents: documents && [...(after.keep ?? []).map((p) => ({ name: String(p).split('/').pop(), path: p, url: backend(p), kept: true })),
+        ...documents.map((d) => ({ name: d.name, type: d.type, file: d.file, url: fileUrl(r.id, d.file) }))] },
     changed: [...changed, ...(photo ? ['photo'] : []), ...(documents ? ['documents'] : [])],
   };
 }
@@ -85,18 +87,24 @@ export async function myChange(nurseId) {
   return r ? { state: r.status, change: out(r, appFile) } : { state: 'none', change: null };
 }
 
-// POST /api/app/nurse/profile-change { before: { fields, photo, documents }, after: { fields }, photo?, documents? }
+// POST /api/app/nurse/profile-change { before: { fields, photo, documents }, after: { fields, keep? }, photo?, documents? }
 // before is what her profile shows now (from the sign-in server), kept so the care team sees Previous and New.
+// Documents: after.keep lists the ones on her profile she keeps (paths from before.documents) and documents the new
+// files; together 1 to 10. Without keep she keeps all of hers (new files are only ever added, never swapped in).
+// Deleting one is a change with keep only.
 export async function sendChange(nurseId, body, now) {
   const after = fields(body?.after?.fields), before = fields(body?.before?.fields);
   checkFields(after);
   const prevPhoto = clean(body?.before?.photo, 300) || null;
   const prevDocs = (Array.isArray(body?.before?.documents) ? body.before.documents : []).slice(0, 10).map((p) => clean(p, 300)).filter(Boolean);
   const photo = body?.photo ? decode(body.photo, ['jpg', 'png', 'webp'], 5, 'photo') : null;
-  const docsIn = Array.isArray(body?.documents) ? body.documents : null;
-  if (docsIn && (!docsIn.length || docsIn.length > 5)) throw fail(400, 'Send between 1 and 5 documents.');
+  const docsIn = Array.isArray(body?.documents) && body.documents.length ? body.documents : null;
+  const keep = Array.isArray(body?.after?.keep) ? [...new Set(body.after.keep.map((p) => clean(p, 300)))].filter((p) => prevDocs.includes(p)) : prevDocs;
+  const total = keep.length + (docsIn?.length ?? 0);
+  const docsChanged = !!docsIn || keep.length !== prevDocs.length;
+  if (docsChanged && (total < 1 || total > 10)) throw fail(400, total < 1 ? 'Keep at least one document.' : 'You can have up to 10 documents.');
   const docs = docsIn && docsIn.map((d) => decode(d, ['pdf', 'jpg', 'png', 'doc', 'docx'], 10, 'document'));
-  if (!photo && !docs && Object.keys(FIELDS).every((k) => before[k] === after[k])) throw fail(400, 'You have not changed anything.');
+  if (!photo && !docsChanged && Object.keys(FIELDS).every((k) => before[k] === after[k])) throw fail(400, 'You have not changed anything.');
 
   if (after.email && after.email.toLowerCase() !== before.email.toLowerCase()) {
     const [[taken]] = await db().query("SELECT id FROM professionals WHERE LOWER(email) = ? AND id <> ? AND kind = 'nurse' AND active = 1 LIMIT 1", [after.email.toLowerCase(), nurseId]);
@@ -118,10 +126,62 @@ export async function sendChange(nurseId, body, now) {
     if (u.affectedRows === 1) await dropFiles(cur);
   }
   await db().query(`INSERT INTO nurse_profile_changes (nurse_id, before_json, after_json, photo, documents, created_at) VALUES (?,?,?,?,?,?)`,
-    [nurseId, JSON.stringify({ fields: before, photo: prevPhoto, documents: prevDocs }), JSON.stringify({ fields: after }),
-      photoRow && JSON.stringify(photoRow), docRows && JSON.stringify(docRows), stamp(now)]);
+    [nurseId, JSON.stringify({ fields: before, photo: prevPhoto, documents: prevDocs }), JSON.stringify({ fields: after, ...(docsChanged ? { keep } : {}) }),
+      photoRow && JSON.stringify(photoRow), docsChanged ? JSON.stringify(docRows ?? []) : null, stamp(now)]);
   return { ok: true, ...await myChange(nurseId) };
 }
+// POST /api/app/nurse/profile-change/documents (My Documents) { before: { fields, photo, documents }, add?, remove?,
+// cancel?, restore? }: add new files, delete documents on her profile (remove: paths), take back a new file still waiting
+// (cancel: its file) or a delete still waiting (restore: path). While a change waits for Cradlewell admin, this is added to
+// it (her other edits stay as they are); otherwise it starts a new change. 1 to 10 documents in all. A waiting change that
+// no longer changes anything is withdrawn.
+export async function changeDocuments(nurseId, body, now) {
+  const cur = await latest(nurseId);
+  if (cur?.status === 'approved') throw fail(409, 'Your approved changes are still being saved. Open your profile again in a moment.');
+  const pending = cur?.status === 'pending' ? cur : null;
+  const list = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map((p) => clean(p, 300)).filter(Boolean);
+  const before = pending ? parse(pending.before_json, {}) : { fields: fields(body?.before?.fields), photo: clean(body?.before?.photo, 300) || null, documents: list(body?.before?.documents, 10) };
+  const after = pending ? parse(pending.after_json, {}) : { fields: before.fields };
+  const had = before.documents ?? [];
+  const rows = pending ? parse(pending.documents, null) : null;
+  let keep = after.keep ?? (rows ? [] : had);
+  const remove = list(body?.remove, 10), restore = list(body?.restore, 10), cancel = list(body?.cancel, 10);
+  keep = had.filter((p) => (keep.includes(p) && !remove.includes(p)) || restore.includes(p));
+  const stay = (rows ?? []).filter((x) => !cancel.includes(x.file)), gone = (rows ?? []).filter((x) => cancel.includes(x.file));
+  const add = (Array.isArray(body?.add) ? body.add : []).slice(0, 11).map((d) => decode(d, ['pdf', 'jpg', 'png', 'doc', 'docx'], 10, 'document'));
+  const total = keep.length + stay.length + add.length;
+  if (total < 1) throw fail(400, 'Keep at least one document.');
+  if (total > 10) throw fail(400, 'You can have up to 10 documents.');
+  const folder = stay[0]?.file.split('/')[0] ?? randomBytes(6).toString('hex');
+  if (add.length) await mkdir(join(DIR, folder), { recursive: true });
+  const added = [];
+  for (const d of add) {
+    const file = `${folder}/doc-${randomBytes(4).toString('hex')}.${d.ext}`;
+    await writeFile(join(DIR, file), d.data);
+    added.push({ file, name: d.name, type: d.type });
+  }
+  for (const x of gone) await rm(join(DIR, x.file), { force: true }).catch(() => {});
+  const docs = [...stay, ...added];
+  const docsChanged = docs.length > 0 || keep.length !== had.length;
+  const otherChanges = pending && (pending.photo || Object.keys(FIELDS).some((k) => (before.fields?.[k] ?? '') !== (after.fields?.[k] ?? '')));
+  const afterJson = JSON.stringify({ fields: after.fields, ...(docsChanged ? { keep } : {}) });
+  if (pending) {
+    if (!docsChanged && !otherChanges) { // nothing left to approve: withdrawn
+      await db().query("UPDATE nurse_profile_changes SET status = 'replaced' WHERE id = ? AND status = 'pending'", [pending.id]);
+      await dropFiles(pending);
+    } else {
+      const [u] = await db().query("UPDATE nurse_profile_changes SET after_json = ?, documents = ? WHERE id = ? AND status = 'pending'",
+        [afterJson, docsChanged ? JSON.stringify(docs) : null, pending.id]);
+      if (u.affectedRows !== 1) throw fail(409, 'Your changes were just answered. Please reload and try again.');
+    }
+  } else {
+    if (!docsChanged) throw fail(400, 'You have not changed anything.');
+    await db().query('INSERT INTO nurse_profile_changes (nurse_id, before_json, after_json, photo, documents, created_at) VALUES (?,?,?,?,?,?)',
+      [nurseId, JSON.stringify({ fields: before.fields, photo: before.photo, documents: had }), afterJson, null, JSON.stringify(docs), stamp(now)]);
+  }
+  return { ok: true, ...await myChange(nurseId) };
+}
+
 async function dropFiles(r) {
   const dirs = new Set([parse(r.photo, null), ...(parse(r.documents, null) ?? [])].filter(Boolean).map((f) => f.file.split('/')[0]));
   for (const d of dirs) if (/^[0-9a-f]{12}$/.test(d)) await rm(join(DIR, d), { recursive: true, force: true }).catch(() => {});

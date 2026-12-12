@@ -71,7 +71,7 @@ function Calendar({ month, setMonth, sel, setSel, visits, leaves, today }) {
     );
 }
 
-// The chosen day's visit: status, shift, family, care, time, area; View details shows the check-in / check-out times.
+// The chosen day's visit: status, shift, family, date, time, area; View details shows the check-in / check-out times.
 function DayCard({ v, today }) {
     const [open, setOpen] = useState(false);
     const [label, tone, icon] = done(v) ? ['Completed', 'green', 'check-circle'] : v.checkedInAt ? ['On shift', 'green', 'heartbeat']
@@ -86,11 +86,9 @@ function DayCard({ v, today }) {
                     <Text style={T.bodyMedium}>{backupLabel(v)}{night ? 'Night shift' : 'Day shift'}</Text>
                 </View>
             </View>
-            <View style={{ rowGap: 2 }}>
-                <Text style={T.headlineSmall}>{v.family}</Text>
-                <Text style={T.bodyMedium}>{v.care}</Text>
-            </View>
+            <Text style={T.headlineSmall}>{v.family}</Text>
             <View style={{ rowGap: 10 }}>
+                <InfoLine icon="calendar" strong>{dayjs(v.date).format('dddd, D MMMM')}</InfoLine>
                 <InfoLine icon="clock" strong>{fmtTime(v.start)} – {fmtTime(v.end)}</InfoLine>
                 {!!v.area && <InfoLine icon="map-pin">{v.area}</InfoLine>}
             </View>

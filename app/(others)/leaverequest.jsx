@@ -89,7 +89,7 @@ export default function LeaveRequest() {
         setError(null);
         try {
             await applyLeave({ from, to, type, reason: reason.trim() });
-            Toast.show({ type: 'success', text1: 'Leave request sent', text2: 'You will be notified when the care team answers.' });
+            Toast.show({ type: 'success', text1: 'Leave request sent', text2: 'You will be notified when Cradlewell admin answers.' });
             router.back();
         } catch (e) {
             setError(e.message);

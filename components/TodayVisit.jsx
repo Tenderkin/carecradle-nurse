@@ -1,6 +1,7 @@
-// Home: today's visit card (status, shift, family, care, time, area) with Check in / Check out (the family's PIN).
+// Home: today's visit card (status, shift, family, date, time, area) with Check in / Check out (the family's PIN).
 // Before the PIN can be entered, the button says when it opens. Client location opens the family's home in Maps:
 // the exact spot when the family saved it in the Cradlewell app, otherwise the address.
+import dayjs from 'dayjs';
 import { Linking, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { Icon } from './Icon';
@@ -31,12 +32,11 @@ export default function TodayVisit({ visit: v, now, onChanged }) {
                 </View>
             </View>
 
-            <View style={{ rowGap: 2 }}>
-                <Text style={T.headlineSmall}>{v.family}</Text>
-                <Text style={T.bodyMedium}>{v.care}</Text>
-            </View>
+            <Text style={T.headlineSmall}>{v.family}</Text>
 
             <View style={{ rowGap: 10 }}>
+                {/* The visit's date (a night shift still going from yesterday shows yesterday's) */}
+                <InfoLine icon="calendar" strong>{dayjs(v.date).format('dddd, D MMMM')}</InfoLine>
                 <InfoLine icon="clock" strong>{fmtTime(v.start)} – {fmtTime(v.end)}</InfoLine>
                 {!!v.address && <InfoLine icon="map-pin">{shortAddress(v.address)}</InfoLine>}
             </View>

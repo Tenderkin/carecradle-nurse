@@ -106,6 +106,8 @@ export const applyLeave = ({ from, to, type, reason }) => withSignIn('/app/nurse
 // they approve (services/profilechange.js then saves it).
 export const getProfileChange = () => withSignIn('/app/nurse/profile-change');
 export const sendProfileChange = (body) => withSignIn('/app/nurse/profile-change', { method: 'POST', body, timeout: 180000 });
+// My Documents: { add?: [files as base64], remove?: [paths], cancel?: [waiting files], restore?: [paths], before? }.
+export const changeDocuments = (body) => withSignIn('/app/nurse/profile-change/documents', { method: 'POST', body, timeout: 180000 });
 export const profileChangeApplied = (id) => withSignIn('/app/nurse/profile-change/applied', { method: 'POST', body: { id } });
 // The address and sign-in header for a file she sent with a change (url as the server gives it: /api/app/...).
 export const changeFileRequest = async (url) => ({ url: BASE + url, headers: { Authorization: `Bearer ${await signIn()}` } });

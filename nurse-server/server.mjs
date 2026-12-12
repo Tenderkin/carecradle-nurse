@@ -11,6 +11,7 @@
 //   GET  /api/app/nurse/leaves                     her leave requests
 //   POST /api/app/nurse/leaves  { from, to, type, reason }   asks for leave (personal | sick | emergency)
 //   GET  /api/app/nurse/profile-change             her latest profile change { state: none | pending | approved | applied | rejected }
+//   POST /api/app/nurse/profile-change/documents   My Documents: add, delete or take back documents (added to a waiting change)
 //   POST /api/app/nurse/profile-change { before, after, photo?, documents? }   sends changed details for approval
 //   POST /api/app/nurse/profile-change/applied { id }   her app saved the approved change to her profile
 //   GET  /api/app/nurse/profile-change/file?id&f   a photo or document she sent
@@ -25,7 +26,7 @@ import { join } from 'node:path';
 import { db, setup, now, mobile10, nurseKey, nurseToken, nurseClaim, nurseTokenValid } from './lib.mjs';
 import { nurseVisits, nurseMonth, verifyPin, alertPass, validPushToken, testPushes } from './visits.mjs';
 import { attendanceMonth, markAttendance, absentPass, startAttendance, myLeaves, applyLeave, allLeaveRequests, decideLeave, cancelLeave, syncLeaves, attendanceReminderPass, finishApprovals, weeklyOff, takenLeave } from './attendance.mjs';
-import { myChange, sendChange, changeApplied, changeFile, allChanges, decideChange } from './profile-edit.mjs';
+import { myChange, sendChange, changeDocuments, changeApplied, changeFile, allChanges, decideChange } from './profile-edit.mjs';
 import { adminDay, adminNurses } from './dashboard.mjs';
 import { adminOnly, signedIn, rightLogin, sessionCookie, signOutCookie, ADMIN_PAGE, LOGIN_PAGE } from './admin.mjs';
 
@@ -164,31 +165,31 @@ async function link(req, body) {
   const email = lowEmail(pr.email ?? pr.emailId);
   if (mobile.length !== 10 || (!email && !trustApp)) {
     console.log('Nurse link: no mobile number or email. Profile fields:', Object.keys(pr).join(', '), '| token fields:', Object.keys(tk).join(', '));
-    throw fail(404, 'Your mobile number or email could not be read. Please add them to your profile or contact the care team.');
+    throw fail(404, 'Your mobile number or email could not be read. Please add them to your profile or contact Cradlewell admin.');
   }
   const approved = trustApp || approvedThere(pr);
   let n = await findNurse(mobile, email, trustApp);
   // A new nurse is added to Cradlewell only once her profile is approved on the sign-in server; until then she waits.
   if (!n && approved && email) n = await addNurse(pr, mobile, email);
   if (!n) {
-    if (!approved) throw fail(403, 'Your profile has been sent to the care team. You can use the app once they approve it.');
+    if (!approved) throw fail(403, 'Your profile has been sent to Cradlewell admin. You can use the app once they approve it.');
     await db().query(`INSERT INTO nurse_app_unmatched (k, name, email, phone, tried_at) VALUES (?,?,?,?,NOW())
       ON DUPLICATE KEY UPDATE name = VALUES(name), tried_at = NOW()`,
     [`${email}|${mobile}`.slice(0, 200), String(pr.fullName ?? pr.name ?? '').slice(0, 120) || null, email.slice(0, 160), mobile]);
     await db().query('DELETE FROM nurse_app_unmatched WHERE tried_at < NOW() - INTERVAL 30 DAY');
-    throw fail(404, 'Your mobile number and email do not match a Cradlewell nurse. Please ask the care team to check them.');
+    throw fail(404, 'Your mobile number and email do not match a Cradlewell nurse. Please ask Cradlewell admin to check them.');
   }
   if (!trusted && !trustApp) {
     await db().query('INSERT IGNORE INTO nurse_signin_users (signin_user_id, nurse_id, linked_at) VALUES (?,?,NOW())', [userId, n.id]);
     const [[pin]] = await db().query('SELECT signin_user_id FROM nurse_signin_users WHERE nurse_id = ?', [n.id]);
     if (pin?.signin_user_id !== userId) {
       console.log(`Nurse link: nurse ${n.id} is locked to another sign-in account.`);
-      throw fail(404, 'These details are already used by another account. Please contact the care team.');
+      throw fail(404, 'These details are already used by another account. Please contact Cradlewell admin.');
     }
   }
   const state = approved ? 'approved' : 'pending';
   await db().query('INSERT INTO nurse_app_links (nurse_id, state, linked_at) VALUES (?,?,NOW()) ON DUPLICATE KEY UPDATE state = VALUES(state), linked_at = NOW()', [n.id, state]);
-  if (state !== 'approved') throw fail(403, 'Your account is waiting for approval. You can use the app once the care team approves it.');
+  if (state !== 'approved') throw fail(403, 'Your account is waiting for approval. You can use the app once Cradlewell admin approves it.');
   await startAttendance(n.id, now());
   if (!n.photo && pr.image) copyPhoto(n.id, pr.image); // not awaited: sign-in does not wait for the photo
   hits.get(req.socket.remoteAddress ?? '')?.pop(); // a sign-in that worked is not a try against the limit
@@ -245,6 +246,7 @@ const routes = {
   'POST /api/app/nurse/leaves': async ({ req, body }) => applyLeave((await nurseOnly(req)).id, body, now()),
   'GET /api/app/nurse/profile-change': async ({ req }) => myChange((await nurseOnly(req)).id),
   'POST /api/app/nurse/profile-change': async ({ req, body }) => sendChange((await nurseOnly(req)).id, body, now()),
+  'POST /api/app/nurse/profile-change/documents': async ({ req, body }) => changeDocuments((await nurseOnly(req)).id, body, now()),
   'POST /api/app/nurse/profile-change/applied': async ({ req, body }) => changeApplied((await nurseOnly(req)).id, body, now()),
   'GET /api/app/nurse/profile-change/file': async ({ req, res, query }) => sendFile(res, await changeFile(query.get('id'), query.get('f'), (await nurseOnly(req)).id)),
   // The care team (page /admin, signed in on /admin/login)
@@ -287,7 +289,7 @@ function sendFile(res, { data, type, name }) {
 }
 
 // Bodies are small JSON, except profile changes, which may carry a photo and documents (base64).
-const BIG = new Set(['POST /api/app/nurse/profile-change']);
+const BIG = new Set(['POST /api/app/nurse/profile-change', 'POST /api/app/nurse/profile-change/documents']);
 async function readJson(req, max = 64 * 1024) {
   let size = 0;
   const chunks = [];
@@ -347,7 +349,7 @@ ${ready ? '<a href="/admin" style="display:block;text-align:center;background:#3
   try {
     const key = `${req.method} ${url.pathname}`;
     if (BIG.has(key)) await nurseOnly(req); // only a signed-in nurse may send a large body
-    const body = req.method === 'POST' ? await readJson(req, BIG.has(key) ? 80 * 1024 * 1024 : undefined) : undefined;
+    const body = req.method === 'POST' ? await readJson(req, BIG.has(key) ? 150 * 1024 * 1024 : undefined) : undefined;
     const out = await handler({ req, res, body, query: url.searchParams });
     if (!res.headersSent) send(200, out); // a file was sent already
   } catch (e) {
