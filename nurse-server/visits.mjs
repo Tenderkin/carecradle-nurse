@@ -4,34 +4,46 @@ import { db, addDays, absMin, pinOpensAbs, fromMin, fmtTime, fmtDateRuns, visitP
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const json = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 
-// Her visits from yesterday (a night shift may still be going) to 2 weeks ahead.
-// step: 'check-in' | 'check-out' | 'done'. open: the PIN can be entered now.
+// A visit ended without both PINs blocks her next check-in. Visits older than this many days no longer count.
+const PENDING_DAYS = 7;
+
+// The first of her visits, starting before `s` (date, start), that is still missing a PIN; null when there is none.
+// rows: her visits with date, start, checked_in_at, checked_out_at and family.
+function unfinishedBefore(rows, s) {
+  const r = rows.find((x) => !x.checked_out_at && absMin(x.date, x.start) < absMin(s.date, s.start));
+  return r ? { family: r.family ?? 'Family', date: r.date, pin: r.checked_in_at ? 'check-out' : 'check-in' } : null;
+}
+
+// Her visits from the last PENDING_DAYS days still missing a PIN, yesterday's (a night shift may still be going), and
+// the next 2 weeks. step: 'check-in' | 'check-out' | 'done'. open: the PIN can be entered now. pending: the shift has
+// ended and this PIN was never entered. blockedBy: an earlier visit still missing a PIN, so check-in waits for it.
 export async function nurseVisits(nurseId, now) {
-  const [rows] = await db().query(`SELECT s.booking_id, s.date, s.start, s.end, s.shift_type, s.original_nurse_id, op.name AS cover_name,
+  const [rows] = await db().query(`SELECT s.booking_id, s.date, s.start, s.end, s.shift_type, s.customer_id, s.original_nurse_id, op.name AS cover_name,
       c.checked_in_at, c.checked_out_at, cu.name AS family, cu.mobile, b.option_label, b.data
     FROM nurse_shifts s LEFT JOIN shift_checks c ON c.booking_id = s.booking_id AND c.date = s.date
     LEFT JOIN customers cu ON cu.id = s.customer_id LEFT JOIN bookings b ON b.id = s.booking_id
     LEFT JOIN professionals op ON op.id = s.original_nurse_id
-    WHERE s.nurse_id = ? AND s.date BETWEEN ? AND ? ORDER BY s.date, s.start`, [nurseId, addDays(now.date, -1), addDays(now.date, 14)]);
+    WHERE s.nurse_id = ? AND s.date BETWEEN ? AND ? ORDER BY s.date, s.start`, [nurseId, addDays(now.date, -PENDING_DAYS), addDays(now.date, 14)]);
   const nowAbs = absMin(now.date, now.time);
   return rows.map((r) => {
     const s = { date: r.date, start: r.start, end: r.end };
     const step = r.checked_out_at ? 'done' : r.checked_in_at ? 'check-out' : 'check-in';
     const opens = step === 'done' ? null : pinOpensAbs(s, step, PIN_OPENS_BEFORE_MIN);
     const a = json(r.data)?.address;
+    const ended = pinOpensAbs(s, 'check-out', 0) <= nowAbs;
     return {
-      bookingId: r.booking_id, date: r.date, start: r.start, end: r.end, shiftType: r.shift_type,
+      bookingId: r.booking_id, customerId: r.customer_id, date: r.date, start: r.start, end: r.end, shiftType: r.shift_type,
       coverFor: r.original_nurse_id ?? null, coverForName: r.cover_name ?? null,
       family: r.family ?? 'Family', familyPhone: r.mobile ?? '', care: r.option_label ?? 'Newborn nursing',
       address: a ? [a.line1, a.area, a.city].filter(Boolean).join(', ') : '', ...spot(a),
       step, open: opens !== null && nowAbs >= opens, opensAt: opens === null ? null : fromMin(opens),
       checkedInAt: r.checked_in_at?.slice(11, 16) ?? null, checkedOutAt: r.checked_out_at?.slice(11, 16) ?? null,
-      endsAbs: pinOpensAbs(s, 'check-out', 0),
+      pending: ended && step !== 'done' ? step : null,
+      blockedBy: step === 'check-in' ? unfinishedBefore(rows, s) : null,
     };
   })
-    // Yesterday's visits only while a night shift is still going (or not yet checked out).
-    .filter((v) => v.date !== addDays(now.date, -1) || v.step === 'check-out' || (v.step === 'check-in' && v.endsAbs > nowAbs))
-    .map(({ endsAbs: _e, ...v }) => v);
+    // Earlier days only while a PIN is still missing (or a night shift from yesterday is still going).
+    .filter((v) => v.date >= now.date || v.step !== 'done');
 }
 
 // The exact spot of the family's home for Client location on Home, when the family saved it with "Use my current
@@ -83,6 +95,13 @@ export async function verifyPin({ bookingId, date, nurseId, pin, step = 'check-i
   const [[c]] = await db().query('SELECT * FROM shift_checks WHERE booking_id = ? AND date = ?', [bookingId, date]);
   if (step === 'check-out' && !c?.checked_in_at) throw fail(409, 'Check in first: this visit has not started yet.');
   if (step === 'check-in' && c?.checked_out_at) throw fail(409, 'This visit is already finished.');
+  if (step === 'check-in' && !c?.checked_in_at) {
+    const [mine] = await db().query(`SELECT s.date, s.start, c.checked_in_at, c.checked_out_at, cu.name AS family
+      FROM nurse_shifts s LEFT JOIN shift_checks c ON c.booking_id = s.booking_id AND c.date = s.date LEFT JOIN customers cu ON cu.id = s.customer_id
+      WHERE s.nurse_id = ? AND s.date BETWEEN ? AND ? ORDER BY s.date, s.start`, [nurseId, addDays(date, -PENDING_DAYS), date]);
+    const b = unfinishedBefore(mine, s);
+    if (b) throw fail(409, `Finish your visit with ${b.family} on ${fmtDateRuns([b.date])} first: its ${b.pin} PIN is still pending.`);
+  }
   const opens = pinOpensAbs(s, step, PIN_OPENS_BEFORE_MIN);
   if (absMin(now.date, now.time) < opens) {
     throw fail(409, `${step === 'check-in' ? 'Check-in' : 'Check-out'} opens at ${fmtTime(fromMin(opens))}, ${PIN_OPENS_BEFORE_MIN} minutes before the shift ${step === 'check-in' ? 'starts' : 'ends'}.`);
@@ -119,15 +138,20 @@ export async function verifyPin({ bookingId, date, nurseId, pin, step = 'check-i
 //   'new'       a visit assigned to her that has not ended (new booking, backup or replacement)
 //   'check-in'  from REMIND_BEFORE_MIN before the start until the end, while she has not checked in
 //   'check-out' from REMIND_BEFORE_MIN before the end until the end, once she has checked in and not yet out
+//   'late'      OVERDUE_AFTER_MIN after the start, while the shift is on and she has still not checked in
 //   'overdue'   OVERDUE_AFTER_MIN after the end, when she checked in and has still not checked out
+//   'missed'    OVERDUE_AFTER_MIN after the end, when she never checked in (both PINs pending; her next check-in waits)
+// A missed one is sent only within 12 hours of the end, so a restart does not send old ones.
 export function dueAlerts(visits, now) {
   const at = absMin(now.date, now.time);
   const due = [];
   for (const v of visits) {
     const end = pinOpensAbs(v, 'check-out', 0);
     if (v.checkedOut) continue;
+    if (!v.checkedIn && at >= absMin(v.date, v.start) + OVERDUE_AFTER_MIN && at < end) due.push({ ...v, kind: 'late' });
     if (end <= at) {
       if (v.checkedIn && at >= end + OVERDUE_AFTER_MIN) due.push({ ...v, kind: 'overdue' });
+      if (!v.checkedIn && at >= end + OVERDUE_AFTER_MIN && at < end + 12 * 60) due.push({ ...v, kind: 'missed' });
       continue;
     }
     if (!v.checkedIn) due.push({ ...v, kind: 'new' });
@@ -146,6 +170,8 @@ function message(kind, visits) {
     return { title: visits.length > 1 ? `${visits.length} new visits assigned` : 'New visit assigned',
       body: `${v.family}, ${fmtDateRuns(visits.map((x) => x.date))}, ${fmtTime(v.start)} – ${fmtTime(v.end)}.` };
   }
+  if (kind === 'late') return { title: 'Check-in pending', body: `Your visit with ${v.family} started at ${fmtTime(v.start)} and you have not checked in. Ask them for the check-in PIN and enter it now.` };
+  if (kind === 'missed') return { title: 'Check-in and check-out pending', body: `Your visit with ${v.family} ended at ${fmtTime(v.end)} without a check-in. Enter both PINs: your next check-in is locked until you do.` };
   if (kind === 'overdue') return { title: 'Visit still open', body: `Your visit with ${v.family} ended at ${fmtTime(v.end)}. Ask them for the check-out PIN and check out now.` };
   if (kind === 'check-in') return { title: `Visit at ${fmtTime(v.start)}`, body: `Ask ${v.family} for the check-in PIN and enter it in the app to start the shift.` };
   return { title: `Visit ends at ${fmtTime(v.end)}`, body: `Ask ${v.family} for the check-out PIN and enter it in the app to end the shift.` };

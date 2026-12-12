@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import Toast from "react-native-toast-message";
 import { AxiosServices } from "../services/api";
 import { forgetCradlewell, forgetPhone } from "../services/cradlewell";
+import { stopTracking } from "../services/livelocation";
 
 const AuthContext = createContext();
 export const useAuth = () => useContext(AuthContext);
@@ -24,7 +25,6 @@ export const AuthProvider = ({ children }) => {
                 setNotificationData(res?.data?.notifications)
             }
         } catch (err) {
-            console.log("jaggu", err?.response?.data?.message)
             Toast.show({ type: 'error', text1: err?.response?.data?.message || "Network Error" })
         }
     }, []);
@@ -58,6 +58,7 @@ export const AuthProvider = ({ children }) => {
     }
 
     const nurseLogout = async () => {
+        await stopTracking().catch(() => {}); // her location is no longer shared
         await forgetPhone(); // before the Cradlewell sign-in is forgotten: it is needed to ask
         await AsyncStorage.removeItem("token");
         await AsyncStorage.removeItem('userPhoneNumber');

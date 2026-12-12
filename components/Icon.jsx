@@ -24,6 +24,7 @@ import { CaretUp } from 'phosphor-react-native/src/icons/CaretUp';
 import { ChatCircleText } from 'phosphor-react-native/src/icons/ChatCircleText';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
+import { Checks } from 'phosphor-react-native/src/icons/Checks';
 import { ClipboardText } from 'phosphor-react-native/src/icons/ClipboardText';
 import { Clock } from 'phosphor-react-native/src/icons/Clock';
 import { ClockCountdown } from 'phosphor-react-native/src/icons/ClockCountdown';
@@ -44,6 +45,9 @@ import { House } from 'phosphor-react-native/src/icons/House';
 import { IdentificationCard } from 'phosphor-react-native/src/icons/IdentificationCard';
 import { Info } from 'phosphor-react-native/src/icons/Info';
 import { Lock } from 'phosphor-react-native/src/icons/Lock';
+import { Paperclip } from 'phosphor-react-native/src/icons/Paperclip';
+import { PushPin } from 'phosphor-react-native/src/icons/PushPin';
+import { PushPinSlash } from 'phosphor-react-native/src/icons/PushPinSlash';
 import { MapPin } from 'phosphor-react-native/src/icons/MapPin';
 import { MapTrifold } from 'phosphor-react-native/src/icons/MapTrifold';
 import { Moon } from 'phosphor-react-native/src/icons/Moon';
@@ -51,6 +55,7 @@ import { NavigationArrow } from 'phosphor-react-native/src/icons/NavigationArrow
 import { Notepad } from 'phosphor-react-native/src/icons/Notepad';
 import { Password } from 'phosphor-react-native/src/icons/Password';
 import { PencilSimple } from 'phosphor-react-native/src/icons/PencilSimple';
+import { PaperPlaneRight } from 'phosphor-react-native/src/icons/PaperPlaneRight';
 import { Phone } from 'phosphor-react-native/src/icons/Phone';
 import { Plus } from 'phosphor-react-native/src/icons/Plus';
 import { PlusCircle } from 'phosphor-react-native/src/icons/PlusCircle';
@@ -87,11 +92,11 @@ const SHAPES = {
     navigate: NavigationArrow, map: MapTrifold, night: Moon, day: SunHorizon, sun: Sun, timer: Timer, hourglass: Hourglass,
     'clock-countdown': ClockCountdown, notes: Notepad, sick: Thermometer, personal: User, emergency: FirstAidKit, briefcase: Briefcase,
     verified: SealCheck, 'calendar-plus': CalendarPlus, 'calendar-x': CalendarX, 'calendar-check': CalendarCheck, blocked: Prohibit,
-    offline: WifiSlash, 'chevron-down': CaretDown,
+    offline: WifiSlash, 'chevron-down': CaretDown, send: PaperPlaneRight, checks: Checks,
     // Feather
     calendar: CalendarBlank, 'chevron-left': CaretLeft, 'chevron-right': CaretRight, 'chevron-up': CaretUp, clock: Clock,
     'log-in': SignIn, 'log-out': SignOut, 'map-pin': MapPin, phone: Phone, plus: Plus, shield: ShieldCheck,
-    headphones: Headset, user: User, 'file-text': FileText, lock: Lock,
+    headphones: Headset, user: User, 'file-text': FileText, lock: Lock, paperclip: Paperclip, pushpin: PushPin, unpin: PushPinSlash, close: X,
     // MaterialCommunityIcons
     'calendar-check-outline': CalendarCheck, 'clock-outline': Clock, 'clock-alert-outline': ClockCountdown, 'calendar-minus': CalendarMinus,
     upload: UploadSimple, 'home-outline': House, 'calendar-month-outline': CalendarDots, 'clipboard-check-outline': ClipboardText,
@@ -102,11 +107,11 @@ const SHAPES = {
 };
 
 // weight: 'regular' (default) | 'bold' | 'fill' | 'duotone'. filled is a shortcut for weight="fill".
-export function Icon({ name, size = 24, color = '#1A2230', weight, filled = false, className, style }) {
+export function Icon({ name, size = 24, color = '#1A2230', weight, filled = false, style }) {
     const Shape = SHAPES[name] ?? Question;
     if (!SHAPES[name]) console.warn(`Icon "${name}" has no shape in components/Icon.jsx`);
     const shape = <Shape size={size} color={color} weight={filled ? 'fill' : (weight ?? 'regular')} />;
-    return className || style ? <View className={className} style={style}>{shape}</View> : shape;
+    return style ? <View style={style}>{shape}</View> : shape;
 }
 
 // Drop-in names for the former @expo/vector-icons sets.

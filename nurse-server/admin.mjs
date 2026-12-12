@@ -51,7 +51,8 @@ export function adminOnly(req, write = false) {
 
 export const LOGIN_PAGE = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin sign in · Cradlewell Nurse</title>
+<title>Nurse admin portal · Sign in</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
@@ -74,7 +75,7 @@ export const LOGIN_PAGE = `<!DOCTYPE html>
   .foot { margin: 20px 0 0; text-align: center; color: #6A6677; font-size: 13px; }
 </style></head>
 <body><main>
-  <div class="brand">cradlewell.<small>Admin workspace</small></div>
+  <div class="brand">cradlewell.<small>Nurse admin portal</small></div>
   <h1>Admin sign in</h1>
   <p class="sub">Attendance, visits, leave and profile edits for your nurses.</p>
   <form id="f" novalidate>

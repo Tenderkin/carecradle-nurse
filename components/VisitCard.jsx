@@ -7,7 +7,7 @@ import { Linking, Text, View } from 'react-native';
 import Toast from 'react-native-toast-message';
 import { checkPin } from '../services/cradlewell';
 import OtpModal from './modals/otp';
-import { Button, Card, Chip, InfoLine, M, T } from './ui';
+import { Button, Card, Chip, InfoLine, M, RADIUS, T } from './ui';
 
 export const fmtTime = (t) => (t ? dayjs(`2000-01-01T${t}`).format('h:mm A') : '');
 function dayLabel(date, today) {
@@ -56,6 +56,18 @@ export function usePinCheck(v, onChanged) {
     return { open: () => { setError(null); setPinOpen(true); }, modal, checkIn };
 }
 
+// Why check-in is locked: an earlier visit is still missing a PIN.
+export function BlockedNote({ by }) {
+    return (
+        <View style={{ flexDirection: 'row', columnGap: 10, padding: 12, backgroundColor: M.errorContainer, borderRadius: RADIUS.inner }}>
+            <Icon name="lock" size={20} color={M.onErrorContainer} />
+            <Text style={[T.bodyMedium, { flex: 1, color: M.onErrorContainer }]}>
+                Check-in is locked. First enter the {by.pin} PIN for your visit with {by.family} on {dayjs(by.date).format('D MMM')}.
+            </Text>
+        </View>
+    );
+}
+
 export default function VisitCard({ visit: v, today, onChanged }) {
     const { open, modal, checkIn } = usePinCheck(v, onChanged);
     const status = v.step === 'done' ? `Done · in ${fmtTime(v.checkedInAt)}, out ${fmtTime(v.checkedOutAt)}`
@@ -77,7 +89,7 @@ export default function VisitCard({ visit: v, today, onChanged }) {
             )}
             {status && <Chip label={status} tone="green" icon="check-circle" />}
 
-            {v.step !== 'done' && (v.open ? (
+            {v.blockedBy ? <BlockedNote by={v.blockedBy} /> : v.step !== 'done' && (v.open ? (
                 <Button title={checkIn ? 'Check in' : 'Check out'} icon={checkIn ? 'log-in' : 'log-out'} onPress={open} style={{ marginTop: 4 }} />
             ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8 }}>

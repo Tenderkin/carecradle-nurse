@@ -224,11 +224,14 @@ async function addToLeaves(r) {
   if (runs.length) await bump();
 }
 
-// At start: approvals the server stopped in the middle of (status 'approving') get their days added and become approved.
+// At start and every minute: approvals that stopped in the middle (status 'approving': a failed step, or the server
+// stopped) get their days added and become approved. Only ones decided over a minute ago, so an approval still running
+// is never done twice at once.
 export async function finishApprovals() {
-  const [rows] = await db().query("SELECT * FROM nurse_leave_requests WHERE status = 'approving'");
+  const [rows] = await db().query("SELECT * FROM nurse_leave_requests WHERE status = 'approving' AND decided_at < NOW() - INTERVAL 1 MINUTE");
   for (const r of rows) {
     await addToLeaves(r); // adds only the days not on leave yet, so a half-done approval is safe to repeat
+    await db().query("DELETE FROM nurse_attendance WHERE nurse_id = ? AND status = 'absent' AND date BETWEEN ? AND ?", [r.nurse_id, r.from_date, r.to_date]);
     await db().query("UPDATE nurse_leave_requests SET status = 'approved' WHERE id = ?", [r.id]);
   }
   return rows.length;
@@ -253,12 +256,10 @@ export async function decideLeave(body, now) {
   if (u.affectedRows !== 1) throw fail(409, 'This request was already answered.');
   const [[r]] = await db().query('SELECT * FROM nurse_leave_requests WHERE id = ?', [id]);
   if (status === 'approved') {
-    try {
-      await addToLeaves(r);
-      await db().query("DELETE FROM nurse_attendance WHERE nurse_id = ? AND status = 'absent' AND date BETWEEN ? AND ?", [r.nurse_id, r.from_date, r.to_date]);
-    } finally {
-      await db().query("UPDATE nurse_leave_requests SET status = 'approved' WHERE id = ?", [id]);
-    }
+    // Approved only once its days are in. If this fails it stays 'approving' and finishApprovals completes it.
+    await addToLeaves(r);
+    await db().query("DELETE FROM nurse_attendance WHERE nurse_id = ? AND status = 'absent' AND date BETWEEN ? AND ?", [r.nurse_id, r.from_date, r.to_date]);
+    await db().query("UPDATE nurse_leave_requests SET status = 'approved' WHERE id = ?", [id]);
     r.status = 'approved';
   }
   const days = r.from_date === r.to_date ? r.from_date : `${r.from_date} to ${r.to_date}`;

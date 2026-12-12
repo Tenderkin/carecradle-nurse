@@ -17,7 +17,7 @@ import { APP_MAX, M } from '../components/ui';
 import NetworkModal from './../components/modals/network';
 
 import 'react-native-reanimated';
-import '../global.css';
+import '../services/livelocation'; // its background task must be defined as the app's code loads
 
 // Toasts: a light card with a coloured icon and edge for the kind, above the navigation bar.
 function Snack({ text1, text2, kind }) {
@@ -42,14 +42,10 @@ const TOASTS = {
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    // Roboto (Material 3), used through the font-jakarta classes (the class names are kept so every screen follows).
+    // Roboto (Material 3), under the font names the screens use (components/ui.jsx).
     jakarta: require('@expo-google-fonts/roboto/400Regular/Roboto_400Regular.ttf'),
     jakartaMedium: require('@expo-google-fonts/roboto/500Medium/Roboto_500Medium.ttf'),
-    jakartaSemiBold: require('@expo-google-fonts/roboto/500Medium/Roboto_500Medium.ttf'),
     jakartaBold: require('@expo-google-fonts/roboto/700Bold/Roboto_700Bold.ttf'),
-    fira: require('../assets/fonts/FiraCode-Regular.ttf'),
-    arvo: require('../assets/fonts/Arvo-Regular.ttf')
-
   })
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width > APP_MAX; // tablet, phone on its side, browser

@@ -6,8 +6,10 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from "react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AttendanceCard from '../../components/AttendanceCard';
 import CalendarArt from '../../components/CalendarArt';
+import ChatButton from '../../components/ChatButton';
 import { useCradlewellVisits } from '../../components/CradlewellVisits';
 import { Icon } from '../../components/Icon';
+import LocationShare from '../../components/LocationShare';
 import Notification from '../../components/Notification';
 import TodayVisit from '../../components/TodayVisit';
 import { backupLabel, Button, Card, EmptyState, M, RADIUS, SectionTitle, T } from '../../components/ui';
@@ -19,7 +21,7 @@ const ACTIONS = [
   ['calendar-plus', 'Apply for leave', 'Manage time off', '/leaverequest'],
 ];
 
-// Home: her name, today's attendance, today's visit with Check in / Check out, the next visit and quick actions.
+// Home: her name, Messages, today's attendance, live location sharing, today's visit with Check in / Check out, the next visit and quick actions.
 // Visits come from the Cradlewell server; the photo from this app's server.
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -59,6 +61,7 @@ export default function Home() {
           <Text style={[T.titleLarge, { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header" accessibilityLabel={`${name}, verified nurse`}>{name}</Text>
           {!!name && <Icon name="verified" size={20} color={M.primary} filled />}
         </View>
+        <ChatButton unread={data?.chatUnread ?? 0} />
         <Notification />
       </View>
 
@@ -69,6 +72,9 @@ export default function Home() {
       >
         {/* Today's attendance (marked 7-9 AM), gone after 9 AM */}
         <AttendanceCard hideAfterClose />
+
+        {/* While a visit is tracked: the family can see her on the way */}
+        <LocationShare />
 
         {/* Today's schedule */}
         <View style={{ rowGap: 12 }}>

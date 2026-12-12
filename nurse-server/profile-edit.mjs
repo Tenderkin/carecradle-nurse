@@ -27,6 +27,16 @@ function fields(x) {
   for (const k of Object.keys(FIELDS)) out[k] = clean(x?.[k], MAX[k]);
   return out;
 }
+// Previous values this server knows itself, from her Cradlewell record (name, email, qualification, experience), so
+// the phone cannot hide a change from the care team. A field the record leaves empty keeps what the phone sent.
+async function known(nurseId, f) {
+  const [[p]] = await db().query('SELECT name, email, qualification, experience FROM professionals WHERE id = ?', [nurseId]);
+  if (!p) return f;
+  const pick = (rec, mine, same = rec === mine) => (rec === '' || same ? mine : rec);
+  const email = clean(p.email, MAX.email);
+  return { ...f, fullName: pick(clean(p.name, MAX.fullName), f.fullName), email: pick(email, f.email, email.toLowerCase() === f.email.toLowerCase()),
+    qualification: pick(clean(p.qualification, MAX.qualification), f.qualification), experience: pick(p.experience ? String(p.experience) : '', f.experience) };
+}
 function checkFields(f) {
   if (!f.fullName) throw fail(400, 'Full name is required.');
   if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) throw fail(400, 'Enter a valid email.');
@@ -45,7 +55,7 @@ const KINDS = [
   ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', (b) => b.subarray(0, 4).toString('hex') === '504b0304'],
   ['doc', 'application/msword', (b) => b.subarray(0, 8).toString('hex') === 'd0cf11e0a1b11ae1'],
 ];
-function decode(file, allowed, maxMb, what) {
+export function decode(file, allowed, maxMb, what) {
   const data = Buffer.from(String(file?.data ?? ''), 'base64');
   if (!data.length) throw fail(400, `The ${what} is empty.`);
   if (data.length > maxMb * 1024 * 1024) throw fail(413, `The ${what} must be under ${maxMb} MB.`);
@@ -93,7 +103,7 @@ export async function myChange(nurseId) {
 // files; together 1 to 10. Without keep she keeps all of hers (new files are only ever added, never swapped in).
 // Deleting one is a change with keep only.
 export async function sendChange(nurseId, body, now) {
-  const after = fields(body?.after?.fields), before = fields(body?.before?.fields);
+  const after = fields(body?.after?.fields), before = await known(nurseId, fields(body?.before?.fields));
   checkFields(after);
   const prevPhoto = clean(body?.before?.photo, 300) || null;
   const prevDocs = (Array.isArray(body?.before?.documents) ? body.before.documents : []).slice(0, 10).map((p) => clean(p, 300)).filter(Boolean);
@@ -192,11 +202,11 @@ async function dropFiles(r) {
 // matches that email with the sign-in server's, so both must change together.
 export async function changeApplied(nurseId, body, now) {
   const id = Number(body?.id);
-  const [u] = await db().query("UPDATE nurse_profile_changes SET status = 'applied', applied_at = ? WHERE id = ? AND nurse_id = ? AND status = 'approved'",
-    [stamp(now), id, nurseId]);
-  if (u.affectedRows !== 1) throw fail(409, 'There is no approved change to save.');
-  const [[r]] = await db().query('SELECT * FROM nurse_profile_changes WHERE id = ?', [id]);
+  const [[r]] = await db().query("SELECT * FROM nurse_profile_changes WHERE id = ? AND nurse_id = ? AND status = 'approved'", [id, nurseId]);
+  if (!r) throw fail(409, 'There is no approved change to save.');
+  // Her Cradlewell record first: if that fails the change stays approved, and her app tries again next time.
   await toCradlewell(r);
+  await db().query("UPDATE nurse_profile_changes SET status = 'applied', applied_at = ? WHERE id = ? AND status = 'approved'", [stamp(now), id]);
   return { ok: true, ...await myChange(nurseId) };
 }
 

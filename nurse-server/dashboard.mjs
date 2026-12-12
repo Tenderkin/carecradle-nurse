@@ -8,7 +8,7 @@ const isDate = (d) => /^20\d\d-\d\d-\d\d$/.test(d ?? '') && addDays(d, 0) === d;
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 async function activeNurses() {
-  const [rows] = await db().query(`SELECT p.id, p.name, p.phone, p.email, p.designation, p.weekly_off, l.state AS app, l.linked_at, s.from_date AS since
+  const [rows] = await db().query(`SELECT p.id, p.name, p.phone, p.email, p.weekly_off, l.state AS app, l.linked_at, s.from_date AS since
     FROM professionals p LEFT JOIN nurse_app_links l ON l.nurse_id = p.id LEFT JOIN nurse_attendance_start s ON s.nurse_id = p.id
     WHERE p.kind = 'nurse' AND p.active = 1 ORDER BY p.sort_order, p.name`);
   return rows.map((r) => ({ ...r, off: offDays(r.weekly_off) }));
@@ -102,7 +102,7 @@ export async function adminNurses(month, now) {
     nurses: nurses.map((n) => {
       const days = [...st.get(n.id).values()];
       const c = (s) => days.filter((x) => x.status === s).length;
-      return { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email ?? '', designation: n.designation ?? '',
+      return { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email ?? '',
         app: n.app ?? null, linkedAt: n.linked_at ?? null, since: n.since ?? null,
         weeklyOff: [...n.off].sort().map((x) => DAYS[x]),
         today: st.get(n.id).get(now.date)?.status ?? null,

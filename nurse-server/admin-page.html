@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Care operations · Cradlewell</title>
+<title>Nurse admin portal</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#F7F6FA">
 <style>
   :root {
@@ -21,7 +22,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
   /* --- frame: sidebar on wide screens, header and tabs on narrow ones --- */
-  .app { display: grid; grid-template-columns: 264px 1fr; gap: 20px; max-width: 1360px; margin: 0 auto; padding: 20px; min-height: 100vh; }
+  .app { display: grid; grid-template-columns: 264px 1fr; gap: 20px; padding: 20px; min-height: 100vh; }
   aside { position: sticky; top: 20px; align-self: start; height: calc(100vh - 40px); display: flex; flex-direction: column;
     background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px 14px 14px; }
   .word { font-size: 21px; font-weight: 700; color: var(--brand); letter-spacing: -.01em; padding: 0 10px; }
@@ -116,9 +117,10 @@
   .search { min-height: 40px; width: 280px; max-width: 100%; padding: 0 12px 0 36px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px;
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236A6677' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center; }
   .chg { background: #fff; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 10px; overflow: hidden; }
-  .chg-row { width: 100%; display: grid; grid-template-columns: minmax(160px, 1.2fr) 2fr auto 24px; align-items: center; gap: 14px; padding: 14px 18px;
+  .chg-row { width: 100%; display: grid; grid-template-columns: minmax(160px, 1.2fr) 2fr 150px 24px; align-items: center; gap: 14px; padding: 14px 18px;
     background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
   .chg-row:hover { background: var(--brand-tint); }
+  .chg-row > :nth-child(3) { justify-self: end; }
   .chg-row .what { color: var(--ink); font-size: 14px; } .chg-row .what b { font-weight: 600; }
   .chg-row svg.i { width: 20px; height: 20px; color: var(--muted); transition: transform .15s; }
   .chg-row[aria-expanded="true"] svg.i { transform: rotate(90deg); color: var(--brand); }
@@ -218,14 +220,14 @@
 <div class="app">
   <aside aria-label="Admin menu">
     <div class="word">cradlewell.</div>
-    <div class="eyebrow">Admin workspace</div>
+    <div class="eyebrow">Nurse admin portal</div>
     <nav class="side" id="side"></nav>
     <div class="me"><div class="avatar" aria-hidden="true">CW</div><div><b>Administrator</b><small>Cradlewell</small></div>
       <button class="icon-btn" type="button" data-out aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-logout"/></svg></button></div>
   </aside>
 
   <header class="top">
-    <div class="bar-top"><div><div class="word">cradlewell.</div><small>Care operations</small></div>
+    <div class="bar-top"><div><div class="word">cradlewell.</div><small>Nurse admin portal</small></div>
       <button class="icon-btn" type="button" data-out aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-logout"/></svg></button>
       <div class="avatar" aria-hidden="true">CW</div></div>
     <nav class="top" id="top" aria-label="Admin menu"></nav>
@@ -504,7 +506,7 @@ async function loadNurses() {
     if (!d.nurses.length) { const tr = el('tr'); const td = el('td', 'empty big', 'No active nurses in the Cradlewell dashboard.'); td.colSpan = 8; tr.append(td); $('nu-rows').replaceChildren(tr); return; }
     $('nu-rows').replaceChildren(...d.nurses.map((x) => {
       const tr = el('tr');
-      const who = el('div', 'who'); const t = el('div'); t.append(el('b', null, x.name), el('small', null, [x.designation, x.phone].filter(Boolean).join(' · ')));
+      const who = el('div', 'who'); const t = el('div'); t.append(el('b', null, x.name)); if (x.phone) t.append(el('small', null, x.phone));
       who.append(el('div', 'avatar sm', initials(x.name)), t);
       const cell = (c, cls) => { const td = el('td', cls); if (c instanceof Node) td.append(c); else td.textContent = c; return td; };
       tr.append(cell(who), cell(el('span', 'st ' + (x.app === 'approved' ? 'present' : x.app ? 'pending' : 'none'), APP[x.app] || 'Not signed in')),
@@ -771,7 +773,7 @@ function show() {
   const page = current();
   for (const [id] of PAGES) $(id).hidden = id !== page;
   menu();
-  document.title = PAGES.find(([id]) => id === page)[1] + ' · Cradlewell admin';
+  document.title = 'Nurse admin portal · ' + PAGES.find(([id]) => id === page)[1];
   if (page === 'nurses') loadNurses();
   if (page === 'leave') loadLeave();
   if (page === 'edits') loadEdits();

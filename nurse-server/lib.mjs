@@ -83,6 +83,19 @@ const SCHEMA = [
     id INT AUTO_INCREMENT PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
     before_json TEXT NOT NULL, after_json TEXT NOT NULL, photo TEXT NULL, documents TEXT NULL, note VARCHAR(200) NULL,
     created_at DATETIME NOT NULL, decided_at DATETIME NULL, applied_at DATETIME NULL, INDEX (nurse_id), INDEX (status))`,
+  // Shared with the Cradlewell app, which made them first (same columns): live tracking and chat (live.mjs).
+  // Her starting point and latest position, the visits she reached (tracking ends), and chat with families.
+  `CREATE TABLE IF NOT EXISTS nurse_locations (
+    nurse_id VARCHAR(20) PRIMARY KEY, start_lat DECIMAL(9,6) NULL, start_lng DECIMAL(9,6) NULL, start_ms BIGINT NULL,
+    lat DECIMAL(9,6) NULL, lng DECIMAL(9,6) NULL, accuracy INT NULL, at_ms BIGINT NULL)`,
+  `CREATE TABLE IF NOT EXISTS nurse_arrivals (
+    booking_id VARCHAR(30) NOT NULL, date DATE NOT NULL, arrived_at DATETIME NOT NULL, PRIMARY KEY (booking_id, date))`,
+  `CREATE TABLE IF NOT EXISTS chat_messages (
+    id INT AUTO_INCREMENT PRIMARY KEY, customer_id VARCHAR(20) NOT NULL, nurse_id VARCHAR(20) NOT NULL, sender VARCHAR(6) NOT NULL,
+    body VARCHAR(1000) NOT NULL, at_ms BIGINT NOT NULL, read_ms BIGINT NULL, INDEX chat_pair (customer_id, nurse_id, id))`,
+  // A file sent in a chat (photo, PDF or Word document, under 10 MB); its message's body is the file name.
+  `CREATE TABLE IF NOT EXISTS chat_files (
+    message_id INT PRIMARY KEY, name VARCHAR(160) NOT NULL, type VARCHAR(120) NOT NULL, size INT NOT NULL, data MEDIUMBLOB NOT NULL)`,
   // The earlier "ask to edit" requests (no longer used; kept for their history).
   `CREATE TABLE IF NOT EXISTS nurse_edit_requests (
     id INT AUTO_INCREMENT PRIMARY KEY, nurse_id VARCHAR(20) NOT NULL, reason VARCHAR(200) NULL,
@@ -92,6 +105,9 @@ const SCHEMA = [
 export async function setup() {
   const [[had]] = await db().query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'nurse_alerts'");
   for (const sql of SCHEMA) await db().query(sql);
+  // Chat messages she edited (edited_ms) and the one pinned message of a chat (pinned_ms).
+  const [cols] = await db().query("SELECT column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'chat_messages'");
+  for (const c of ['edited_ms', 'pinned_ms']) if (!cols.some((x) => x.c === c)) await db().query(`ALTER TABLE chat_messages ADD COLUMN ${c} BIGINT NULL`);
   // Leave approved before nurse_leave_links existed kept its one row in nurse_leave_requests.leave_id.
   await db().query('INSERT IGNORE INTO nurse_leave_links (request_id, leave_id) SELECT id, leave_id FROM nurse_leave_requests WHERE leave_id IS NOT NULL');
   // An approval cut off by a stop (status 'approving') is finished by attendance.mjs finishApprovals() at start.
@@ -132,7 +148,7 @@ export function fmtDateRuns(dates) {
 }
 // Absolute minutes, to compare times across days (night shifts end the next morning).
 export const absMin = (date, time) => diffDays('2000-01-01', date) * 1440 + toMin(time);
-const shiftEndAbs = (date, start, end) => absMin(date, end) + (toMin(end) <= toMin(start) ? 1440 : 0);
+export const shiftEndAbs = (date, start, end) => absMin(date, end) + (toMin(end) <= toMin(start) ? 1440 : 0);
 export const pinOpensAbs = (s, step, before) => (step === 'check-in' ? absMin(s.date, s.start) : shiftEndAbs(s.date, s.start, s.end)) - before;
 
 // Now in India. NURSE_FIXED_CLOCK=YYYY-MM-DDTHH:MM (tests only) fixes the clock.

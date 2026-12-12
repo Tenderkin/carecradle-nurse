@@ -5,6 +5,7 @@
 // and her account is approved on this app's server. Until then she sees only AccessGate (see app/(tabs)/_layout.jsx).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { expoPushToken } from '../utils/registernotification';
+import { syncTracking } from './livelocation';
 
 const BASE = (process.env.EXPO_PUBLIC_CRADLEWELL_URL ?? '').replace(/\/$/, '');
 const KEY = 'cw-token';
@@ -68,9 +69,11 @@ async function withSignIn(path, init) {
 
 let phoneSaved = false;
 // { nurse, now: { date, time }, done, visits: [{ bookingId, date, start, end, family, familyPhone, address, care,
-//   coverFor, step: 'check-in' | 'check-out' | 'done', open, opensAt, checkedInAt, checkedOutAt }] }
+//   coverFor, step: 'check-in' | 'check-out' | 'done', open, opensAt, checkedInAt, checkedOutAt }],
+//   track: { live, start, visits }, chatUnread }. Starts or stops sharing her location to match track.
 export async function getVisits() {
     const data = await withSignIn('/app/nurse/visits');
+    if (data.track) syncTracking(data.track);
     if (!phoneSaved) { phoneSaved = true; registerPhone(await AsyncStorage.getItem(KEY)); } // once per app start
     return data;
 }
@@ -111,6 +114,23 @@ export const changeDocuments = (body) => withSignIn('/app/nurse/profile-change/d
 export const profileChangeApplied = (id) => withSignIn('/app/nurse/profile-change/applied', { method: 'POST', body: { id } });
 // The address and sign-in header for a file she sent with a change (url as the server gives it: /api/app/...).
 export const changeFileRequest = async (url) => ({ url: BASE + url, headers: { Authorization: `Bearer ${await signIn()}` } });
+
+// Live tracking (services/livelocation.js): her phone's position while a visit is tracked. Answers { live, start, visits }:
+// keep sending while live or start.
+export const sendLocation = ({ lat, lng, accuracy }) => withSignIn('/app/nurse/location', { method: 'POST', body: { lat, lng, accuracy } });
+
+// Chat with the families she visits. getChats: { chats: [{ customerId, family, unread, last: { text, from, atMs } | null }] }.
+// getChat: { family, phone, messages: [{ id, from: 'family' | 'nurse', text, atMs, read }] } (marks the family's read).
+export const getChats = () => withSignIn('/app/nurse/chats');
+export const getChat = (customer) => withSignIn(`/app/nurse/chat?customer=${encodeURIComponent(customer)}`);
+export const sendChat = (customer, text) => withSignIn('/app/nurse/chat', { method: 'POST', body: { customer, text } });
+// file: { name, data (base64) }. Answers { message } with message.file: { name, type, size, url }.
+export const sendChatFile = (customer, file) => withSignIn('/app/nurse/chat/file', { method: 'POST', body: { customer, file }, timeout: 120000 });
+export const editChat = (id, text) => withSignIn('/app/nurse/chat/edit', { method: 'POST', body: { id, text } });
+export const deleteChat = (id) => withSignIn('/app/nurse/chat/delete', { method: 'POST', body: { id } });
+export const pinChat = (id, pinned) => withSignIn('/app/nurse/chat/pin', { method: 'POST', body: { id, pinned } });
+// A chat file's signed link (from message.file.url) as a full address to open.
+export const chatFileUrl = (url) => `${BASE}${url}`;
 
 // On sign-out or a new sign-in: the next request links again.
 export const forgetCradlewell = () => AsyncStorage.removeItem(KEY);

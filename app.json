@@ -78,7 +78,16 @@
       "expo-font",
       "expo-image",
       "expo-sharing",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cradlewell Nurse shares your location with the family while you travel to their home for a visit.",
+          "locationAlwaysAndWhenInUsePermission": "Cradlewell Nurse shares your location with the family while you travel to their home for a visit, also when your phone is locked. It stops when you reach the home.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

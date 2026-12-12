@@ -143,13 +143,13 @@ try {
   const good = await login(' Care@Example.test ', ADMIN);
   const cookie = (good.headers.get('set-cookie') ?? '').split(';')[0];
   assert.equal(good.status, 200); assert.match(good.headers.get('set-cookie') ?? '', /HttpOnly; SameSite=Strict/); ok('sign in: right email and password');
-  assert.match(await (await raw('/admin', { headers: { Cookie: cookie } })).text(), /Care operations/); ok('signed in: the page opens');
+  assert.match(await (await raw('/admin', { headers: { Cookie: cookie } })).text(), /Nurse admin portal/); ok('signed in: the page opens');
   assert.equal((await raw('/admin/login', { headers: { Cookie: cookie } })).status, 302); ok('signed in: the sign-in page moves on');
   assert.equal((await raw('/api/admin/leave-requests', { headers: { Cookie: cookie } })).status, 200); ok('signed in: the list loads');
   assert.equal((await raw('/admin', { headers: { Cookie: `${cookie.split('.')[0]}.forged` } })).status, 302); ok('a forged session is refused');
   const out = await raw('/api/admin/logout', { method: 'POST', headers: { Cookie: cookie, 'X-Admin': '1' } });
   assert.match(out.headers.get('set-cookie') ?? '', /Max-Age=0/); ok('sign out clears the session');
-  assert.match((await call('/admin', { headers: admin })).text, /Care operations/); ok('admin page opens with the password');
+  assert.match((await call('/admin', { headers: admin })).text, /Nurse admin portal/); ok('admin page opens with the password');
   assert.equal((await call('/api/admin/leave-requests', { headers: wrongEmail })).status, 401); ok('admin list refuses the right password with a wrong email');
   const list = await call('/api/admin/leave-requests', { headers: admin });
   assert.ok(list.leaves.some((l) => l.id === req1.leave.id)); ok('admin sees the request');
@@ -271,7 +271,7 @@ try {
   // An approval cut off by a server stop ('approving') is finished at the next start.
   const d12 = addDays(d4, 18);
   const req6 = await call('/api/app/nurse/leaves', { method: 'POST', token, body: { from: d12, to: d12, type: 'personal', reason: 'Exam' } });
-  await db().query("UPDATE nurse_leave_requests SET status = 'approving' WHERE id = ?", [req6.leave.id]);
+  await db().query("UPDATE nurse_leave_requests SET status = 'approving', decided_at = NOW() - INTERVAL 2 MINUTE WHERE id = ?", [req6.leave.id]);
   await at(`${d3}T09:30`);
   const [[fin]] = await db().query('SELECT r.status, l.from_date FROM nurse_leave_requests r JOIN nurse_leave_links k ON k.request_id = r.id JOIN leaves l ON l.id = k.leave_id WHERE r.id = ?', [req6.leave.id]);
   assert.equal(fin?.status, 'approved'); assert.equal(fin?.from_date, d12); ok('an approval cut off by a stop is finished at start');
@@ -313,10 +313,16 @@ try {
   await db().query('DELETE FROM nurse_profile_changes WHERE nurse_id = ?', [p.id]);
   const pc = (path = '', body) => call(`/api/app/nurse/profile-change${path}`, { method: body ? 'POST' : 'GET', token, body });
   const decP = (id, decision, note) => call('/api/admin/profile-changes/decide', { method: 'POST', headers: { ...admin, 'X-Admin': '1' }, body: { id, decision, note } });
-  const F = { fullName: 'Test Nurse', email: 'nurse@example.test', gender: 'Female', dob: '1990-01-01', qualification: 'GNM', specialization: 'Newborn care', experience: '5', address: 'Old street' };
+  // Her details as her Cradlewell record has them (the server takes Previous name, email, qualification, experience from it).
+  await db().query("UPDATE professionals SET qualification = 'GNM', experience = 5 WHERE id = ?", [p.id]);
+  const [[rec]] = await db().query('SELECT name, email FROM professionals WHERE id = ?', [p.id]);
+  const F = { fullName: rec.name, email: rec.email ?? '', gender: 'Female', dob: '1990-01-01', qualification: 'GNM', specialization: 'Newborn care', experience: '5', address: 'Old street' };
   const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001', 'hex');
   assert.equal((await pc()).state, 'none'); ok('profile change: none yet');
   assert.equal((await pc('', { before: { fields: F }, after: { fields: F } })).status, 400); ok('profile change: nothing changed is refused');
+  const hidden = await pc('', { before: { fields: { ...F, qualification: 'MSc' } }, after: { fields: { ...F, qualification: 'MSc' } } });
+  assert.deepEqual(hidden.change.changed, ['qualification']); assert.equal(hidden.change.before.fields.qualification, 'GNM');
+  ok('profile change: Previous comes from her record, so a change cannot be hidden');
   assert.equal((await pc('', { before: { fields: F }, after: { fields: F }, photo: { name: 'x.png', data: Buffer.from('hello').toString('base64') } })).status, 400); ok('profile change: photo content is checked');
   // Documents only (My Documents: new files, nothing else changed): up to 10.
   const docs = (n) => Array.from({ length: n }, (_, i) => ({ name: `doc${i}.png`, data: PNG.toString('base64') }));

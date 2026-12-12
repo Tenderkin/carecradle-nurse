@@ -15,12 +15,22 @@
 //   POST /api/app/nurse/profile-change { before, after, photo?, documents? }   sends changed details for approval
 //   POST /api/app/nurse/profile-change/applied { id }   her app saved the approved change to her profile
 //   GET  /api/app/nurse/profile-change/file?id&f   a photo or document she sent
+//   POST /api/app/nurse/location { lat, lng, accuracy? }   her phone's position while a visit is tracked -> { live, start, visits }
+//   GET  /api/app/nurse/chats                      every family she visits, latest message first, with unread counts
+//   GET  /api/app/nurse/chat?customer&after        one family's messages (marks theirs read)
+//   POST /api/app/nurse/chat    { customer, text }  sends a message to the family
+//   POST /api/app/nurse/chat/file { customer, file: { name, data } }  sends a photo, PDF or Word file (under 10 MB)
+//   GET  /api/app/nurse/chat/file?id&exp&sig       a chat file, through the signed link the chat gives
+//   POST /api/app/nurse/chat/edit   { id, text }      edits her own text message
+//   POST /api/app/nurse/chat/delete { id }            deletes her own message (for the family too)
+//   POST /api/app/nurse/chat/pin    { id, pinned }    pins a message to the top of the chat (pinned: false unpins)
 // The care team's dashboard /admin (today's attendance and visits, nurses, leave and profile edits to approve), after signing in on /admin/login
 // (NURSE_ADMIN_EMAIL and NURSE_ADMIN_PASSWORD).
 // Visits come from the Cradlewell database (nurse_shifts), so a booking, a backup nurse or a date change made in the
 // Cradlewell dashboard shows in the nurse app within seconds.
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { db, setup, now, mobile10, nurseKey, nurseToken, nurseClaim, nurseTokenValid } from './lib.mjs';
@@ -28,9 +38,11 @@ import { nurseVisits, nurseMonth, verifyPin, alertPass, validPushToken, testPush
 import { attendanceMonth, markAttendance, absentPass, startAttendance, myLeaves, applyLeave, allLeaveRequests, decideLeave, cancelLeave, syncLeaves, attendanceReminderPass, finishApprovals, weeklyOff, takenLeave } from './attendance.mjs';
 import { myChange, sendChange, changeDocuments, changeApplied, changeFile, allChanges, decideChange } from './profile-edit.mjs';
 import { adminDay, adminNurses } from './dashboard.mjs';
+import { trackingState, saveLocation, chatList, chatRead, chatSend, chatSendFile, chatFile, chatEdit, chatDelete, chatPin, chatExpirePass } from './live.mjs';
 import { adminOnly, signedIn, rightLogin, sessionCookie, signOutCookie, ADMIN_PAGE, LOGIN_PAGE } from './admin.mjs';
 
 const PORT = Number(process.env.PORT || 5180);
+const FAVICON = readFileSync(new URL('./favicon.png', import.meta.url));
 const NURSE_BACKEND = (process.env.NURSE_BACKEND_URL || 'https://prod.cradlewell.com').replace(/\/$/, '');
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
@@ -52,6 +64,15 @@ function rateLimit(ip) {
   if (h.length >= 30) throw fail(429, 'Too many tries. Please wait a while and try again.');
   hits.set(ip, [...h, t]);
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((x) => x > t - 3600e3)) hits.delete(k);
+}
+
+// Requests per nurse for one kind of call: at most max within ms.
+const calls = new Map();
+function limit(id, kind, max, ms) {
+  const k = `${kind}|${id}`, t = Date.now(), h = (calls.get(k) ?? []).filter((x) => x > t - ms);
+  if (h.length >= max) throw fail(429, 'Too many requests. Please wait a moment.');
+  calls.set(k, [...h, t]);
+  if (calls.size > 5000) calls.clear();
 }
 
 // Approval is decided on the nurse app's sign-in server: its profile field NURSE_APPROVAL_FIELD, else the first of these it has.
@@ -204,7 +225,9 @@ const routes = {
     const n = await nurseOnly(req);
     const t = now();
     const [[{ done }]] = await db().query('SELECT COUNT(*) AS done FROM shift_checks WHERE checked_out_by = ?', [n.id]);
-    return { nurse: { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email }, now: t, done: Number(done), visits: await nurseVisits(n.id, t) };
+    const [visits, track, { chats }] = await Promise.all([nurseVisits(n.id, t), trackingState(n.id, t), chatList(n.id)]);
+    return { nurse: { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email }, now: t, done: Number(done), visits, track,
+      chatUnread: chats.reduce((sum, c) => sum + c.unread, 0) };
   },
   'GET /api/app/nurse/month': async ({ req, query }) => {
     const n = await nurseOnly(req);
@@ -217,6 +240,25 @@ const routes = {
     const n = await nurseOnly(req);
     return verifyPin({ ...(body ?? {}), nurseId: n.id }, now());
   },
+  // Live tracking: her phone sends its position every few seconds while a visit is tracked (see live.mjs).
+  'POST /api/app/nurse/location': async ({ req, body }) => {
+    const n = await nurseOnly(req);
+    limit(n.id, 'location', 30, 60e3); // about every 5 seconds is enough; a stuck app cannot flood the database
+    return saveLocation(n.id, body, now());
+  },
+  // Chat with the families she visits.
+  'GET /api/app/nurse/chats': async ({ req }) => { const n = await nurseOnly(req); limit(n.id, 'chat-read', 120, 60e3); return chatList(n.id); },
+  'GET /api/app/nurse/chat': async ({ req, query }) => {
+    const n = await nurseOnly(req);
+    limit(n.id, 'chat-read', 120, 60e3);
+    return chatRead(n.id, query.get('customer'), query.get('after'));
+  },
+  'POST /api/app/nurse/chat': async ({ req, body }) => { const n = await nurseOnly(req); limit(n.id, 'chat-send', 30, 60e3); return chatSend(n.id, body); },
+  'POST /api/app/nurse/chat/file': async ({ req, body }) => { const n = await nurseOnly(req); limit(n.id, 'chat-file', 10, 60e3); return chatSendFile(n.id, body); },
+  'POST /api/app/nurse/chat/edit': async ({ req, body }) => { const n = await nurseOnly(req); limit(n.id, 'chat-send', 30, 60e3); return chatEdit(n.id, body); },
+  'POST /api/app/nurse/chat/delete': async ({ req, body }) => { const n = await nurseOnly(req); limit(n.id, 'chat-send', 30, 60e3); return chatDelete(n.id, body); },
+  'POST /api/app/nurse/chat/pin': async ({ req, body }) => { const n = await nurseOnly(req); limit(n.id, 'chat-send', 30, 60e3); return chatPin(n.id, body); },
+  'GET /api/app/nurse/chat/file': async ({ res, query }) => sendFile(res, await chatFile(query)),
   'POST /api/app/nurse/device': async ({ req, body }) => {
     const n = await nurseOnly(req);
     const t = String(body?.pushToken ?? '');
@@ -288,8 +330,8 @@ function sendFile(res, { data, type, name }) {
   res.end(data);
 }
 
-// Bodies are small JSON, except profile changes, which may carry a photo and documents (base64).
-const BIG = new Set(['POST /api/app/nurse/profile-change', 'POST /api/app/nurse/profile-change/documents']);
+// Bodies are small JSON, except profile changes, which may carry a photo and documents (base64), and chat files.
+const BIG = new Set(['POST /api/app/nurse/profile-change', 'POST /api/app/nurse/profile-change/documents', 'POST /api/app/nurse/chat/file']);
 async function readJson(req, max = 64 * 1024) {
   let size = 0;
   const chunks = [];
@@ -324,11 +366,16 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   }
+  // The Cradlewell logo for the browser tab.
+  if (req.method === 'GET' && (url.pathname === '/favicon.png' || url.pathname === '/favicon.ico')) {
+    res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(FAVICON);
+  }
   // Start page: shows the server is running and links to the leave page.
   if (req.method === 'GET' && url.pathname === '/') {
     const ready = (process.env.NURSE_ADMIN_PASSWORD ?? '').length >= 8;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
-    return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cradlewell Nurse server</title>
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cradlewell Nurse server</title><link rel="icon" type="image/png" href="/favicon.png">
 <body style="margin:0;font-family:system-ui,sans-serif;background:#F8FAFD;color:#1A2230;display:grid;place-items:center;min-height:100vh">
 <main style="background:#fff;border:1px solid #D8E0EA;border-radius:16px;padding:32px;max-width:420px;width:calc(100% - 48px)">
 <h1 style="margin:0 0 4px;font-size:22px;color:#0E3A66">Cradlewell Nurse server</h1>
@@ -349,7 +396,8 @@ ${ready ? '<a href="/admin" style="display:block;text-align:center;background:#3
   try {
     const key = `${req.method} ${url.pathname}`;
     if (BIG.has(key)) await nurseOnly(req); // only a signed-in nurse may send a large body
-    const body = req.method === 'POST' ? await readJson(req, BIG.has(key) ? 150 * 1024 * 1024 : undefined) : undefined;
+    // A photo (5 MB) and one document (10 MB) in base64 at most; the app sends further documents one at a time.
+    const body = req.method === 'POST' ? await readJson(req, key === 'POST /api/app/nurse/profile-change' ? 22 * 1024 * 1024 : BIG.has(key) ? 15 * 1024 * 1024 : undefined) : undefined;
     const out = await handler({ req, res, body, query: url.searchParams });
     if (!res.headersSent) send(200, out); // a file was sent already
   } catch (e) {
@@ -362,7 +410,7 @@ await setup();
 await finishApprovals();
 server.listen(PORT, () => console.log(`Nurse server on http://localhost:${PORT}`));
 
-// Notifications (new visits, check-in and check-out reminders), once a minute.
+// Notifications (new visits, check-in and check-out reminders) and deleting chat messages over 2 days old, once a minute.
 let alerting = false;
 setInterval(async () => {
   if (alerting) return;
@@ -370,6 +418,8 @@ setInterval(async () => {
   try { await alertPass(now()); } catch (e) { console.log('Nurse notifications failed:', e.message); }
   try { await absentPass(now()); } catch (e) { console.log('Absent marking failed:', e.message); }
   try { await attendanceReminderPass(now()); } catch (e) { console.log('Attendance reminders failed:', e.message); }
+  try { await finishApprovals(); } catch (e) { console.log('Finishing leave approvals failed:', e.message); }
   try { await syncLeaves(now()); } catch (e) { console.log('Leave sync failed:', e.message); }
+  try { await chatExpirePass(); } catch (e) { console.log('Chat clean-up failed:', e.message); }
   alerting = false;
 }, Number(process.env.NURSE_ALERT_TICK_MS ?? 60000)).unref();

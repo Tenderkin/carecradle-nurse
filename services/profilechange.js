@@ -100,7 +100,12 @@ async function documentsRequest(body) {
     }
     return changeDocuments(body);
 }
-export const sendNewDocuments = async (files) => documentsRequest({ add: await Promise.all(files.map(base64Of)) });
+// One document per request, so no request is too big for the server (after the first, each joins the waiting change).
+export async function sendNewDocuments(files) {
+    let sent;
+    for (const f of files) sent = await documentsRequest({ add: [await base64Of(f)] });
+    return sent;
+}
 export const sendDocumentDelete = (path) => documentsRequest({ remove: [path] });
 // Takes back something still waiting: a new file ({ file }) or a delete ({ path }).
 export const takeBackDocument = (d) => documentsRequest(d.file ? { cancel: [d.file] } : { restore: [d.path] });

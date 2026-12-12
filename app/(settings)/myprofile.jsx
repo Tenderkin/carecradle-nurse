@@ -14,7 +14,7 @@ import { BackHeader, Button, Card, IconButton, IconTile, M, RADIUS, T, useAppWid
 import { profileValidationSchema } from '../../constants/validation';
 import { useAuth } from '../../context/authcontext';
 import { AxiosServices } from '../../services/api';
-import { getProfileChange, sendProfileChange } from '../../services/cradlewell';
+import { changeDocuments, getProfileChange, sendProfileChange } from '../../services/cradlewell';
 import { applyApprovedChange, base64Of, MAX_DOCS, pickDocuments, PROFILE_FIELDS } from '../../services/profilechange';
 
 // Material outlined text field: label above, 56 high, 1px outline (2px primary when focused), error text under it.
@@ -224,12 +224,15 @@ const MyProfile = () => {
                 const keep = selectedDocs.filter((d) => d.path).map((d) => d.path), added = selectedDocs.filter((d) => !d.path);
                 const docsChanged = added.length > 0 || keep.length !== kept.length;
                 const photo = image?.uri ? await base64Of(image) : undefined;
-                const documents = docsChanged ? await Promise.all(added.map(base64Of)) : undefined;
+                // The first new document goes with the change, the others one at a time after it (one per request).
+                const [first, ...rest] = added;
+                const documents = docsChanged ? (first ? [await base64Of(first)] : []) : undefined;
                 if (!photo && !docsChanged && PROFILE_FIELDS.every((k) => now[k].trim() === next[k].trim())) {
                     Toast.show({ type: 'info', text1: 'You have not changed anything' });
                     return;
                 }
-                const sent = await sendProfileChange({ before: { fields: now, photo: data?.image ?? null, documents: kept }, after: { fields: next, ...(docsChanged ? { keep } : {}) }, photo, documents });
+                let sent = await sendProfileChange({ before: { fields: now, photo: data?.image ?? null, documents: kept }, after: { fields: next, ...(docsChanged ? { keep } : {}) }, photo, documents });
+                for (const d of rest) sent = await changeDocuments({ add: [await base64Of(d)] });
                 setChange(sent);
                 setImage({}); // the new photo is with the request now
                 Toast.show({ type: 'success', text1: 'Sent for approval', text2: 'Your profile changes once Cradlewell admin approves.' });
