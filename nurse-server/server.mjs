@@ -50,7 +50,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 async function nurseOnly(req) {
   const claim = nurseClaim(/^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1]);
   if (claim) {
-    const [[n]] = await db().query(`SELECT p.id, p.name, p.phone, p.email, l.state FROM professionals p
+    const [[n]] = await db().query(`SELECT p.id, p.name, p.phone, p.email, p.staff_id, l.state FROM professionals p
       LEFT JOIN nurse_app_links l ON l.nurse_id = p.id WHERE p.id = ? AND p.kind = 'nurse' AND p.active = 1`, [claim.id]);
     if (n?.state === 'approved' && mobile10(n.phone).length === 10 && nurseTokenValid(claim, nurseKey(n))) return n;
   }
@@ -226,7 +226,8 @@ const routes = {
     const t = now();
     const [[{ done }]] = await db().query('SELECT COUNT(*) AS done FROM shift_checks WHERE checked_out_by = ?', [n.id]);
     const [visits, track, { chats }] = await Promise.all([nurseVisits(n.id, t), trackingState(n.id, t), chatList(n.id)]);
-    return { nurse: { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email }, now: t, done: Number(done), visits, track,
+    // staffId: the Nurse ID the care team typed in the Cradlewell dashboard ('' when none yet).
+    return { nurse: { id: n.id, name: n.name, phone: n.phone ?? '', email: n.email, staffId: n.staff_id ?? '' }, now: t, done: Number(done), visits, track,
       chatUnread: chats.reduce((sum, c) => sum + c.unread, 0) };
   },
   'GET /api/app/nurse/month': async ({ req, query }) => {
